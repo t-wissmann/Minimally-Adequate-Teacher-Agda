@@ -1,0 +1,4 @@
+name: alaac
+depend:
+    agda-categories
+include: .
