@@ -1,6 +1,6 @@
 open import Level
 open import Relation.Binary using (Setoid)
-open import Function.Equality hiding (const)
+open import Function.Equality hiding (const;setoid)
 open import Relation.Unary hiding (_∩_)
 open import Relation.Unary.Properties
 open import Relation.Binary
@@ -15,6 +15,7 @@ open import Categories.Functor.Construction.LiftSetoids
 open import Categories.Category.Construction.Comma
 open import Categories.Functor.Construction.Constant
 open import Categories.Category.Lift
+open import Data.Product.Relation.Binary.Pointwise.NonDependent
 
 
 module alaac {ℓ : Level} (I O : Setoid ℓ ℓ) where
@@ -79,7 +80,20 @@ record OQ (X : Setoid') : Set' where
   field
     input : ⟦ I ⟧
     next : O ⟶ X
-  -- lifting: OQ(o,gamma) = { L in M | L ∈ p(gamma(L(input))) }
+  to-× : ⟦ I ⟧ × (O ⟶ X)
+  to-× = input , next
+
+
+OQ-setoid : (X : Setoid') → Setoid'
+OQ-setoid X = record
+  { Carrier = OQ X
+  ; _≈_ = λ q1 q2 →
+        Pointwise (Setoid._≈_ I) (Setoid._≈_ (O ⇨ X))
+          (OQ.to-× q1) (OQ.to-× q2)
+  ; isEquivalence =
+    IsEquivalence-precompose (Pointwise (Setoid._≈_ I) (Setoid._≈_ (O ⇨ X)))
+      OQ.to-× (×-isEquivalence (Setoid.isEquivalence I) (Setoid.isEquivalence (O ⇨ X)))
+  }
 
 HasPoint : ∀ (X : Setoid') → Set (suc ℓ)
 HasPoint X = X ⟶ Pred≈ (I ⇨ O)
@@ -105,6 +119,9 @@ record PredicateLifting (F : Endofunctor Setoids') : Set (suc ℓ) where
                     → (px : HasPoint X) → (py : HasPoint Y)
                     → PreservesPoint px py f
                     → PreservesPoint (pred-lift px) (pred-lift py) (F.₁ f)
+
+-- OQ-lift-obj : ∀ X → HasPoint X → HasPoint (OQ-setoid X)
+-- OQ-lift-obj X X-point = {!!}
 
 -- a category, where the morphisms need to preserve and reflect the predicates
 Setoids/IO-strict : Category _ _ _
