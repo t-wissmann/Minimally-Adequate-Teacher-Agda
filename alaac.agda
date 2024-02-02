@@ -1,8 +1,10 @@
 open import Level
 open import Data.Empty
+open import Agda.Builtin.Unit
 -- open import Relation.Binary.Construct.Intersection using (_∩_)
 open import Data.Product
 open import Relation.Unary
+open import Data.Maybe.Relation.Unary.Any
 open import Data.Maybe
 open import Data.Sum
 
@@ -84,13 +86,13 @@ module _ (C : Set') (coalg : lifted-OQ-coalgebra-on C) where
     module coalg = lifted-OQ-coalgebra-on coalg
     c = coalg.c
 
+  -- a helper lemma
   answer-OQt-term : (L : I → O) → (term : OQ C) → L ∈ Pred-OQ coalg.p term → Is-just (OQ.next term (L (OQ.input term)))
   answer-OQt-term L (make-OQ i δ) L-in-pred with (δ (L i))
-  ... | nothing = ?
-  ... | (just x) = ?
-    -- where
-      -- tmp = L-in-pred L
+  answer-OQt-term L (make-OQ i δ) (lift ()) | nothing
+  answer-OQt-term L (make-OQ i δ) delta | (just x) = just tt
 
+  -- if a state admits a language L, then its successor is defined for the outputs of L
   answer-OQt : (L : I → O) → (q : C) → L ∈ coalg.p q → Is-just (OQ.next (c q) (L (OQ.input (c q))))
   answer-OQt L q L-in-q = answer-OQt-term L (c q) L-in-cq
     where
