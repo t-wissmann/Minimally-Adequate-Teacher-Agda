@@ -38,6 +38,10 @@ record EQ (X : Set') : Set' where
     res : R
     next : I × O ⇀ X
 
+data LearnQuery (X : Set') : Set' where
+  lqOutput : OQ X → LearnQuery X
+  lqEquiv : EQ X → LearnQuery X
+
 -- We don't call it 'Pred' because actually, we have an indexed predicate.
 LPred : (X : Set') → Set (suc ℓ)
 LPred X = ∀ (x : X) → (L : I → O) → Set ℓ
@@ -53,8 +57,14 @@ Pred-OQ pX = λ { (make-OQ i δ) L →
     partial δ (L i) returns x and (L ∈ pX x)
   }
 
-answer-OQ : Set (suc ℓ)
-answer-OQ = ∀ (X : Set') → OQ X → X
+Answer-OQ : Set (suc ℓ)
+Answer-OQ = ∀ (X : Set') → OQ X ⇀ X
 
-answer-EQ : Set (suc ℓ)
-answer-EQ = ∀ (X : Set') → EQ X → R ⊎ X
+answer-OQ : M → Answer-OQ
+answer-OQ m X (make-OQ input next) = next (⟦ m ⟧ input)
+
+Answer-EQ : Set (suc ℓ)
+Answer-EQ = ∀ (X : Set') → EQ X ⇀ R ⊎ X
+
+Teacher : Set (suc ℓ)
+Teacher = ∀ (X : Set') → LearnQuery X → R ⊎ X
