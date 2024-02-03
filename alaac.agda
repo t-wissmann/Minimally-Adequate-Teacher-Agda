@@ -77,6 +77,9 @@ answer-OQp m X (make-OQ input next) = next (⟦ m ⟧ input)
 Answer-EQp : Set (suc ℓ)
 Answer-EQp = ∀ (X : Set') → EQ X ⇀ R ⊎ X
 
+-- TODO: adjust such that: forall m : M, if ⟦ m ⟧ in the predicate of
+-- LearnQuery X, then it is also contained in the predicate of R ⊎ X
+-- (where R satisfies all)
 Teacher : Set (suc ℓ)
 Teacher = ∀ (X : Set') → LearnQuery X → R ⊎ X
 
