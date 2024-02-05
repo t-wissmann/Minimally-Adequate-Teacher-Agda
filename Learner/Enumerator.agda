@@ -13,6 +13,7 @@ open import Data.Maybe.Relation.Unary.Any
 
 module Learner.Enumerator {ℓ : Level} (I O M R : Set ℓ) (⟦_⟧ : M → (I → O)) where
 
+-- The 'enumerator' Learner returns the index of the SUL as 'R'
 open import Learning-Types I O M (Lift ℓ ℕ) ⟦_⟧
 
 open EQ
@@ -24,11 +25,15 @@ record Enumerable {a} (A : Set a) : Set a where
     index-of : A → ℕ
     split-epi : ∀ (x : A) → (x ≡ by-index (index-of x))
 
+-- The state of the enumerator only consists of the index
+-- of the machine M which will be asked for next.
 record NthModel : Set ℓ where
   constructor nth-model
   field
     idx : ℕ
 
+-- A given state 'idx' admits all languages that have not been
+-- excluded by all the equivalence queries k < idx before:
 LPred-NthModel : {{Enumerable M}} → LPred NthModel
 LPred-NthModel {{enum-M}} (nth-model idx) L =
     ∀ k → k < idx →
@@ -40,6 +45,7 @@ instance
   HasLangPred-NthModel : {{_ : Enumerable M}} → HasLangPred NthModel
   _⊧_ {{HasLangPred-NthModel}} = LPred-NthModel
 
+-- A helper lemma which we need in the proof that 'enumerator' is a Learner
 ≤-lower-or-equal : ∀ {k n : ℕ} → k ≤ n → (k < n) ⊎ (k ≡ n)
 ≤-lower-or-equal {.ℕ.zero} {ℕ.zero} z≤n = inj₂ refl
 ≤-lower-or-equal {.ℕ.zero} {ℕ.suc n} z≤n = inj₁ (s≤s z≤n)
@@ -47,14 +53,17 @@ instance
 ... | (inj₁ k<n) = inj₁ (s≤s k<n)
 ... | (inj₂ k≡n) rewrite k≡n = inj₂ refl
 
--- returns the index of the SUL
+-- The 'enumerator' Learner returns the index of the SUL as 'R'
 enumerator : {{_ : Enumerable M}} → Learner-on NthModel
 enumerator {{enum-M}} = record
   { lifted-coalg = record
     { coalg = λ { (nth-model k) →
+        -- in state 'k', we ask the equivalence query for the k'th machine:
         lqEquiv (make-EQ
           (Enumerable.by-index enum-M k)
+          -- if we're right, we return the index of this machine:
           (lift k)
+          -- and regardless of the counter example, we continue in state k+1:
           λ _ → just (nth-model (ℕ.suc k)))
       }
     ; preserves-predicate = λ { (nth-model k) {L} k⊧L i Li≢⟦k⟧i →
