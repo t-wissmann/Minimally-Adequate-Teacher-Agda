@@ -49,6 +49,7 @@ module _ (C : Set') (coalg : lifted-OQ-coalgebra-on C) where
       L-in-cq : L ∈ LPred-OQ coalg.p (c q)
       L-in-cq = coalg.c-preserves-p q L-in-q
 
+-- decision procedures for machines of type M
 decide-language-equiv : Set ℓ
 decide-language-equiv = ∀ (m₁ m₂ : M) → (∀ i → ⟦ m₁ ⟧ i ≡ ⟦ m₂ ⟧ i) ⊎ (∃[ i ] ⟦ m₁ ⟧ i ≢ ⟦ m₂ ⟧ i)
 
