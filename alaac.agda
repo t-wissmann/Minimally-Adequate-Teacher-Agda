@@ -1,5 +1,6 @@
 open import Level
 open import Data.Empty
+open import Data.Nat.Base using (ℕ)
 open import Agda.Builtin.Unit
 open import Agda.Builtin.Equality
 -- open import Relation.Binary.Construct.Intersection using (_∩_)
@@ -45,28 +46,32 @@ data LearnQuery (X : Set') : Set' where
   lqOutput : OQ X → LearnQuery X
   lqEquiv : EQ X → LearnQuery X
 
--- We an indexed predicate.
-record LanguagePred (X : Set') : Set (suc ℓ) where
-  field
-    admits-language : X → (I → O) → Set ℓ
-
-_⊧_ : ∀  {X : Set'} {{_ : LanguagePred X}} → X → (I → O) → Set ℓ
-_⊧_ {{lpred}} = LanguagePred.admits-language lpred
-
+-- We consider a set of predicates, indexed by all languages L : I → O.
 LPred : (X : Set') → Set (suc ℓ)
 LPred X = X → (L : I → O) → Set ℓ
 
-maybe-prop : {p : Level} → (A → Set p) → Maybe A → Set p
-maybe-prop {p = p} f ma = maybe′ f (Lift p ⊥) ma
+-- To avoid writing effort, we use type classes and the ⊧ notation:
+record HasLangPred (X : Set') : Set (suc ℓ) where
+  field
+    _⊧_ : LPred X
+    -- ^- intuitively, q ⊧ L means that the state q in X admits
+    --    a language L
 
-syntax maybe-prop (λ x → B) ma = partial ma returns x and B
+-- For the predicate lifting for OQ, we use the following helper definition on
+-- Maybe: Given a `predicate` on A, then we lift it to a predicate to 'Maybe A'
+-- satisfied by 'just x' where 'x' satisfies the original predicate.
+-- is-just-and : {p : Level} → (A → Set p) → Maybe A → Set p
+-- is-just-and {p = p} predicate ma = maybe′ predicate (Lift p ⊥) ma
+partial-returns-helper : {a : Level} {p : Level} {A : Set a} → (P : Pred A p) → Pred (Maybe A) (a ⊔ p)
+partial-returns-helper {A = A} P = Any {A = A} P
+syntax partial-returns-helper (λ x → B) ma = partial ma returns x and B
 
-Pred-OQ : {X : Set'} → LPred X → LPred (OQ X)
-Pred-OQ pX (make-OQ i δ) L =
+LPred-OQ : {X : Set'} → LPred X → LPred (OQ X)
+LPred-OQ pX (make-OQ i δ) L =
     partial δ (L i) returns x and (L ∈ pX x)
 
-Pred-EQ : {X : Set'} → LPred X → LPred (EQ X)
-Pred-EQ pX (make-EQ m r δ) L =
+LPred-EQ : {X : Set'} → LPred X → LPred (EQ X)
+LPred-EQ pX (make-EQ m r δ) L =
     -- there is some input
     ∃[ i ] (
       -- for which L and the hypothesis m differ
@@ -75,29 +80,37 @@ Pred-EQ pX (make-EQ m r δ) L =
       × partial δ (i , L i) returns x and (L ∈ pX x)
     )
 
--- Lift Pred to R+X, where R satisfies all predicates
-Pred-Result : {X : Set'} → LPred X → LPred (R ⊎ X)
-Pred-Result pX (inj₁ r) L = Lift ℓ ⊤
-Pred-Result pX (inj₂ x) = pX x
+-- Lift LPred to R+X, where R satisfies all predicates
+LPred-Result : {X : Set'} → LPred X → LPred (R ⊎ X)
+LPred-Result pX (inj₁ r) L = Lift ℓ ⊤
+LPred-Result pX (inj₂ x) = pX x
 
-Pred-LearnQuery : {X : Set'} → LPred X → LPred (LearnQuery X)
-Pred-LearnQuery pX (lqOutput qu) = Pred-OQ pX qu
-Pred-LearnQuery pX (lqEquiv qu) = Pred-EQ pX qu
-
-open LanguagePred {{...}} public
-instance
-  lpred-learnquery : {X : Set'} → {{_ : LanguagePred X}} → LanguagePred (LearnQuery X)
-  admits-language {{lpred-learnquery}} qu = Pred-LearnQuery admits-language qu
-
-  lpred-R+X : {X : Set'} → {{_ : LanguagePred X}} → LanguagePred (R ⊎ X)
-  admits-language {{lpred-R+X}} qu = Pred-Result admits-language qu
+LPred-LearnQuery : {X : Set'} → LPred X → LPred (LearnQuery X)
+LPred-LearnQuery pX (lqOutput qu) = LPred-OQ pX qu
+LPred-LearnQuery pX (lqEquiv qu) = LPred-EQ pX qu
 
 record lifted-OQ-coalgebra-on (C : Set') : Set (suc ℓ) where
   field
     c : C → OQ C
     p : LPred C
-    -- c-preserves-p : ∀ (q : C) (L : I → O) → L ∈ p q → L ∈ Pred-OQ p (c q)
-    c-preserves-p : ∀ (q : C) →   p q  ⊆  Pred-OQ p (c q)
+    c-preserves-p : ∀ (q : C) →   p q  ⊆  LPred-OQ p (c q)
+    -- ^-- spelled out: ∀ (q : C) (L : I → O)
+    --                        → L ∈ p q
+    --                        → L ∈ LPred-OQ p (c q)
+
+open HasLangPred {{...}} public
+instance
+  HasLangPred-OQ : {X : Set'} → {{_ : HasLangPred X}} → HasLangPred (OQ X)
+  _⊧_ {{HasLangPred-OQ}} qu = LPred-OQ _⊧_ qu
+
+  HasLangPred-EQ : {X : Set'} → {{_ : HasLangPred X}} → HasLangPred (EQ X)
+  _⊧_ {{HasLangPred-EQ}} qu = LPred-EQ _⊧_ qu
+
+  HasLangPred-learnquery : {X : Set'} → {{_ : HasLangPred X}} → HasLangPred (LearnQuery X)
+  _⊧_ {{HasLangPred-learnquery}} qu = LPred-LearnQuery _⊧_ qu
+
+  HasLangPred-R+X : {X : Set'} → {{_ : HasLangPred X}} → HasLangPred (R ⊎ X)
+  _⊧_ {{HasLangPred-R+X}} qu = LPred-Result _⊧_ qu
 
 
 -- 'p' for partial
@@ -111,7 +124,7 @@ Answer-EQp : Set (suc ℓ)
 Answer-EQp = ∀ (X : Set') → EQ X ⇀ R ⊎ X
 
 Teacher : Set (suc ℓ)
-Teacher = ∀ (m : M) (X : Set') {{_ : LanguagePred X}}
+Teacher = ∀ (m : M) (X : Set') {{_ : HasLangPred X}}
           -- ^- given a machine m and a set of states equipped with a predicate
           → (query : LearnQuery X)
           -- ^- given a query by the learner
@@ -122,6 +135,11 @@ Teacher = ∀ (m : M) (X : Set') {{_ : LanguagePred X}}
             r+x ⊧ ⟦ m ⟧
             -- ^- that again admits m
 
+
+answer-OQ-total-total : (L : I → O) → {C : Set'} → {{_ : HasLangPred C}} → (term : OQ C) → (term ⊧ L) → Σ[ q ∈ C ](q ⊧ L)
+answer-OQ-total-total L {C} (make-OQ i δ) δi⊧L with (δ (L i))
+answer-OQ-total-total L {C} (make-OQ i δ) (Any.just q⊧L) | (just q) = q , q⊧L
+
 -- 't' for total
 module _ (C : Set') (coalg : lifted-OQ-coalgebra-on C) where
   private
@@ -129,22 +147,23 @@ module _ (C : Set') (coalg : lifted-OQ-coalgebra-on C) where
     c = coalg.c
 
   -- a helper lemma
-  answer-OQt-term : (L : I → O) → (term : OQ C) → L ∈ Pred-OQ coalg.p term → Is-just (OQ.next term (L (OQ.input term)))
-  answer-OQt-term L (make-OQ i δ) L-in-pred with (δ (L i))
-  answer-OQt-term L (make-OQ i δ) (lift ()) | nothing
-  answer-OQt-term L (make-OQ i δ) delta | (just x) = just tt
+  answer-OQt-term : (L : I → O) → (term : OQ C) → L ∈ LPred-OQ coalg.p term → Is-just (OQ.next term (L (OQ.input term)))
+  answer-OQt-term L (make-OQ i δ) tmp with (δ (L i))
+  answer-OQt-term L (make-OQ i δ) (Any.just q⊧L) | just q = just tt
 
   -- if a state admits a language L, then its successor is defined for the outputs of L
-  answer-OQt : (L : I → O) → (q : C) → L ∈ coalg.p q → Is-just (OQ.next (c q) (L (OQ.input (c q))))
-  answer-OQt L q L-in-q = answer-OQt-term L (c q) L-in-cq
+  answer-OQ-is-just : (L : I → O) → (q : C) → L ∈ coalg.p q → Is-just (OQ.next (c q) (L (OQ.input (c q))))
+  answer-OQ-is-just L q L-in-q = answer-OQt-term L (c q) L-in-cq
     where
-      L-in-cq : L ∈ Pred-OQ coalg.p (c q)
+      L-in-cq : L ∈ LPred-OQ coalg.p (c q)
       L-in-cq = coalg.c-preserves-p q L-in-q
+
 
 -- module Teacher-Implementation (decide-M : ∀ (m₁ m₂ : M) → (∀ i → ⟦ m₁ ⟧ i ≡ ⟦ m₂ ⟧ i) ⊎ (∃[ i ] ⟦ m₁ ⟧ i ≡ ⟦ m₂ ⟧ i)) where
 --   teacher : Teacher
 --   teacher m X q q⊧m = {!!}
 
--- codata LearnStream : Set ℓ where
---   lsEnd : R → LearnStream
---   lsQuery : X → LearnStream → LearnStream
+-- learnStep : ∀ (m : M) (C → LearnQuery C) {{_ : HasLangPred C }}
+--            → (q : C)
+--            → q ⊧ ⟦ m ⟧
+--            → Σ[ r ∈ Result C ]( r ⊧ ⟦ m ⟧ )
