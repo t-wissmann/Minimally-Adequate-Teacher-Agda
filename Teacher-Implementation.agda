@@ -4,6 +4,7 @@ open import Data.Empty
 open import Data.Nat.Base using (ℕ)
 open import Agda.Builtin.Unit
 open import Agda.Builtin.Equality
+open import Relation.Binary.PropositionalEquality.Core using (_≢_)
 -- open import Relation.Binary.Construct.Intersection using (_∩_)
 open import Data.Product
 open import Relation.Unary

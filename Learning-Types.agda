@@ -6,6 +6,7 @@ open import Agda.Builtin.Unit
 open import Agda.Builtin.Equality
 -- open import Relation.Binary.Construct.Intersection using (_∩_)
 open import Data.Product
+open import Relation.Binary.PropositionalEquality.Core using (_≢_)
 open import Relation.Unary
 open import Relation.Nullary
 open import Data.Maybe.Relation.Unary.Any
@@ -26,10 +27,6 @@ infix -5 _⇀_
 -- Shorter notation for partial maps: X → Maybe Y
 _⇀_ : {a b : Level} → Set a → Set b → Set (a ⊔ b)
 _⇀_ X Y = X → Maybe Y
-
-_≢_ :  {A : Set a} → A → A → Set a
-_≢_ a1 a2 = ¬ (a1 ≡ a2)
-infix 4 _≢_
 
 
 -- type of an Output Query:
