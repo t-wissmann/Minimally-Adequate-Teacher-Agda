@@ -1,4 +1,4 @@
-{-# OPTIONS --safe --guardedness #-}
+{-# OPTIONS --safe  #-}
 open import Level
 open import Data.Empty
 open import Data.Nat.Base using (ℕ)
@@ -13,7 +13,7 @@ open import Data.Maybe
 open import Data.Sum
 
 
-module alaac {ℓ : Level} (I O M R : Set ℓ) (⟦_⟧ : M → (I → O)) where
+module Learning-Types {ℓ : Level} (I O M R : Set ℓ) (⟦_⟧ : M → (I → O)) where
 
 private
   Set' = Set ℓ
@@ -156,68 +156,3 @@ record Learner-on (C : Set') {{_ : HasLangPred C}} : Set (suc ℓ) where
 
   open Lifted-Coalgebra-on lifted-coalg public
 
-
-answer-OQ-total-total : (L : I → O) → {C : Set'} → {{_ : HasLangPred C}} → (term : OQ C) → (term ⊧ L) → Σ[ q ∈ C ](q ⊧ L)
-answer-OQ-total-total L {C} (make-OQ i δ) δi⊧L with (δ (L i))
-answer-OQ-total-total L {C} (make-OQ i δ) (Any.just q⊧L) | (just q) = q , q⊧L
-
--- 't' for total
-module _ (C : Set') (coalg : lifted-OQ-coalgebra-on C) where
-  private
-    module coalg = lifted-OQ-coalgebra-on coalg
-    c = coalg.c
-
-  -- a helper lemma
-  answer-OQt-term : (L : I → O) → (term : OQ C) → L ∈ LPred-OQ coalg.p term → Is-just (OQ.next term (L (OQ.input term)))
-  answer-OQt-term L (make-OQ i δ) tmp with (δ (L i))
-  answer-OQt-term L (make-OQ i δ) (Any.just q⊧L) | just q = just tt
-
-  -- if a state admits a language L, then its successor is defined for the outputs of L
-  answer-OQ-is-just : (L : I → O) → (q : C) → L ∈ coalg.p q → Is-just (OQ.next (c q) (L (OQ.input (c q))))
-  answer-OQ-is-just L q L-in-q = answer-OQt-term L (c q) L-in-cq
-    where
-      L-in-cq : L ∈ LPred-OQ coalg.p (c q)
-      L-in-cq = coalg.c-preserves-p q L-in-q
-
-
--- module Teacher-Implementation (decide-M : ∀ (m₁ m₂ : M) → (∀ i → ⟦ m₁ ⟧ i ≡ ⟦ m₂ ⟧ i) ⊎ (∃[ i ] ⟦ m₁ ⟧ i ≡ ⟦ m₂ ⟧ i)) where
---   teacher : Teacher
---   teacher m X q q⊧m = {!!}
-
-runLearnerStep : ∀ (m : M) (C : Set') {{_ : HasLangPred C }}
-           → (c : Lifted-Coalgebra-on C)
-           → (q : C)
-           → Teacher
-           → q ⊧ ⟦ m ⟧
-           → Σ[ r ∈ R ⊎ C ]( r ⊧ ⟦ m ⟧ )
-runLearnerStep m C c q teacher q⊧m = teacher m C (coalg q) (preserves-predicate q q⊧m)
-  where open Lifted-Coalgebra-on c
-
-record repeat-until (A : Set a) (B : Set b) : Set (a ⊔ b) where
-  -- we have a non-empty, possiblity infinite sequence from A
-  -- until something of type B shows up.
-  coinductive
-  field
-    head : A
-    next : B ⊎ repeat-until A B
-
-runLearnerStream : ∀ (m : M) (C : Set') {{_ : HasLangPred C }}
-           → (c : Lifted-Coalgebra-on C)
-           → (q : C)
-           → Teacher
-           → q ⊧ ⟦ m ⟧
-           → repeat-until (Σ[ x ∈ C ](x ⊧ ⟦ m ⟧)) R
-repeat-until.head (runLearnerStream m C c q teacher q⊧m) = q , q⊧m
-repeat-until.next (runLearnerStream m C c q teacher q⊧m) with (runLearnerStep m C c q teacher q⊧m)
-... | (inj₁ r , _) = inj₁ r
-... | (inj₂ q' , q'⊧m) = inj₂ (runLearnerStream m C c q' teacher q'⊧m)
-
--- where open Lifted-Coalgebra-on c
-runLearner : ∀ (m : M) (C : Set') {{_ : HasLangPred C }}
-           → Learner-on C
-           → Teacher
-           → repeat-until (Σ[ x ∈ C ](x ⊧ ⟦ m ⟧)) R
-runLearner m C learner teacher =
-  runLearnerStream m C learner.lifted-coalg learner.initial teacher (learner.initial-admits-all ⟦ m ⟧)
-  where
-    module learner = Learner-on learner
