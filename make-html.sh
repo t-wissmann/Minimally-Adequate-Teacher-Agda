@@ -4,3 +4,13 @@ mkdir -p html/
 for i in *.agda ; do
     agda --html-dir=html/ --html "$i"
 done
+
+if [[ "$1" = --install ]] ; then
+    rsync -rva html/ uber:html/agda/alaac/
+#    rsync -rva html/ thorsten_unchained@ssh.nyc1.nearlyfreespeech.net:/home/public/iau-l24/
+    cat <<EOF
+
+    ====>   https://thorsten-wissmann.de/alaac/
+EOF
+#====>   https://unchained.nfshost.com/iau-l24/
+fi
