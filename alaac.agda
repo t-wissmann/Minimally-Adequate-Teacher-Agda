@@ -193,24 +193,21 @@ runLearnerStep : ∀ (m : M) (C : Set') {{_ : HasLangPred C }}
 runLearnerStep m C c q teacher q⊧m = teacher m C (coalg q) (preserves-predicate q q⊧m)
   where open Lifted-Coalgebra-on c
 
-record repeat-until {p} (A : Set a) (pred : A → Set p) (B : Set b) : Set (a ⊔ b ⊔ p) where
+record repeat-until (A : Set a) (B : Set b) : Set (a ⊔ b) where
   -- we have a non-empty, possiblity infinite sequence from A
-  -- which all satisfy the given predicate
   -- until something of type B shows up.
   coinductive
   field
     head : A
-    sat-pred : pred head
-    next : B ⊎ repeat-until A pred B
+    next : B ⊎ repeat-until A B
 
 runLearnerStream : ∀ (m : M) (C : Set') {{_ : HasLangPred C }}
            → (c : Lifted-Coalgebra-on C)
            → (q : C)
            → Teacher
            → q ⊧ ⟦ m ⟧
-           → repeat-until C (λ c → c ⊧ ⟦ m ⟧) R
-repeat-until.head (runLearnerStream m C c q teacher q⊧m) = q
-repeat-until.sat-pred (runLearnerStream m C c q teacher q⊧m) = q⊧m
+           → repeat-until (Σ[ x ∈ C ](x ⊧ ⟦ m ⟧)) R
+repeat-until.head (runLearnerStream m C c q teacher q⊧m) = q , q⊧m
 repeat-until.next (runLearnerStream m C c q teacher q⊧m) with (runLearnerStep m C c q teacher q⊧m)
 ... | (inj₁ r , _) = inj₁ r
 ... | (inj₂ q' , q'⊧m) = inj₂ (runLearnerStream m C c q' teacher q'⊧m)
@@ -219,7 +216,7 @@ repeat-until.next (runLearnerStream m C c q teacher q⊧m) with (runLearnerStep 
 runLearner : ∀ (m : M) (C : Set') {{_ : HasLangPred C }}
            → Learner-on C
            → Teacher
-           → repeat-until C (λ c → c ⊧ ⟦ m ⟧) R
+           → repeat-until (Σ[ x ∈ C ](x ⊧ ⟦ m ⟧)) R
 runLearner m C learner teacher =
   runLearnerStream m C learner.lifted-coalg learner.initial teacher (learner.initial-admits-all ⟦ m ⟧)
   where
