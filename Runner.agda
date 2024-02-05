@@ -52,7 +52,8 @@ repeat-until.next (runLearnerStream m C c q teacher q⊧m) with (runLearnerStep 
 ... | (inj₁ r , _) = inj₁ r
 ... | (inj₂ q' , q'⊧m) = inj₂ (runLearnerStream m C c q' teacher q'⊧m)
 
--- where open Lifted-Coalgebra-on c
+-- Given a machine m, a learner, and the teacher, the learning game
+-- produces a stream of learner states:
 runLearner : ∀ (m : M) (C : Set') {{_ : HasLangPred C }}
            → Learner-on C
            → Teacher

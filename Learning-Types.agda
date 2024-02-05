@@ -27,15 +27,14 @@ infix -5 _⇀_
 _⇀_ : {a b : Level} → Set a → Set b → Set (a ⊔ b)
 _⇀_ X Y = X → Maybe Y
 
-_and_ : {a b : Level} → Set a → Set b → Set (a ⊔ b)
-_and_ X Y = X × Y
-
+-- type of an Output Query:
 record OQ (X : Set') : Set' where
   constructor make-OQ
   field
     input : I
     next : O ⇀ X
 
+-- type of an Equivalence Query:
 record EQ (X : Set') : Set' where
   constructor make-EQ
   field
@@ -43,11 +42,13 @@ record EQ (X : Set') : Set' where
     res : R
     next : I × O ⇀ X
 
+-- Queries in the learning game:
 data LearnQuery (X : Set') : Set' where
   lqOutput : OQ X → LearnQuery X
   lqEquiv : EQ X → LearnQuery X
 
--- We consider a set of predicates, indexed by all languages L : I → O.
+-- For correctness, we consider a set of predicates,
+-- indexed by all languages L : I → O.
 LPred : (X : Set') → Set (suc ℓ)
 LPred X = X → (L : I → O) → Set ℓ
 
@@ -55,7 +56,7 @@ LPred X = X → (L : I → O) → Set ℓ
 record HasLangPred (X : Set') : Set (suc ℓ) where
   field
     _⊧_ : LPred X
-    -- ^- intuitively, q ⊧ L means that the state q in X admits
+    -- ^- Intuitively, q ⊧ L means that the state q in X admits
     --    a language L
 
 -- For the predicate lifting for OQ, we use the following helper definition on
@@ -67,10 +68,12 @@ partial-returns-helper : {a : Level} {p : Level} {A : Set a} → (P : Pred A p) 
 partial-returns-helper {A = A} P = Any {A = A} P
 syntax partial-returns-helper (λ x → B) ma = partial ma returns x and B
 
+-- We lift the language predicates to output queries
 LPred-OQ : {X : Set'} → LPred X → LPred (OQ X)
 LPred-OQ pX (make-OQ i δ) L =
     partial δ (L i) returns x and (L ∈ pX x)
 
+-- ... and to equivalence queries:
 LPred-EQ : {X : Set'} → LPred X → LPred (EQ X)
 LPred-EQ pX (make-EQ m r δ) L =
     -- there is some input
@@ -81,7 +84,7 @@ LPred-EQ pX (make-EQ m r δ) L =
       × partial δ (i , L i) returns x and (L ∈ pX x)
     )
 
--- Lift LPred to R+X, where R satisfies all predicates
+-- Also, we lift LPred to R+X, where R satisfies all predicates:
 LPred-Result : {X : Set'} → LPred X → LPred (R ⊎ X)
 LPred-Result pX (inj₁ r) L = Lift ℓ ⊤
 LPred-Result pX (inj₂ x) = pX x
@@ -113,16 +116,6 @@ instance
   HasLangPred-R+X : {X : Set'} → {{_ : HasLangPred X}} → HasLangPred (R ⊎ X)
   _⊧_ {{HasLangPred-R+X}} qu = LPred-Result _⊧_ qu
 
-
--- 'p' for partial
-Answer-OQp : Set (suc ℓ)
-Answer-OQp = ∀ (X : Set') → OQ X ⇀ X
-
-answer-OQp : M → Answer-OQp
-answer-OQp m X (make-OQ input next) = next (⟦ m ⟧ input)
-
-Answer-EQp : Set (suc ℓ)
-Answer-EQp = ∀ (X : Set') → EQ X ⇀ R ⊎ X
 
 Teacher : Set (suc ℓ)
 Teacher = ∀ (m : M) (X : Set') {{_ : HasLangPred X}}
