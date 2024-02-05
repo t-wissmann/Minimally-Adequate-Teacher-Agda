@@ -1,3 +1,4 @@
+{-# OPTIONS --safe --guardedness #-}
 open import Level
 open import Data.Empty
 open import Data.Nat.Base using (ℕ)
@@ -136,6 +137,26 @@ Teacher = ∀ (m : M) (X : Set') {{_ : HasLangPred X}}
             -- ^- that again admits m
 
 
+record Lifted-Coalgebra-on (C : Set') {{_ : HasLangPred C}} : Set (suc ℓ) where
+  field
+    -- a coalgebra structure:
+    coalg : C → LearnQuery C
+    -- preserving the language predicates:
+    preserves-predicate : ∀ (q : C) →   _⊧_ q   ⊆   _⊧_ (coalg q)
+
+record Learner-on (C : Set') {{_ : HasLangPred C}} : Set (suc ℓ) where
+  -- a Learner on a set C of (algorithm) states with a language predicate
+  -- consists of:
+  field
+    lifted-coalg : Lifted-Coalgebra-on C
+    -- and an initial state
+    initial : C
+    -- admitting all languages:
+    initial-admits-all : ∀ (L : I → O) → initial ⊧ L
+
+  open Lifted-Coalgebra-on lifted-coalg public
+
+
 answer-OQ-total-total : (L : I → O) → {C : Set'} → {{_ : HasLangPred C}} → (term : OQ C) → (term ⊧ L) → Σ[ q ∈ C ](q ⊧ L)
 answer-OQ-total-total L {C} (make-OQ i δ) δi⊧L with (δ (L i))
 answer-OQ-total-total L {C} (make-OQ i δ) (Any.just q⊧L) | (just q) = q , q⊧L
@@ -163,7 +184,43 @@ module _ (C : Set') (coalg : lifted-OQ-coalgebra-on C) where
 --   teacher : Teacher
 --   teacher m X q q⊧m = {!!}
 
--- learnStep : ∀ (m : M) (C → LearnQuery C) {{_ : HasLangPred C }}
---            → (q : C)
---            → q ⊧ ⟦ m ⟧
---            → Σ[ r ∈ Result C ]( r ⊧ ⟦ m ⟧ )
+runLearnerStep : ∀ (m : M) (C : Set') {{_ : HasLangPred C }}
+           → (c : Lifted-Coalgebra-on C)
+           → (q : C)
+           → Teacher
+           → q ⊧ ⟦ m ⟧
+           → Σ[ r ∈ R ⊎ C ]( r ⊧ ⟦ m ⟧ )
+runLearnerStep m C c q teacher q⊧m = teacher m C (coalg q) (preserves-predicate q q⊧m)
+  where open Lifted-Coalgebra-on c
+
+record repeat-until {p} (A : Set a) (pred : A → Set p) (B : Set b) : Set (a ⊔ b ⊔ p) where
+  -- we have a non-empty, possiblity infinite sequence from A
+  -- which all satisfy the given predicate
+  -- until something of type B shows up.
+  coinductive
+  field
+    head : A
+    sat-pred : pred head
+    next : B ⊎ repeat-until A pred B
+
+runLearnerStream : ∀ (m : M) (C : Set') {{_ : HasLangPred C }}
+           → (c : Lifted-Coalgebra-on C)
+           → (q : C)
+           → Teacher
+           → q ⊧ ⟦ m ⟧
+           → repeat-until C (λ c → c ⊧ ⟦ m ⟧) R
+repeat-until.head (runLearnerStream m C c q teacher q⊧m) = q
+repeat-until.sat-pred (runLearnerStream m C c q teacher q⊧m) = q⊧m
+repeat-until.next (runLearnerStream m C c q teacher q⊧m) with (runLearnerStep m C c q teacher q⊧m)
+... | (inj₁ r , _) = inj₁ r
+... | (inj₂ q' , q'⊧m) = inj₂ (runLearnerStream m C c q' teacher q'⊧m)
+
+-- where open Lifted-Coalgebra-on c
+runLearner : ∀ (m : M) (C : Set') {{_ : HasLangPred C }}
+           → Learner-on C
+           → Teacher
+           → repeat-until C (λ c → c ⊧ ⟦ m ⟧) R
+runLearner m C learner teacher =
+  runLearnerStream m C learner.lifted-coalg learner.initial teacher (learner.initial-admits-all ⟦ m ⟧)
+  where
+    module learner = Learner-on learner
