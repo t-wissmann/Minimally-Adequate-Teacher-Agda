@@ -18,7 +18,7 @@ open import Categories.Category.Lift
 open import Data.Product.Relation.Binary.Pointwise.NonDependent
 
 
-module alaac {ℓ : Level} (I O : Setoid ℓ ℓ) where
+module old-setoid-attempt {ℓ : Level} (I O : Setoid ℓ ℓ) where
 
 private
   Setoids' = Setoids ℓ ℓ
