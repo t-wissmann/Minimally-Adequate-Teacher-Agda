@@ -24,11 +24,12 @@ private
     A : Set a
     B : Set b
 
+open LearnQuery
 
 -- a general implementation for output queries:
-answer-OQ-total-total : (L : I → O) → {C : Set'} → {{_ : HasLangPred C}} → (term : OQ C) → (term ⊧ L) → Σ[ q ∈ C ](q ⊧ L)
-answer-OQ-total-total L {C} (make-OQ i δ) δi⊧L with (δ (L i))
-answer-OQ-total-total L {C} (make-OQ i δ) (Any.just q⊧L) | (just q) = q , q⊧L
+answer-OQ-total : (L : I → O) → {C : Set'} → {{_ : HasLangPred C}} → (term : OQ C) → (term ⊧ L) → Σ[ q ∈ C ](q ⊧ L)
+answer-OQ-total L {C} (make-OQ i δ) δi⊧L with (δ (L i))
+answer-OQ-total L {C} (make-OQ i δ) (Any.just q⊧L) | (just q) = q , q⊧L
 
 -- 't' for total
 module _ (C : Set') (coalg : lifted-OQ-coalgebra-on C) where
@@ -48,7 +49,21 @@ module _ (C : Set') (coalg : lifted-OQ-coalgebra-on C) where
       L-in-cq : L ∈ LPred-OQ coalg.p (c q)
       L-in-cq = coalg.c-preserves-p q L-in-q
 
+decide-language-equiv : Set ℓ
+decide-language-equiv = ∀ (m₁ m₂ : M) → (∀ i → ⟦ m₁ ⟧ i ≡ ⟦ m₂ ⟧ i) ⊎ (∃[ i ] ⟦ m₁ ⟧ i ≢ ⟦ m₂ ⟧ i)
 
--- module Teacher-Implementation (decide-M : ∀ (m₁ m₂ : M) → (∀ i → ⟦ m₁ ⟧ i ≡ ⟦ m₂ ⟧ i) ⊎ (∃[ i ] ⟦ m₁ ⟧ i ≡ ⟦ m₂ ⟧ i)) where
---   teacher : Teacher
---   teacher m X q q⊧m = {!!}
+module Teacher-Implementation (decide-M : decide-language-equiv) where
+  answer-EQ-total : (m : M) → {C : Set'} → {{_ : HasLangPred C}} → (term : EQ C) → (term ⊧ ⟦ m ⟧) → Σ[ q ∈ R ⊎ C ](q ⊧ ⟦ m ⟧)
+  answer-EQ-total m (make-EQ hyp res δ) query⊧m with (decide-M m hyp)
+  ... | (inj₁ same-semantics) = -- Since we assume the teacher to be the opponent,
+                                -- we do not use the 'same-semantics' property here.
+                                inj₁ res , lift tt
+  ... | (inj₂ (i , m-i-≢-hyp-i)) with δ (i , ⟦ m ⟧ i) | (query⊧m i m-i-≢-hyp-i)
+  ...                            | just q'            | (Any.just q'⊧m) = (inj₂ q') , q'⊧m
+
+  teacher : Teacher
+  teacher m X (lqOutput oq) oq⊧m =
+    let st , st⊧m = answer-OQ-total ⟦ m ⟧ oq oq⊧m in
+    (inj₂ st) , st⊧m
+  teacher m X (lqEquiv equiv-query) query⊧m =
+    answer-EQ-total m equiv-query query⊧m

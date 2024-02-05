@@ -27,6 +27,11 @@ infix -5 _⇀_
 _⇀_ : {a b : Level} → Set a → Set b → Set (a ⊔ b)
 _⇀_ X Y = X → Maybe Y
 
+_≢_ :  {A : Set a} → A → A → Set a
+_≢_ a1 a2 = ¬ (a1 ≡ a2)
+infix 4 _≢_
+
+
 -- type of an Output Query:
 record OQ (X : Set') : Set' where
   constructor make-OQ
@@ -76,13 +81,12 @@ LPred-OQ pX (make-OQ i δ) L =
 -- ... and to equivalence queries:
 LPred-EQ : {X : Set'} → LPred X → LPred (EQ X)
 LPred-EQ pX (make-EQ m r δ) L =
-    -- there is some input
-    ∃[ i ] (
+    -- if there is some input
+    ∀ (i : I) →
       -- for which L and the hypothesis m differ
-      ¬ (L i ≡ ⟦ m ⟧ i )
-      -- and for which the next state of the learner satisfies L
-      × partial δ (i , L i) returns x and (L ∈ pX x)
-    )
+      L i ≢ ⟦ m ⟧ i
+      -- then the next state of the learner satisfies L
+      → partial δ (i , L i) returns x and (L ∈ pX x)
 
 -- Also, we lift LPred to R+X, where R satisfies all predicates:
 LPred-Result : {X : Set'} → LPred X → LPred (R ⊎ X)
