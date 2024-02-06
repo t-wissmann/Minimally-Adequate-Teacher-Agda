@@ -6,6 +6,8 @@ open import Data.Fin
 open import Data.Maybe
 open import Data.Sum
 open import Data.List
+open import Data.List.NonEmpty
+open import Data.List.NonEmpty.Base
 open import Function.Base
 open import Data.Product
 
@@ -22,13 +24,21 @@ record Mealy-Machine : Set ℓ where
 
   field
     initial : Q
-    δ : Q → I → O × Q
+    out : Q → I → O  -- (λ is a reserved keyword)
+    δ : Q → I → Q
 
-  ⟦_/_⟧ : Q → List I → List O
-  ⟦ q / [] ⟧ = []
-  ⟦ q / (x ∷ w) ⟧ =
-    let o , q' = δ q x in
-    o ∷ ⟦ q' / w ⟧
+  δ* : Q → List I → Q
+  δ* q [] = q
+  δ* q (x ∷ w) = δ* (δ q x) w
 
-  ⟦_⟧₀ : List I → List O
-  ⟦_⟧₀ w = ⟦ initial / w ⟧
+  ⟦_/_⟧* : Q → List I → List O
+  ⟦ q / [] ⟧* = []
+  ⟦ q / (x ∷ w) ⟧* =
+    (out q x) ∷ ⟦ δ q x / w ⟧*
+
+  ⟦_⟧+ : List⁺ I → O
+  ⟦_⟧+ w with snocView w
+  ... | (v ∷ʳ′ i) = out (δ* initial v) i
+
+  ⟦_⟧* : List I → List O
+  ⟦_⟧* w = ⟦ initial / w ⟧*
