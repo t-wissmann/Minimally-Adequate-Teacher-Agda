@@ -11,6 +11,3 @@ import Teacher-Implementation
 
 -- Learner Implementations:
 import Learner.Enumerator
-
--- old material, only for completeness:
-import old-setoid-attempt

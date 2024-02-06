@@ -1,4 +1,4 @@
 name: alaac
 depend:
-    agda-stdlib
+    standard-library
 include: .

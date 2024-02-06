@@ -12,7 +12,7 @@ open import Agda.Builtin.Equality
 open import Relation.Binary.PropositionalEquality.Core
 open import Data.Maybe.Relation.Unary.Any
 
-module Learner.Enumerator {ℓ : Level} (I O M R : Set ℓ) (⟦_⟧ : M → (I → O)) where
+module Learner.Enumerator {ℓ : Level} (I O M : Set ℓ) (⟦_⟧ : M → (I → O)) where
 
 -- The 'enumerator' Learner returns the index of the SUL as 'R'
 open import Learning-Types I O M (Lift ℓ ℕ) ⟦_⟧
