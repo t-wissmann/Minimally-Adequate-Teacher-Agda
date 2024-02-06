@@ -5,17 +5,19 @@ open import Data.Nat
 open import Data.Maybe
 open import Data.Sum
 open import Data.List
+open import Data.List.Properties as List
 open import Function.Base
 open import Data.Product
 open import Agda.Builtin.Equality
 open import Relation.Binary
+open import Relation.Nullary
 open import Relation.Binary.PropositionalEquality.Core
 open import Relation.Binary.PropositionalEquality
 open import Data.Maybe.Relation.Unary.Any
 
 open import Auxiliary-Definitions
 
-module Learner.L-Sharp {ℓ : Level} (I O : Set ℓ) (_≟_ : Decidable {A = I} _≡_) (enum-I : Enumerable I) where
+module Learner.L-Sharp {ℓ : Level} (I O : Set ℓ) (_≟_ : DecidableEquality I) (enum-I : Enumerable I) where
 
 open import Mealy I O
 open import Learning-Types (List I) (List O) Mealy-Machine Mealy-Machine Mealy-Machine.⟦_⟧₀
@@ -23,9 +25,15 @@ open import Learning-Types (List I) (List O) Mealy-Machine Mealy-Machine Mealy-M
 ObsTree : Set ℓ
 ObsTree = List I ⇀ List O
 
--- add-observation : List I → List O → ObsTree → ObsTree
--- add-observation i o tree = λ x → {!!}
+_≟l_ : DecidableEquality (List I)
+_≟l_ = ≡-dec _≟_
 
+add-observation : List I → List O → ObsTree → ObsTree
+add-observation i o tree = λ x →
+    case (i ≟l x) of λ
+    { (yes _) → just o
+    ; (no _) → tree x
+    }
 
 record L#-State : Set ℓ where
   field
@@ -33,5 +41,11 @@ record L#-State : Set ℓ where
     base : List (List I)
 
 
--- init-L# : L#-State
--- init-L# = record { obs-tree = λ x → nothing ; base = {!!} }
+init-L# : L#-State
+init-L# = record
+  { obs-tree = add-observation [] [] (λ x → nothing)
+  ; base = [] ∷ []
+  }
+
+L#-coalgebra : L#-State → LearnQuery L#-State
+L#-coalgebra st = {!!}
