@@ -13,6 +13,7 @@ open import Data.Maybe.Relation.Unary.Any
 open import Data.Maybe
 open import Data.Sum
 
+open import Auxiliary-Definitions
 
 module Learning-Types {ℓ : Level} (I O M R : Set ℓ) (⟦_⟧ : M → (I → O)) where
 
@@ -22,11 +23,6 @@ private
     a b : Level
     A : Set a
     B : Set b
-
-infix -5 _⇀_
--- Shorter notation for partial maps: X → Maybe Y
-_⇀_ : {a b : Level} → Set a → Set b → Set (a ⊔ b)
-_⇀_ X Y = X → Maybe Y
 
 
 -- type of an Output Query:

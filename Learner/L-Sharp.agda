@@ -1,0 +1,37 @@
+{-# OPTIONS --safe  #-}
+
+open import Level
+open import Data.Nat
+open import Data.Maybe
+open import Data.Sum
+open import Data.List
+open import Function.Base
+open import Data.Product
+open import Agda.Builtin.Equality
+open import Relation.Binary
+open import Relation.Binary.PropositionalEquality.Core
+open import Relation.Binary.PropositionalEquality
+open import Data.Maybe.Relation.Unary.Any
+
+open import Auxiliary-Definitions
+
+module Learner.L-Sharp {ℓ : Level} (I O : Set ℓ) (_≟_ : Decidable {A = I} _≡_) (enum-I : Enumerable I) where
+
+open import Mealy I O
+open import Learning-Types (List I) (List O) Mealy-Machine Mealy-Machine Mealy-Machine.⟦_⟧₀
+
+ObsTree : Set ℓ
+ObsTree = List I ⇀ List O
+
+-- add-observation : List I → List O → ObsTree → ObsTree
+-- add-observation i o tree = λ x → {!!}
+
+
+record L#-State : Set ℓ where
+  field
+    obs-tree : ObsTree
+    base : List (List I)
+
+
+-- init-L# : L#-State
+-- init-L# = record { obs-tree = λ x → nothing ; base = {!!} }

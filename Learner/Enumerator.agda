@@ -12,6 +12,8 @@ open import Agda.Builtin.Equality
 open import Relation.Binary.PropositionalEquality.Core
 open import Data.Maybe.Relation.Unary.Any
 
+open import Auxiliary-Definitions
+
 module Learner.Enumerator {ℓ : Level} (I O M : Set ℓ) (⟦_⟧ : M → (I → O)) where
 
 -- The 'enumerator' Learner returns the index of the SUL as 'R'
@@ -19,12 +21,6 @@ open import Learning-Types I O M (Lift ℓ ℕ) ⟦_⟧
 
 open EQ
 open HasLangPred {{...}} public
-
-record Enumerable {a} (A : Set a) : Set a where
-  field
-    by-index : ℕ → A
-    index-of : A → ℕ
-    split-epi : ∀ (x : A) → (x ≡ by-index (index-of x))
 
 -- The state of the enumerator only consists of the index
 -- of the machine M which will be asked for next.

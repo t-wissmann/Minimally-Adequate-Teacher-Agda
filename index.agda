@@ -1,6 +1,7 @@
 {-# OPTIONS --guardedness #-}
 
 -- main type definitions for the learning game:
+import Auxiliary-Definitions
 import Learning-Types
 
 -- run the learning game for a given learner and teacher:
@@ -9,5 +10,8 @@ import Runner
 -- Implementation of the teacher:
 import Teacher-Implementation
 
+import Mealy
+
 -- Learner Implementations:
 import Learner.Enumerator
+import Learner.L-Sharp
