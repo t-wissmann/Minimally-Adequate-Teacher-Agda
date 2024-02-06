@@ -1,4 +1,4 @@
 name: alaac
 depend:
-    agda-categories
+    agda-stdlib
 include: .
