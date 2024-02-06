@@ -13,7 +13,11 @@ open import Relation.Binary
 open import Relation.Nullary
 open import Relation.Binary.PropositionalEquality.Core
 open import Relation.Binary.PropositionalEquality
-open import Data.Maybe.Relation.Unary.Any
+open import Data.List.Relation.Binary.Prefix.Heterogeneous
+open import Data.List.Membership.Propositional
+open import Data.List.Membership.Propositional.Properties
+open import Data.List.Relation.Unary.All as List
+open import Data.List.Relation.Unary.Any as List
 
 open import Auxiliary-Definitions
 
@@ -39,13 +43,15 @@ record L#-State : Set ℓ where
   field
     obs-tree : ObsTree
     base : List (List I)
+    prefix-closed : All (λ w → ∀ v → Prefix _≡_ v w → v ∈ base) base
 
 
 init-L# : L#-State
 init-L# = record
   { obs-tree = add-observation [] [] (λ x → nothing)
   ; base = [] ∷ []
+  ; prefix-closed = (λ {[] Prefix.[] → here refl } ) ∷ []
   }
 
-L#-coalgebra : L#-State → LearnQuery L#-State
-L#-coalgebra st = {!!}
+-- L#-coalgebra : L#-State → LearnQuery L#-State
+-- L#-coalgebra st = {!!}
