@@ -46,3 +46,7 @@ dec-to-sum (no P) = inj₂ P
 infix -6 _↔_
 _↔_ : ∀ {a} {b} (A : Set a) (B : Set b) → Set (a ⊔ b)
 _↔_ A B = (A → B) × (B → A)
+
+
+_contains_ : {a p : Level} → {A : Set a} → (List A) → (P : A → Set p) → Set (a ⊔ p)
+_contains_ l pred = Any pred l

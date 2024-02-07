@@ -12,6 +12,7 @@ open import Data.List.NonEmpty
 open import Data.List.Base
 open import Function.Base
 open import Data.Product
+import Data.Product as Prod
 open import Agda.Builtin.Equality
 open import Relation.Binary
 open import Relation.Nullary
@@ -24,10 +25,12 @@ open import Data.List.Membership.Propositional.Properties
 open import Data.List.Relation.Unary.All as List
 open import Data.List.Relation.Unary.Any as List
 import Relation.Unary as Unary
+import Relation.Binary as Binary
+open import Relation.Nullary.Decidable.Core
 
 open import Auxiliary-Definitions
 
-module Learner.L-Sharp {ℓ : Level} (I O : Set ℓ) (_≟_ : DecidableEquality I) (enum-I : Enumerable I) where
+module Learner.L-Sharp {ℓ : Level} (I O : Set ℓ) (_≟_ : DecidableEquality I) (_≟o_ : DecidableEquality O) (enum-I : Enumerable I) where
 
 open import Mealy I O
 open import Learning-Types (List⁺ I) O Mealy-Machine Mealy-Machine Mealy-Machine.⟦_⟧+
@@ -52,6 +55,28 @@ check-entry-dec w (v , _) with (w ≟l v)
 ... | (yes x) rewrite x = yes refl
 ... | (no x) = no x
 
+ex-degenerate : (w vz wz : List I) → Dec (∃[ z ] z ≡ vz × w ++ z ≡ wz)
+ex-degenerate w vz wz with ((w ++ vz) ≟l wz)
+... | (yes eq) rewrite eq = yes (vz , (refl , eq))
+... | (no ineq) = no (λ { (z , (eq1 , eq2)) → ineq (subst _ eq1 eq2) })
+
+common-suffix-dec : (v w vz wz : List I) → Dec (∃[ z ] v ++ z ≡ vz × w ++ z ≡ wz)
+common-suffix-dec [] [] vz wz with (vz ≟l wz)
+... | (yes proof) rewrite proof = yes (wz , refl , refl)
+... | (no ineq) = no (λ { (z , (z≡vz , z≡wz)) → ineq (trans (sym z≡vz) z≡wz)})
+common-suffix-dec [] w vz wz = ex-degenerate w vz wz
+common-suffix-dec v [] vz wz =
+  map′ (Prod.map₂ Prod.swap) (Prod.map₂ Prod.swap)
+    (ex-degenerate v wz vz)
+common-suffix-dec (v1 ∷ v) w [] wz = no (λ ())
+common-suffix-dec (v1 ∷ v) w (v2 ∷ vz) wz with (v1 ≟ v2)
+... | (yes proof) rewrite proof =
+      map′ (Prod.map₂ (Prod.map₁ (cong _)))
+           (Prod.map₂ (Prod.map₁ λ { refl → refl }))
+           (common-suffix-dec v w vz wz)
+... | (no ineq) = no (λ { (z , (refl , _))→ ineq refl})
+
+
 record L#-State : Set ℓ where
   field
     all-observations : List (List I × O)
@@ -68,10 +93,19 @@ record L#-State : Set ℓ where
       partial (observe (w ++ z)) returns wz and
       (vz ≢ wz))
 
-  -- _#'_ : List I → List I → Set ℓ
-  -- v #' w =
-  -- dec-# : Decidable _#_
-  -- dec-# v w = {!!}
+  _#'_ : List I → List I → Set ℓ
+  v #' w =
+    all-observations contains λ { (vz , o) →
+    all-observations contains λ { (wz , o') →
+      o ≢ o' ×
+      (∃[ z ]((v ++ z ≡ vz) × (w ++ z ≡ wz)))
+    }}
+
+  #'-dec : Binary.Decidable _#'_
+  #'-dec v w = flip any? all-observations (λ { (vz , o) →
+               flip any? all-observations (λ { (wz , o') →
+               ¬? (o ≟o o') ×-dec common-suffix-dec v w vz wz
+               }) })
 
   field
     prefix-closed : All (λ w → ∀ v → Prefix _≡_ v w → v ∈ base) base
