@@ -23,9 +23,11 @@ open import Relation.Binary
 open import Relation.Nullary
 open import Relation.Binary.PropositionalEquality.Core
 open import Relation.Binary.PropositionalEquality
+open import Relation.Binary as Binary
 import Relation.Unary as Unary
 open import Data.Maybe.Relation.Unary.Any
 import Data.Maybe.Relation.Unary.All as Maybe
+import Data.Maybe.Relation.Unary.Any as Maybe
 
 open import Auxiliary-Definitions
 
@@ -108,6 +110,38 @@ record Observation-Table : Set where
   decide-table-full : table-is-filled ⊎ List.Any (λ w → ¬ Is-just (observations w)) cell-ids
   decide-table-full =
     (Sum.map₂ (List.¬All⇒Any¬ is-just-dec cell-ids) table-filled-or-not)
+
+
+record Filled-Observation-Table : Set where
+  field
+    table : Observation-Table
+    full : Observation-Table.table-is-filled table
+
+  open Observation-Table table public
+  output : (i : List I) → i ∈ cell-ids → O
+  output i i∈cells = to-witness (list-All⇒∀ full i i∈cells)
+
+  output-S·E : (s : List I) → (s ∈ S) → (e : List I) → (e ∈ E) → O
+  output-S·E s s∈S e e∈E = output (s ++ e) (upper-half-included s e s∈S e∈E)
+  output-S·I·E : (s : List I) → (s ∈ S) → I → (e : List I) → (e ∈ E) → O
+  output-S·I·E s s∈S i e e∈E = output (s ∷ʳ i ++ e) (lower-half-included s i e s∈S e∈E)
+
+  Row : Set
+  Row = ∀ (e : List I) → (e ∈ E) → O
+
+  same-Row : Row → Row → Set
+  same-Row r1 r2 = ∀ (e : List I) → (e∈E : e ∈ E) → (r1 e e∈E) ≡ (r2 e e∈E)
+
+  row-of-S : (s : List I) → s ∈ S → Row
+  row-of-S = output-S·E
+
+  row-of-S·I : (s : List I) → s ∈ S → I → Row
+  row-of-S·I = output-S·I·E
+
+  -- same-row : (i i' : List I) → (i ∈ S) → (i' ∈ S) → Set
+  -- same-row i i' i∈S i'∈S = ∀ e → (e∈E : e ∈ E) → (output (i ++ w) ≟o (i' ++ w))
+
+  -- decide-table-is-closed : table-is-filled ⊎ List.Any (λ w → ¬ Is-just (observations w)) cell-ids
 
 L*-pred : LPred Observation-Table
 L*-pred = Observation-Table.lpred

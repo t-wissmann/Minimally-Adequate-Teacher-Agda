@@ -2,7 +2,7 @@
 
 open import Level
 open import Data.Nat
-open import Data.Maybe
+open import Data.Maybe hiding (_>>=_)
 import Data.Maybe as Maybe
 import Data.Maybe.Relation.Unary.Any as Maybe-Any
 open import Data.Sum
@@ -11,6 +11,7 @@ import Data.List as List
 open import Data.List.Properties as List
 open import Data.List.NonEmpty
 open import Data.List.Base
+import Data.List.Base as L
 open import Function.Base
 open import Data.Product
 import Data.Product as Prod
@@ -31,7 +32,11 @@ open import Relation.Nullary.Decidable.Core
 
 open import Auxiliary-Definitions
 
-module Learner.L-Sharp {ℓ : Level} (I O : Set ℓ) (_≟_ : DecidableEquality I) (_≟o_ : DecidableEquality O) (enum-I : Enumerable I) where
+module Learner.L-Sharp {ℓ : Level} (I O : Set ℓ)
+                       (_≟_ : DecidableEquality I)
+                       (_≟o_ : DecidableEquality O)
+                       (list-I : List I)
+                       (list-I-complete : ∀ i → i ∈ list-I) where
 
 open import Mealy I O
 open import Learning-Types (List⁺ I) O Mealy-Machine Mealy-Machine Mealy-Machine.⟦_⟧+
@@ -111,16 +116,20 @@ record L#-State : Set ℓ where
     prefix-closed : All (λ w → ∀ v → Prefix _≡_ v w → v ∈ base) base
     base-distinct : All (λ w → All (λ v → v ≡ w ⊎ v # w) base) base
 
+module SetM where
+  _>>=_ : ∀ {a b c : Level} {A : Set c} → ((A → Set a) → Set b) → (A → Set a) → Set b
+  _>>=_ f x = f x
+
+
 module L#-dec (st : L#-State) where
   open L#-State st
 
   _#'_ : List I → List I → Set ℓ
   v #' w =
-    all-observations contains λ { (vz , o) →
-    all-observations contains λ { (wz , o') →
-      o ≢ o' ×
-      (∃[ z ]((v ++ z ≡ vz) × (w ++ z ≡ wz)))
-    }}
+    let open SetM in do
+    (vz , o) <- flip Any all-observations
+    (wz , o') <- flip Any all-observations
+    o ≢ o' × (∃[ z ]((v ++ z ≡ vz) × (w ++ z ≡ wz)))
 
   -- #'⇒# : _#'_ ⇒ _#_
   -- #'⇒# {v} {w} (here {vz , o} (here {wz , o'} (o≢o' , (z , (eq-vz , eq-wz) )))) =
@@ -138,6 +147,31 @@ module L#-dec (st : L#-State) where
                flip any? all-observations (λ { (wz , o') →
                ¬? (o ≟o o') ×-dec common-suffix-dec v w vz wz
                }) })
+  is-isolated : List I → I → Set ℓ
+  is-isolated b i = All (λ b' → (b L.∷ʳ i) #' b') base
+
+  is-isolated-dec : Binary.Decidable is-isolated
+  is-isolated-dec b i = flip all? base (#'-dec (b L.∷ʳ i))
+
+  isolated : Set ℓ
+  isolated =
+    let open SetM in do
+    -- there is an isolated frontier state if there is a basis state
+    b <- flip Any base
+    -- and an input
+    i <- flip Any list-I
+    -- such that b ∷ʳ i is apart from all basis states b'
+    b' <- flip All base
+    ((b L.∷ʳ i) #' b')
+
+  -- spelled out explicitly:
+  isolated' : Set ℓ
+  isolated' = flip Any base (λ b →
+             flip Any list-I (λ i →
+               is-isolated b i
+             ))
+  isolated-same : isolated ≡ isolated'
+  isolated-same = refl
 
 init-L# : L#-State
 init-L# = record

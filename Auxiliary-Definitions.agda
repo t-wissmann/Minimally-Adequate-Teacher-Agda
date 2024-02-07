@@ -13,6 +13,7 @@ open import Data.List.Membership.Propositional.Properties
 -- open import Data.List.Membership.Setoid.Properties
 -- open import Data.List.Relation.Unary.Any.Properties as Any
 open import Data.List.Relation.Unary.Any hiding (map)
+open import Data.List.Relation.Unary.All hiding (map)
 open import Relation.Nullary
 import Data.List.Relation.Unary.Any as Any
 
@@ -50,3 +51,11 @@ _↔_ A B = (A → B) × (B → A)
 
 _contains_ : {a p : Level} → {A : Set a} → (List A) → (P : A → Set p) → Set (a ⊔ p)
 _contains_ l pred = Any pred l
+
+list-All⇒∀ : {a p : Level} → {A : Set a} {P : A → Set p} → {l : List A} → All P l → ∀ e → e ∈ l → P e
+list-All⇒∀ (px ∷ _) e (here e-hd) rewrite e-hd = px
+list-All⇒∀ (_ ∷ all-p-l) e (there e∈l) = list-All⇒∀ all-p-l e e∈l
+
+list-∀⇒All : {a p : Level} → {A : Set a} {P : A → Set p} → {l : List A} → (∀ e → e ∈ l → P e) → All P l
+list-∀⇒All {l = []} prop = []
+list-∀⇒All {l = x ∷ l} prop = (prop x (here refl)) ∷ (list-∀⇒All {l = l} λ e e∈l → prop e (there e∈l))
