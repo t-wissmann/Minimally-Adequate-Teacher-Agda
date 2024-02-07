@@ -15,5 +15,6 @@ import Moore
 
 -- Learner Implementations:
 import Learner.Enumerator
+import Learner.Observer
 import Learner.L-Sharp
 import Learner.L-Star
