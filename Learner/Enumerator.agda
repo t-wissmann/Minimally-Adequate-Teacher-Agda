@@ -14,9 +14,9 @@ open import Data.Maybe.Relation.Unary.Any
 
 open import Auxiliary-Definitions
 
-module Learner.Enumerator {ℓ : Level} (I O M : Set ℓ) (⟦_⟧ : M → (I → O)) where
-
--- The 'enumerator' Learner returns the index of the SUL as 'R'
+module Learner.Enumerator {ℓ : Level} (I O M : Set ℓ) (M[_] : ℕ → M) (⟦_⟧ : M → (I → O)) where
+-- Given a sequence of machines M[_], the 'enumerator' Learner returns the index
+-- of the SUL as 'R':
 open import Learning-Types I O M (Lift ℓ ℕ) ⟦_⟧
 
 open EQ
@@ -31,25 +31,23 @@ record NthModel : Set ℓ where
 
 -- A given state 'idx' admits all languages that have not been
 -- excluded by all the equivalence queries k < idx before:
-LPred-NthModel : {{Enumerable M}} → LPred NthModel
-LPred-NthModel {{enum-M}} (nth-model idx) L =
+LPred-NthModel : LPred NthModel
+LPred-NthModel (nth-model idx) L =
     ∀ k → k < idx →
-      ∃[ i ]( L i ≢ ⟦ by-index enum-M k ⟧ i )
-    where
-      open Enumerable
+      ∃[ i ]( L i ≢ ⟦ M[ k ] ⟧ i )
 
 instance
-  HasLangPred-NthModel : {{_ : Enumerable M}} → HasLangPred NthModel
+  HasLangPred-NthModel : HasLangPred NthModel
   _⊧_ {{HasLangPred-NthModel}} = LPred-NthModel
 
 -- The 'enumerator' Learner returns the index of the SUL as 'R'
-enumerator : {{_ : Enumerable M}} → Learner-on NthModel
-enumerator {{enum-M}} = record
+enumerator : Learner-on NthModel
+enumerator = record
   { lifted-coalg = record
     { coalg = λ { (nth-model k) →
         -- in state 'k', we ask the equivalence query for the k'th machine:
         lqEquiv (make-EQ
-          (Enumerable.by-index enum-M k)
+          M[ k ]
           -- if we're right, we return the index of this machine:
           (lift k)
           -- and regardless of the counter example, we continue in state k+1:
