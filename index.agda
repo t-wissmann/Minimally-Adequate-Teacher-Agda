@@ -11,7 +11,9 @@ import Runner
 import Teacher-Implementation
 
 import Mealy
+import Moore
 
 -- Learner Implementations:
 import Learner.Enumerator
 import Learner.L-Sharp
+import Learner.L-Star

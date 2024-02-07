@@ -13,10 +13,10 @@ open import Data.List.Properties as List
 open import Data.List.Relation.Unary.All as List
 import Data.List.Relation.Unary.Any as List
 import Data.List.Relation.Unary.All.Properties as List
-open import Data.List.Categorical as ListM
+open import Data.List.Effectful as ListM
 open import Data.List.Membership.Propositional.Properties
 open import Function.Base
-open import Category.Monad using (RawMonad)
+open import Effect.Monad using (RawMonad)
 open import Data.Product
 open import Agda.Builtin.Equality
 open import Relation.Binary
