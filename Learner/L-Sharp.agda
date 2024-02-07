@@ -77,6 +77,16 @@ common-suffix-dec (v1 ∷ v) w (v2 ∷ vz) wz with (v1 ≟ v2)
            (common-suffix-dec v w vz wz)
 ... | (no ineq) = no (λ { (z , (refl , _))→ ineq refl})
 
+find-entry : (entries : List (List I × O)) → (w : List I) → Dec (∃[ o ] (w , o) ∈ entries)
+find-entry [] w = no (λ ())
+find-entry ((w' , o) ∷ entries) w with (check-entry-dec w (w' , o))
+... | yes eq rewrite eq = yes (o , (here refl))
+... | no hd with (find-entry entries w)
+...         | yes (o , bc) = yes (o , (there bc))
+...         | no tl = no λ
+                      { (_ , here refl) → hd refl
+                      ; (o , there tl') → tl (o , tl')
+                      }
 
 record L#-State : Set ℓ where
   field
@@ -84,7 +94,10 @@ record L#-State : Set ℓ where
     base : List (List I)
 
   observe : List I → Maybe O
-  observe w = Maybe.map proj₂ (List.find (check-entry-dec w) all-observations)
+  observe w = case (dec-to-sum (find-entry all-observations w)) of λ
+    { (inj₁ (o , _)) → just o
+    ; (inj₂ _) → nothing
+    }
 
   -- apartness relation in the observation tree
   _#_ : List I → List I → Set ℓ
@@ -94,6 +107,13 @@ record L#-State : Set ℓ where
       partial (observe (w ++ z)) returns wz and
       (vz ≢ wz))
 
+  field
+    prefix-closed : All (λ w → ∀ v → Prefix _≡_ v w → v ∈ base) base
+    base-distinct : All (λ w → All (λ v → v ≡ w ⊎ v # w) base) base
+
+module L#-dec (st : L#-State) where
+  open L#-State st
+
   _#'_ : List I → List I → Set ℓ
   v #' w =
     all-observations contains λ { (vz , o) →
@@ -102,16 +122,22 @@ record L#-State : Set ℓ where
       (∃[ z ]((v ++ z ≡ vz) × (w ++ z ≡ wz)))
     }}
 
+  -- #'⇒# : _#'_ ⇒ _#_
+  -- #'⇒# {v} {w} (here {vz , o} (here {wz , o'} (o≢o' , (z , (eq-vz , eq-wz) )))) =
+  --   subst _ (sym eq-vz)
+  --     (subst _ (sym eq-wz) (z , {!!}))
+  --   -- subst _ (eq-vz) (z , {!!})
+  -- #'⇒# {v} {w} (here (there px)) = {!!}
+  -- #'⇒# {v} {w} (there z) = {!!}
+
+  -- #⇒#' : _#_ ⇒ _#'_
+  -- #⇒#' {v} {w} (z , prop) = {!List.any? (check-entry-dec w)!}
+
   #'-dec : Binary.Decidable _#'_
   #'-dec v w = flip any? all-observations (λ { (vz , o) →
                flip any? all-observations (λ { (wz , o') →
                ¬? (o ≟o o') ×-dec common-suffix-dec v w vz wz
                }) })
-
-  field
-    prefix-closed : All (λ w → ∀ v → Prefix _≡_ v w → v ∈ base) base
-    base-distinct : All (λ w → All (λ v → v ≡ w ⊎ v # w) base) base
-
 
 init-L# : L#-State
 init-L# = record
