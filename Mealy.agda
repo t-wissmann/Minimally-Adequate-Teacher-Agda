@@ -1,7 +1,7 @@
 {-# OPTIONS --safe  #-}
 
 open import Level
-open import Data.Nat
+open import Data.Nat hiding (_/_)
 open import Data.Fin
 open import Data.Maybe
 open import Data.Sum

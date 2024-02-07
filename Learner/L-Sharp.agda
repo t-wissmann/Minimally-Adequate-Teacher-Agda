@@ -3,10 +3,13 @@
 open import Level
 open import Data.Nat
 open import Data.Maybe
+import Data.Maybe as Maybe
 open import Data.Sum
 open import Data.List
+import Data.List as List
 open import Data.List.Properties as List
 open import Data.List.NonEmpty
+open import Data.List.Base
 open import Function.Base
 open import Data.Product
 open import Agda.Builtin.Equality
@@ -16,9 +19,11 @@ open import Relation.Binary.PropositionalEquality.Core
 open import Relation.Binary.PropositionalEquality
 open import Data.List.Relation.Binary.Prefix.Heterogeneous using (Prefix)
 open import Data.List.Membership.Propositional
+import Data.List.Membership.Propositional as ListMem
 open import Data.List.Membership.Propositional.Properties
 open import Data.List.Relation.Unary.All as List
 open import Data.List.Relation.Unary.Any as List
+import Relation.Unary as Unary
 
 open import Auxiliary-Definitions
 
@@ -40,18 +45,33 @@ add-observation i o tree = λ x →
     ; (no _) → tree x
     }
 
+check-entry : (w : List I) → (List I × O) → Set ℓ
+check-entry w = λ { (v , o) → w ≡ v }
+check-entry-dec : (w : List I) → Unary.Decidable (check-entry w)
+check-entry-dec w (v , _) with (w ≟l v)
+... | (yes x) rewrite x = yes refl
+... | (no x) = no x
+
 record L#-State : Set ℓ where
   field
-    obs-tree : ObsTree
+    all-observations : List (List I × O)
     base : List (List I)
+
+  observe : List I → Maybe O
+  observe w = Maybe.map proj₂ (List.find (check-entry-dec w) all-observations)
 
   -- apartness relation in the observation tree
   _#_ : List I → List I → Set ℓ
   v # w =
     ∃[ z ](
-      partial (obs-tree (v ++ z)) returns vz and
-      partial (obs-tree (w ++ z)) returns wz and
+      partial (observe (v ++ z)) returns vz and
+      partial (observe (w ++ z)) returns wz and
       (vz ≢ wz))
+
+  -- _#'_ : List I → List I → Set ℓ
+  -- v #' w =
+  -- dec-# : Decidable _#_
+  -- dec-# v w = {!!}
 
   field
     prefix-closed : All (λ w → ∀ v → Prefix _≡_ v w → v ∈ base) base
@@ -60,7 +80,7 @@ record L#-State : Set ℓ where
 
 init-L# : L#-State
 init-L# = record
-  { obs-tree = (λ x → nothing)
+  { all-observations = []
   ; base = [] ∷ []
   ; prefix-closed = (λ {[] Prefix.[] → here refl } ) ∷ []
   ; base-distinct = ((inj₁ refl) ∷ []) ∷ []

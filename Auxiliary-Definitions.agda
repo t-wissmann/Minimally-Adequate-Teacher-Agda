@@ -4,6 +4,7 @@ open import Level
 open import Data.Maybe using (Maybe)
 open import Data.List
 open import Data.Fin
+open import Data.Product using (_×_)
 open import Data.Sum hiding (map)
 open import Agda.Builtin.Equality
 open import Data.Nat using (ℕ)
@@ -41,3 +42,7 @@ list-fin-any (ℕ.suc n) (Fin.suc k) = there ( ∈-map⁺ Fin.suc (list-fin-any 
 dec-to-sum : ∀ {p} {P : Set p} → Dec P → P ⊎ (¬ P)
 dec-to-sum (yes P) = inj₁ P
 dec-to-sum (no P) = inj₂ P
+
+infix -6 _↔_
+_↔_ : ∀ {a} {b} (A : Set a) (B : Set b) → Set (a ⊔ b)
+_↔_ A B = (A → B) × (B → A)
