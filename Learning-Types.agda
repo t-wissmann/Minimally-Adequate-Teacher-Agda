@@ -9,8 +9,10 @@ open import Data.Product
 open import Relation.Binary.PropositionalEquality.Core using (_≢_)
 open import Relation.Unary
 open import Relation.Nullary
+open import Effect.Functor
 open import Data.Maybe.Relation.Unary.Any
 open import Data.Maybe
+import Data.Maybe as Maybe
 open import Data.Sum
 
 open import Auxiliary-Definitions
@@ -32,6 +34,12 @@ record OQ (X : Set') : Set' where
     input : I
     next : O ⇀ X
 
+instance
+  OQ-RawFunctor : RawFunctor OQ
+  OQ-RawFunctor = record { _<$>_ = λ f oq1 →
+    let open OQ oq1 in
+    make-OQ input λ o → Maybe.map f (next o) }
+
 -- type of an Equivalence Query:
 record EQ (X : Set') : Set' where
   constructor make-EQ
@@ -40,10 +48,27 @@ record EQ (X : Set') : Set' where
     res : R
     next : I × O ⇀ X
 
+instance
+  EQ-RawFunctor : RawFunctor EQ
+  EQ-RawFunctor = record { _<$>_ = λ f eq1 →
+    let open EQ eq1 in
+    make-EQ hyp res λ io → Maybe.map f (next io) }
+
 -- Queries in the learning game:
 data LearnQuery (X : Set') : Set' where
   lqOutput : OQ X → LearnQuery X
   lqEquiv : EQ X → LearnQuery X
+
+instance
+  LearnQuery-RawFunctor : RawFunctor LearnQuery
+  LearnQuery-RawFunctor = record { _<$>_ = λ
+    { f (lqOutput oq) →
+        let open RawFunctor OQ-RawFunctor in
+        lqOutput (f <$> oq)
+    ; f (lqEquiv eq) →
+        let open RawFunctor EQ-RawFunctor in
+        lqEquiv (f <$> eq)
+    } }
 
 -- For correctness, we consider a set of predicates,
 -- indexed by all languages L : I → O.
@@ -126,13 +151,34 @@ Teacher = ∀ (m : M) (X : Set') {{_ : HasLangPred X}}
             r+x ⊧ ⟦ m ⟧
             -- ^- that again admits m
 
+Preserves-LPred : {C D : Set'} (f : C → D) {{_ : HasLangPred C}}  {{_ : HasLangPred D}} → Set'
+Preserves-LPred {C} f = ∀ (q : C) →   _⊧_ q   ⊆   _⊧_ (f q)
+
+OQ-lifts-functions : {C D : Set'} (f : C → D) {{_ : HasLangPred C}} {{_ : HasLangPred D}}
+                   → Preserves-LPred f → Preserves-LPred (RawFunctor._<$>_ OQ-RawFunctor f)
+OQ-lifts-functions f f-pres-⊧ (make-OQ i δ) {L} iδ⊧L
+             with (δ (L i)) | iδ⊧L
+...          | just q' | (just q'⊧L) = just (f-pres-⊧ q' q'⊧L)
+...          | nothing | ()
+
+EQ-lifts-functions : {C D : Set'} (f : C → D) {{_ : HasLangPred C}} {{_ : HasLangPred D}}
+                   → Preserves-LPred f → Preserves-LPred (RawFunctor._<$>_ EQ-RawFunctor f)
+EQ-lifts-functions f f-pres-⊧ (make-EQ m r δ) {L} eq⊧L i Li≢mi
+            with (δ (i , L i)) | (eq⊧L i Li≢mi)
+...         | just q' | just q'⊧L = just (f-pres-⊧ q' q'⊧L)
+...         | nothing | ()
+
+LearnQuery-lifts-functions : {C D : Set'} (f : C → D) {{_ : HasLangPred C}} {{_ : HasLangPred D}}
+                   → Preserves-LPred f → Preserves-LPred (RawFunctor._<$>_ LearnQuery-RawFunctor f)
+LearnQuery-lifts-functions f f-pres-⊧ (lqOutput x) = OQ-lifts-functions f f-pres-⊧ x
+LearnQuery-lifts-functions f f-pres-⊧ (lqEquiv x) = EQ-lifts-functions f f-pres-⊧ x
 
 record Lifted-Coalgebra-on (C : Set') {{_ : HasLangPred C}} : Set (suc ℓ) where
   field
     -- a coalgebra structure:
     coalg : C → LearnQuery C
     -- preserving the language predicates:
-    preserves-predicate : ∀ (q : C) →   _⊧_ q   ⊆   _⊧_ (coalg q)
+    preserves-predicate : Preserves-LPred coalg
 
 record Learner-on (C : Set') {{_ : HasLangPred C}} : Set (suc ℓ) where
   -- a Learner on a set C of (algorithm) states with a language predicate
