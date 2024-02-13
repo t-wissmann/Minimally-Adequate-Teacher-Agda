@@ -10,6 +10,7 @@ open import Data.List
 import Data.List as List
 open import Data.List.Properties as List
 open import Data.List.NonEmpty
+import Data.List.NonEmpty as List⁺
 open import Data.List.Base
 import Data.List.Base as L
 open import Function.Base
@@ -104,13 +105,16 @@ record L#-State : Set ℓ where
     ; (inj₂ _) → nothing
     }
 
-  -- apartness relation in the observation tree
+  -- apartness relation in the observation tree. It is crucial
+  -- that the witness is non-empty.
+  _⊢_#_ : List⁺ I → List I → List I → Set ℓ
+  z ⊢ v # w =
+      partial (observe (v ++ List⁺.toList z)) returns vz and
+      partial (observe (w ++ List⁺.toList z)) returns wz and
+      (vz ≢ wz)
+
   _#_ : List I → List I → Set ℓ
-  v # w =
-    ∃[ z ](
-      partial (observe (v ++ z)) returns vz and
-      partial (observe (w ++ z)) returns wz and
-      (vz ≢ wz))
+  v # w = ∃[ z ](z ⊢ v # w)
 
   field
     prefix-closed : All (λ w → ∀ v → Prefix _≡_ v w → v ∈ base) base
@@ -129,7 +133,10 @@ module L#-dec (st : L#-State) where
     let open SetM in do
     (vz , o) <- flip Any all-observations
     (wz , o') <- flip Any all-observations
-    o ≢ o' × (∃[ z ]((v ++ z ≡ vz) × (w ++ z ≡ wz)))
+    o ≢ o' × (Σ[ z ∈ List⁺ I ]((v ++ List⁺.toList z ≡ vz) × (w ++ List⁺.toList z ≡ wz)))
+
+  -- #⇒#' : _#_ ⇒ _#'_
+  -- #⇒#' {v} {w} (z , prop) = {!!}
 
   -- #'⇒# : _#'_ ⇒ _#_
   -- #'⇒# {v} {w} (here {vz , o} (here {wz , o'} (o≢o' , (z , (eq-vz , eq-wz) )))) =
@@ -142,16 +149,16 @@ module L#-dec (st : L#-State) where
   -- #⇒#' : _#_ ⇒ _#'_
   -- #⇒#' {v} {w} (z , prop) = {!List.any? (check-entry-dec w)!}
 
-  #'-dec : Binary.Decidable _#'_
-  #'-dec v w = flip any? all-observations (λ { (vz , o) →
-               flip any? all-observations (λ { (wz , o') →
-               ¬? (o ≟o o') ×-dec common-suffix-dec v w vz wz
-               }) })
-  is-isolated : List I → I → Set ℓ
-  is-isolated b i = All (λ b' → (b L.∷ʳ i) #' b') base
+  -- #'-dec : Binary.Decidable _#'_
+  -- #'-dec v w = flip any? all-observations (λ { (vz , o) →
+  --              flip any? all-observations (λ { (wz , o') →
+  --              ¬? (o ≟o o') ×-dec common-suffix-dec v w vz wz
+  --              }) })
+  -- is-isolated : List I → I → Set ℓ
+  -- is-isolated b i = All (λ b' → (b L.∷ʳ i) #' b') base
 
-  is-isolated-dec : Binary.Decidable is-isolated
-  is-isolated-dec b i = flip all? base (#'-dec (b L.∷ʳ i))
+  -- is-isolated-dec : Binary.Decidable is-isolated
+  -- is-isolated-dec b i = flip all? base (#'-dec (b L.∷ʳ i))
 
   isolated : Set ℓ
   isolated =
@@ -164,14 +171,14 @@ module L#-dec (st : L#-State) where
     b' <- flip All base
     ((b L.∷ʳ i) #' b')
 
-  -- spelled out explicitly:
-  isolated' : Set ℓ
-  isolated' = flip Any base (λ b →
-             flip Any list-I (λ i →
-               is-isolated b i
-             ))
-  isolated-same : isolated ≡ isolated'
-  isolated-same = refl
+  -- -- spelled out explicitly:
+  -- isolated' : Set ℓ
+  -- isolated' = flip Any base (λ b →
+  --            flip Any list-I (λ i →
+  --              is-isolated b i
+  --            ))
+  -- isolated-same : isolated ≡ isolated'
+  -- isolated-same = refl
 
 init-L# : L#-State
 init-L# = record
