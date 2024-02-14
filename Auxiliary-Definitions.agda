@@ -1,7 +1,8 @@
 {-# OPTIONS --safe  #-}
 
 open import Level
-open import Data.Maybe using (Maybe)
+open import Data.Maybe using (Maybe; Is-just; nothing)
+open import Data.Empty
 open import Data.List
 open import Data.Fin
 open import Data.Product using (_×_)
@@ -24,6 +25,19 @@ infix -5 _⇀_
 _⇀_ : {a b : Level} → Set a → Set b → Set (a ⊔ b)
 _⇀_ X Y = X → Maybe Y
 
+
+module _ {a b : Level} {A : Set a} {B : Set b} (f : A ⇀ B) where
+  -- A function has a finite domain if it is only defined for A elements from the given list.
+  -- We do not need the converse direction, because for every element in the list,
+  -- one can simply check whether the partial function is defined.
+  HasFiniteDomain : (dom : List A) → Set (a ⊔ b)
+  HasFiniteDomain dom = ∀ x → Is-just (f x) → x ∈ dom
+
+  omit-nothing-from-domain : ∀ {u} {l} → HasFiniteDomain (u ∷ l) → f u ≡ nothing → HasFiniteDomain l
+  omit-nothing-from-domain {u} has-dom eq x just-fx with (has-dom x just-fx)
+  ... | there t = t
+  ... | here x≡u rewrite x≡u rewrite eq with just-fx
+  ...                                   | ()
 
 record Enumerable {a} (A : Set a) : Set a where
   field

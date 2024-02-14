@@ -1,6 +1,8 @@
 {-# OPTIONS --safe  #-}
 
 open import Level
+open import Data.Empty
+open import Data.Unit
 open import Data.Nat
 open import Data.Maybe hiding (_>>=_)
 import Data.Maybe as Maybe
@@ -22,8 +24,11 @@ open import Relation.Nullary
 open import Relation.Binary.PropositionalEquality.Core
 open import Relation.Binary.PropositionalEquality
 open import Data.List.Relation.Binary.Prefix.Heterogeneous using (Prefix)
+import Data.List.Relation.Binary.Prefix.Heterogeneous as Pref
+import Data.List.Relation.Binary.Prefix.Heterogeneous.Properties as Pref
 open import Data.List.Membership.Propositional
 import Data.List.Membership.Propositional as ListMem
+import Data.List.Relation.Binary.Pointwise as List
 open import Data.List.Membership.Propositional.Properties
 open import Data.List.Relation.Unary.All as List
 open import Data.List.Relation.Unary.Any as List
@@ -94,24 +99,120 @@ find-entry ((w' , o) ∷ entries) w with (check-entry-dec w (w' , o))
                       ; (o , there tl') → tl (o , tl')
                       }
 
+find-by-prefix : List I → List (List I) → List (List I)
+find-by-prefix prefix = filter (Pref.prefix? _≟_ prefix)
+
+module _ {a b r} {A : Set a} {B : Set b} {R : REL A B r} where
+  prefix-view? : Decidable R → Decidable (Pref.PrefixView R)
+  prefix-view? dec-R short long = map′ Pref.toView Pref.fromView (Pref.prefix? dec-R short long)
+
+module _ {a} {A : Set a} where
+  ProperPrefix : List A → List A → Set a
+  ProperPrefix v w = ∃[ z ](v ++ List⁺.toList z ≡ w)
+
+  Proper⇒View : {l₁ l₂ : List A} → ProperPrefix l₁ l₂ → Pref.PrefixView _≡_ l₁ l₂
+  Proper⇒View (z , eq) rewrite (sym eq) = Pref._++_ (List.refl refl) (List⁺.toList z)
+
+  pointwise-≡ : {l₁ l₂ : List A} → List.Pointwise _≡_ l₁ l₂ → l₁ ≡ l₂
+  pointwise-≡ List.[] = refl
+  pointwise-≡ (x∼y List.∷ eq) rewrite x∼y rewrite (pointwise-≡ eq) = refl
+
+  proper-prefix? : Decidable _≡_ → Binary.Decidable ProperPrefix
+  proper-prefix? dec-≡ v w with (prefix-view? dec-≡ v w)
+  ... | yes (eq Pref.++ x ∷ z) rewrite pointwise-≡ eq = yes ((x List⁺.∷ z) , refl)
+  ... | yes (eq Pref.++ [])  rewrite pointwise-≡ eq = no (λ { (z , eq') →
+                case (++-cancelˡ _ (List⁺.toList z) [] eq') of λ ()
+                })
+  ... | no bc = no λ { z → bc (Proper⇒View z) }
+
+module Observation-Cache (f : List I ⇀ O) where
+  _⊢_#_ : List⁺ I → List I → List I → Set ℓ
+  z ⊢ v # w =
+      partial f (v ++ List⁺.toList z) returns o₁ and
+      partial f (w ++ List⁺.toList z) returns o₂ and
+      (o₁ ≢ o₂)
+
+  _#_ : List I → List I → Set ℓ
+  v # w = ∃[ z ](z ⊢ v # w)
+
+  decide-for-z-o₁ : ∀ z o₁ w → Dec (partial f (w ++ z) returns o₂ and (o₁ ≢ o₂))
+  decide-for-z-o₁ z o₁ w with (f (w ++ z))
+  ... | nothing = no (λ ())
+  ... | just o₂ with (o₁ ≟o o₂)
+  ...           | (yes eq) = no λ { (Maybe-Any.just neq) → neq eq }
+  ...           | (no neq) = yes (Maybe-Any.just neq)
+
+module Observation-Search where
+  open Observation-Cache renaming (_#_ to _⊧_#_; _⊢_#_ to _/_⊢_#_)
+
+  _∖_ : ((List I) ⇀ O) → List I → (List I) ⇀ O
+  _∖_ f u x with (u ≟l x)
+  ... | yes _ = nothing
+  ... | no _ = f x
+
+  #-dec : ∀ f → ∀ l → HasFiniteDomain f l → Binary.Decidable (_⊧_#_ f)
+  #-dec f [] dom-f-empty v w = no (λ { (z , f-v-z) →
+    case (proj-partial-returns f-v-z) of λ
+    { (o , ret-just , _) →
+      case (dom-f-empty _ (ret-just-⇒-is-just ret-just)) of (λ ())
+    }
+    })
+    where
+      ret-just-⇒-is-just : ∀ {a} {A : Set a} {x : A} {j : Maybe A} → j ≡ just x → Is-just j
+      ret-just-⇒-is-just {a} {A} {j} eq rewrite eq = Maybe-Any.just tt
+  #-dec f (u ∷ l) dom-f-⊆-ul v w with (f u) in fu≡?
+  ... | nothing = #-dec f l dom-f-⊆-l v w
+      where
+        dom-f-⊆-l : HasFiniteDomain f l
+        dom-f-⊆-l = omit-nothing-from-domain f dom-f-⊆-ul fu≡?
+  ... | just o₁ with (prefix-view? _≟_ v u)
+  ...           | yes (eq Pref.++ (z ∷ z')) = {!!}
+  ...           | yes (eq Pref.++ []) = {!!}
+  ...           | no bc = {!!}
+    -- case (prefix-view? _≟_ v u) of λ
+    -- { (yes (eq Pref.++ z)) →
+    --   {!!}
+    -- ; (no no-pref) → {!!}
+    -- }
+    -- case (#-f'-dec v w) of λ
+    -- { (yes (z , bc)) → {!!}
+    -- ; (no bc) → {!!}
+    -- }
+    where
+      -- f'-simply-f : ∀ x → u ≢ x → f' x ≡ f x
+      -- f'-simply-f x u≢x with (u ≟l x)
+      -- ... | (yes contr) = ⊥-elim (u≢x contr)
+      -- ... | (no _) = refl
+
+      dom-f'-⊆-l : HasFiniteDomain (f ∖ u) l
+      dom-f'-⊆-l x f'-is-just with (u ≟l x)
+      dom-f'-⊆-l x () | (yes bc)
+      dom-f'-⊆-l x f'-is-just | (no u≢x) with (dom-f-⊆-ul x f'-is-just)
+      ... | here u≡x = ⊥-elim (u≢x (sym u≡x))
+      ... | there x∈l = x∈l
+
+      #-f'-dec : Binary.Decidable (_⊧_#_ (f ∖ u))
+      #-f'-dec = #-dec (f ∖ u) l dom-f'-⊆-l
+
 record L#-State : Set ℓ where
   field
     all-observations : List (List I × O)
     base : List (List I)
 
   observe : List I → Maybe O
-  observe w = case (dec-to-sum (find-entry all-observations w)) of λ
-    { (inj₁ (o , _)) → just o
-    ; (inj₂ _) → nothing
+  observe w = case (find-entry all-observations w) of λ
+    { (yes (o , _)) → just o
+    ; (no _) → nothing
     }
 
   -- apartness relation in the observation tree. It is crucial
   -- that the witness is non-empty.
   _⊢_#_ : List⁺ I → List I → List I → Set ℓ
   z ⊢ v # w =
-      partial (observe (v ++ List⁺.toList z)) returns vz and
-      partial (observe (w ++ List⁺.toList z)) returns wz and
-      (vz ≢ wz)
+      ∃[ o₁ ] ∃[ o₂ ]
+      ((v ++ List⁺.toList z) , o₁) ∈ all-observations
+      × ((w ++ List⁺.toList z) , o₂) ∈ all-observations
+      × o₁ ≢ o₂
 
   _#_ : List I → List I → Set ℓ
   v # w = ∃[ z ](z ⊢ v # w)
@@ -119,6 +220,7 @@ record L#-State : Set ℓ where
   field
     prefix-closed : All (λ w → ∀ v → Prefix _≡_ v w → v ∈ base) base
     base-distinct : All (λ w → All (λ v → v ≡ w ⊎ v # w) base) base
+
 
 module SetM where
   _>>=_ : ∀ {a b c : Level} {A : Set c} → ((A → Set a) → Set b) → (A → Set a) → Set b

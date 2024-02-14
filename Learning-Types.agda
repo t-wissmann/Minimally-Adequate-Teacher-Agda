@@ -91,6 +91,11 @@ partial-returns-helper : {a : Level} {p : Level} {A : Set a} → (P : Pred A p) 
 partial-returns-helper {A = A} P = Any {A = A} P
 syntax partial-returns-helper (λ x → B) ma = partial ma returns x and B
 
+proj-partial-returns : {a : Level} {p : Level} {A : Set a} {P : Pred A p} {f : Maybe A}
+                       (r : partial-returns-helper P f)
+                       → ∃[ x ]( f ≡ just x × P x )
+proj-partial-returns {f = f} (just {x} Px) = x , (refl , Px)
+
 -- We lift the language predicates to output queries
 LPred-OQ : {X : Set'} → LPred X → LPred (OQ X)
 LPred-OQ pX (make-OQ i δ) L =
@@ -191,4 +196,3 @@ record Learner-on (C : Set') {{_ : HasLangPred C}} : Set (suc ℓ) where
     initial-admits-all : ∀ (L : I → O) → initial ⊧ L
 
   open Lifted-Coalgebra-on lifted-coalg public
-
