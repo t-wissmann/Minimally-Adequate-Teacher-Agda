@@ -186,28 +186,40 @@ module Observation-Cache (f : List I ⇀ O) where
   #-dec : ∀ {l} → HasFiniteDomain f l → Binary.Decidable _#_
   #-dec {l} dom v w = map′ #g⇒# #⇒#g (finite-domain-∃-dec f (decide-guarded-part v w) dom)
 
+module Observation-List (all-observations : List (List I × O)) where
+  observe : List I ⇀ O
+  observe w with find-entry all-observations w
+  ... | yes (o , _) = just o
+  ... | no _ = nothing
+
+  observe-domain : HasFiniteDomain observe (L.map proj₁ all-observations)
+  observe-domain w just-w with find-entry all-observations w
+  observe-domain w just-w | (yes (o , elem)) = ∈-map⁺ proj₁ elem
+  observe-domain w () | (no _)
+
+
 record L#-State : Set ℓ where
   field
     all-observations : List (List I × O)
     base : List (List I)
 
-  observe : List I → Maybe O
-  observe w = case (find-entry all-observations w) of λ
-    { (yes (o , _)) → just o
-    ; (no _) → nothing
-    }
+  open Observation-List all-observations public
+  open Observation-Cache observe hiding (#-dec) public
 
   -- apartness relation in the observation tree. It is crucial
   -- that the witness is non-empty.
-  _⊢_#_ : List⁺ I → List I → List I → Set ℓ
-  z ⊢ v # w =
-      ∃[ o₁ ] ∃[ o₂ ]
-      ((v ++ List⁺.toList z) , o₁) ∈ all-observations
-      × ((w ++ List⁺.toList z) , o₂) ∈ all-observations
-      × o₁ ≢ o₂
+  -- _⊢_#_ : List⁺ I → List I → List I → Set ℓ
+  -- z ⊢ v # w =
+  --     ∃[ o₁ ] ∃[ o₂ ]
+  --     ((v ++ List⁺.toList z) , o₁) ∈ all-observations
+  --     × ((w ++ List⁺.toList z) , o₂) ∈ all-observations
+  --     × o₁ ≢ o₂
 
-  _#_ : List I → List I → Set ℓ
-  v # w = ∃[ z ](z ⊢ v # w)
+  -- _#_ : List I → List I → Set ℓ
+  -- v # w = ∃[ z ](z ⊢ v # w)
+
+  #-dec : Binary.Decidable _#_
+  #-dec = Observation-Cache.#-dec observe observe-domain
 
   field
     prefix-closed : All (λ w → ∀ v → Prefix _≡_ v w → v ∈ base) base
