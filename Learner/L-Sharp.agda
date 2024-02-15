@@ -6,6 +6,7 @@ open import Data.Unit
 open import Data.Nat
 open import Data.Maybe hiding (_>>=_)
 import Data.Maybe as Maybe
+import Data.Maybe.Properties as Maybe
 import Data.Maybe.Relation.Unary.Any as Maybe-Any
 open import Data.Sum
 open import Data.List
@@ -128,71 +129,150 @@ module _ {a} {A : Set a} where
 module Observation-Cache (f : List I ⇀ O) where
   _⊢_#_ : List⁺ I → List I → List I → Set ℓ
   z ⊢ v # w =
-      partial f (v ++ List⁺.toList z) returns o₁ and
-      partial f (w ++ List⁺.toList z) returns o₂ and
-      (o₁ ≢ o₂)
+      ∃[ o₁ ] ∃[ o₂ ]
+      (f (v ++ List⁺.toList z) ≡ just o₁)
+      × (f (w ++ List⁺.toList z) ≡ just o₂)
+      × (o₁ ≢ o₂)
 
   _#_ : List I → List I → Set ℓ
   v # w = ∃[ z ](z ⊢ v # w)
 
-  decide-for-z-o₁ : ∀ z o₁ w → Dec (partial f (w ++ z) returns o₂ and (o₁ ≢ o₂))
+  #-sym : ∀ {v} {w} → v # w → w # v
+  #-sym {v} {w} (z , o₁ , o₂ , fo₁ , fo₂ , neq) = z , o₂ , o₁ , fo₂ , fo₁ , λ x → neq (sym x)
+
+  decide-for-z-o₁ : ∀ z o₁ w → Dec (∃[ o₂ ] (f (w ++ z) ≡ just o₂) × (o₁ ≢ o₂))
   decide-for-z-o₁ z o₁ w with (f (w ++ z))
   ... | nothing = no (λ ())
   ... | just o₂ with (o₁ ≟o o₂)
-  ...           | (yes eq) = no λ { (Maybe-Any.just neq) → neq eq }
-  ...           | (no neq) = yes (Maybe-Any.just neq)
+  ...           | (yes eq) = no λ { (o₂' , fo₂' , neq)  → neq (trans eq (Maybe.just-injective fo₂')) }
+  ...           | (no neq) = yes (o₂ , refl , neq)
 
 module Observation-Search where
   open Observation-Cache renaming (_#_ to _⊧_#_; _⊢_#_ to _/_⊢_#_)
+  open Order⇀
 
   _∖_ : ((List I) ⇀ O) → List I → (List I) ⇀ O
   _∖_ f u x with (u ≟l x)
   ... | yes _ = nothing
   ... | no _ = f x
 
-  #-dec : ∀ f → ∀ l → HasFiniteDomain f l → Binary.Decidable (_⊧_#_ f)
-  #-dec f [] dom-f-empty v w = no (λ { (z , f-v-z) →
-    case (proj-partial-returns f-v-z) of λ
-    { (o , ret-just , _) →
-      case (dom-f-empty _ (ret-just-⇒-is-just ret-just)) of (λ ())
-    }
+  simpl-∖-≢ : ∀ {f} {u} {x} → (u ≢ x) → (f ∖ u) x ≡ f x
+  simpl-∖-≢ {f} {u} {x} u≢x with (u ≟l x)
+  ... | yes eq = ⊥-elim (u≢x eq)
+  ... | no _ = refl
+
+  ∖-implies-⊑ : ∀ f u → (f ∖ u) ⊑ f
+  ∖-implies-⊑ f u x just-fx with (u ≟l x)
+  ∖-implies-⊑ f u x () | yes _
+  ∖-implies-⊑ f u x xx | no u≢x = refl
+
+
+  #-monotone : ∀ {f} {g} {v} {w} → f ⊑ g → (f ⊧ v # w) → (g ⊧ v # w)
+  #-monotone {f} {g} f⊑g (z , o₁ , o₂ , f↦o₁ , f↦o₂ , o₁≢o₂) =
+    z , o₁ , o₂ , ⊑-elim f⊑g f↦o₁ , ⊑-elim f⊑g f↦o₂ , o₁≢o₂
+
+  dom-∷-∖ : ∀ {f} {u} {l} → HasFiniteDomain f (u ∷ l) → HasFiniteDomain (f ∖ u) l
+  dom-∷-∖ {f} {u} {l} f-dom x f∖u-just with (u ≟l x)
+  dom-∷-∖ {f} {u} {l} f-dom x () | yes _
+  dom-∷-∖ {f} {u} {l} f-dom x f∖u-just | no u≢x with (f-dom x f∖u-just)
+  ... | there x∈l = x∈l
+  ... | here x≡u rewrite x≡u = ⊥-elim (u≢x refl)
+
+  #-dec-head' : ∀ f v w l z o₁
+               → HasFiniteDomain f ((v ++ List⁺.toList z) ∷ l)
+               → f (v ++ List⁺.toList z) ≡ just o₁
+               → ¬ ((f ∖ (v ++ List⁺.toList z)) ⊧ v # w)
+               → Dec (f ⊧ v # w)
+  #-dec-head' f v w l z o₁ dom-f-⊆-ul f↦o₁ ¬rec with decide-for-z-o₁ f (List⁺.toList z) o₁ w
+  ... | yes (o₂ , fo₂ , neq) = yes (z , o₁ , o₂ , f↦o₁ , fo₂ , neq)
+  ... | no bc = no (λ { (z' , o₁' , o₂ , fo₁' , fo₂ , o₁'≢o₂) →
+      let
+        u = v ++ List⁺.toList z
+        v++z' = v ++ List⁺.toList z'
+        w++z' = w ++ List⁺.toList z'
+        neq1 : u ≢ v++z'
+        neq1 eq =
+          let
+            z≡z' = ++-cancelˡ v _ _ eq
+            o₁≡o₁' : o₁ ≡ o₁'
+            o₁≡o₁' = Maybe.just-injective (begin
+              just o₁ ≡˘⟨ f↦o₁ ⟩
+              f (v ++ _) ≡⟨ cong (λ - → f (v ++ -)) z≡z' ⟩
+              f (v ++ List⁺.toList z') ≡⟨ fo₁' ⟩
+              just o₁'
+              ∎)
+          in
+          bc (o₂ , subst (λ - → f (w ++ -) ≡ just o₂) (sym z≡z') fo₂ , (λ o₁≡o₂ → o₁'≢o₂ (trans (sym o₁≡o₁') o₁≡o₂)))
+        neq2 : u ≢ w++z'
+        neq2 eq =
+          {!!}
+        f∖u-vz' : (f ∖ u) v++z' ≡ f v++z'
+        f∖u-vz' = simpl-∖-≢ neq1
+        f∖u-wz' : (f ∖ u) w++z' ≡ f w++z'
+        f∖u-wz' = simpl-∖-≢ neq2
+      in
+      ¬rec (z' , o₁' , o₂
+           , subst (λ - → - ≡ just o₁') (sym f∖u-vz') fo₁'
+           , subst (λ - → - ≡ just o₂) (sym f∖u-wz') fo₂
+           , o₁'≢o₂)
     })
     where
-      ret-just-⇒-is-just : ∀ {a} {A : Set a} {x : A} {j : Maybe A} → j ≡ just x → Is-just j
-      ret-just-⇒-is-just {a} {A} {j} eq rewrite eq = Maybe-Any.just tt
+      open ≡-Reasoning
+
+  #-dec-head : ∀ f u v w l z o₁
+               → HasFiniteDomain f (u ∷ l)
+               → f u ≡ just o₁
+               → (v ++ List⁺.toList z) ≡ u
+               → ¬ ((f ∖ u) ⊧ v # w)
+               → Dec (f ⊧ v # w)
+  #-dec-head f u v w l z o₁ dom-f-⊆-ul f↦o₁ v++z≡u ¬rec rewrite (sym v++z≡u) =
+    #-dec-head' f v w l z o₁ dom-f-⊆-ul f↦o₁ ¬rec
+
+  #-dec : ∀ f → ∀ l → HasFiniteDomain f l → Binary.Decidable (_⊧_#_ f)
+  #-dec f [] dom-f-empty v w = no (λ { (z , o₁ , o₂ , f↦o₁ , f↦o₂ , o₁≢o₂) →
+    case (dom-f-empty _ (ret-just-⇒-is-just f↦o₁)) of (λ ())
+    })
   #-dec f (u ∷ l) dom-f-⊆-ul v w with (f u) in fu≡?
   ... | nothing = #-dec f l dom-f-⊆-l v w
       where
         dom-f-⊆-l : HasFiniteDomain f l
         dom-f-⊆-l = omit-nothing-from-domain f dom-f-⊆-ul fu≡?
-  ... | just o₁ with (prefix-view? _≟_ v u)
-  ...           | yes (eq Pref.++ (z ∷ z')) = {!!}
-  ...           | yes (eq Pref.++ []) = {!!}
-  ...           | no bc = {!!}
-    -- case (prefix-view? _≟_ v u) of λ
-    -- { (yes (eq Pref.++ z)) →
-    --   {!!}
-    -- ; (no no-pref) → {!!}
-    -- }
+  ... | just o₁ with (proper-prefix? _≟_ v u) | (proper-prefix? _≟_ w u) | #-dec (f ∖ u) l (dom-∷-∖ dom-f-⊆-ul) v w
+  ...   | _ | _ | yes v#w =
+            yes (#-monotone (∖-implies-⊑ f u) v#w)
+  ...   | yes (z , v++z≡u) | _ | no not-f∖u =
+              #-dec-head f u v w l z o₁ dom-f-⊆-ul fu≡? v++z≡u not-f∖u
+  ...   | _ | yes (z , w++z≡u) | no not-f∖u =
+              map′ (#-sym f) (#-sym f)
+              (#-dec-head f u w v l z o₁ dom-f-⊆-ul fu≡? w++z≡u λ w#v → not-f∖u (#-sym (f ∖ u) w#v))
+          -- (#-dec-head f w v l z o₁ dom-f-⊆-ul w++z≡u λ w#v → not-f∖u (#-sym (f ∖ u) w#v))
+          -- rewrite (sym v++z≡u) =
+          -- case (decide-for-z-o₁ f (List⁺.toList z) o₁ w) of λ
+          -- { (yes (o₂ , fo₂ , neq)) → yes (z , o₁ , o₂ , fu≡? , fo₂ , neq)
+          -- ; (no bc) → {!!}
+          -- }
+  ...   | no v-not-pref-of-u | no w-not-pref-of-u | no l⊧v#w =
+            no (λ (z , o₁ , o₂ , f↦o₁ , f↦o₂ , o₁≢o₂) →
+                case ((v ++ List⁺.toList z) ≟l u , (w ++ List⁺.toList z) ≟l u) of λ
+                { (yes vz≡u , _) → v-not-pref-of-u (z , vz≡u)
+                ; (_ , yes wz≡u) → w-not-pref-of-u (z , wz≡u)
+                ; (no vz≢u , no wz≢u) →
+                  let
+                    eq1 : (f ∖ u) (v ++ List⁺.toList z) ≡ just o₁
+                    eq1 = trans (simpl-∖-≢ (≢-sym vz≢u)) f↦o₁
+                    eq2 : (f ∖ u) (w ++ List⁺.toList z) ≡ just o₂
+                    eq2 = trans (simpl-∖-≢ (≢-sym wz≢u)) f↦o₂
+                  in
+                  l⊧v#w (z , o₁ , o₂ , eq1 , eq2 , o₁≢o₂)
+                }
+              )
     -- case (#-f'-dec v w) of λ
     -- { (yes (z , bc)) → {!!}
     -- ; (no bc) → {!!}
     -- }
     where
-      -- f'-simply-f : ∀ x → u ≢ x → f' x ≡ f x
-      -- f'-simply-f x u≢x with (u ≟l x)
-      -- ... | (yes contr) = ⊥-elim (u≢x contr)
-      -- ... | (no _) = refl
-
-      dom-f'-⊆-l : HasFiniteDomain (f ∖ u) l
-      dom-f'-⊆-l x f'-is-just with (u ≟l x)
-      dom-f'-⊆-l x () | (yes bc)
-      dom-f'-⊆-l x f'-is-just | (no u≢x) with (dom-f-⊆-ul x f'-is-just)
-      ... | here u≡x = ⊥-elim (u≢x (sym u≡x))
-      ... | there x∈l = x∈l
-
       #-f'-dec : Binary.Decidable (_⊧_#_ (f ∖ u))
-      #-f'-dec = #-dec (f ∖ u) l dom-f'-⊆-l
+      #-f'-dec = #-dec (f ∖ u) l (dom-∷-∖ dom-f-⊆-ul)
 
 record L#-State : Set ℓ where
   field

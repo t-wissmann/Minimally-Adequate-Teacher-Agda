@@ -3,9 +3,10 @@
 open import Level
 open import Data.Maybe using (Maybe; Is-just; nothing)
 open import Data.Empty
+open import Data.Unit
 open import Data.List
 open import Data.Fin
-open import Data.Product using (_×_)
+open import Data.Product hiding (map)
 open import Data.Sum hiding (map)
 open import Agda.Builtin.Equality
 open import Data.Nat using (ℕ)
@@ -16,7 +17,10 @@ open import Data.List.Membership.Propositional.Properties
 open import Data.List.Relation.Unary.Any hiding (map)
 open import Data.List.Relation.Unary.All hiding (map)
 open import Relation.Nullary
+import Data.Maybe.Relation.Unary.Any as Maybe-Any
 import Data.List.Relation.Unary.Any as Any
+open import Relation.Unary using (Pred)
+open import Relation.Binary.PropositionalEquality.Core
 
 module Auxiliary-Definitions where
 
@@ -25,6 +29,11 @@ infix -5 _⇀_
 _⇀_ : {a b : Level} → Set a → Set b → Set (a ⊔ b)
 _⇀_ X Y = X → Maybe Y
 
+is-just-⇒-ret-just : ∀ {a} {A : Set a} {j : Maybe A} → Is-just j → ∃[ x ] j ≡ Maybe.just x
+is-just-⇒-ret-just {a} {A} {Maybe.just x} (Maybe-Any.just tt) = x , refl
+
+ret-just-⇒-is-just : ∀ {a} {A : Set a} {x : A} {j : Maybe A} → j ≡ Maybe.just x → Is-just j
+ret-just-⇒-is-just {a} {A} {j} eq rewrite eq = Maybe-Any.just tt
 
 module _ {a b : Level} {A : Set a} {B : Set b} (f : A ⇀ B) where
   -- A function has a finite domain if it is only defined for A elements from the given list.
@@ -33,11 +42,24 @@ module _ {a b : Level} {A : Set a} {B : Set b} (f : A ⇀ B) where
   HasFiniteDomain : (dom : List A) → Set (a ⊔ b)
   HasFiniteDomain dom = ∀ x → Is-just (f x) → x ∈ dom
 
+  Domain : Pred A b
+  Domain x = Is-just (f x)
+
   omit-nothing-from-domain : ∀ {u} {l} → HasFiniteDomain (u ∷ l) → f u ≡ nothing → HasFiniteDomain l
   omit-nothing-from-domain {u} has-dom eq x just-fx with (has-dom x just-fx)
   ... | there t = t
   ... | here x≡u rewrite x≡u rewrite eq with just-fx
   ...                                   | ()
+
+
+module Order⇀ {a b : Level} {A : Set a} {B : Set b} where
+  -- Partial order on partial maps:
+  _⊑_ : (f f' : A ⇀ B) → Set (a ⊔ b)
+  _⊑_ f f' = ∀ x → Is-just (f x) → f x ≡ f' x
+
+  ⊑-elim : ∀ {x} {y} {f g : A ⇀ B} → (f ⊑ g) → (f x ≡ Maybe.just y) → (g x ≡ Maybe.just y)
+  ⊑-elim {x = x} f⊑g x↦y rewrite (sym (f⊑g x (ret-just-⇒-is-just x↦y))) = x↦y
+
 
 record Enumerable {a} (A : Set a) : Set a where
   field
