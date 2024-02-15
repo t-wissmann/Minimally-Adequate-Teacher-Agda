@@ -1,6 +1,7 @@
 {-# OPTIONS --safe  #-}
 
 open import Level
+open import Function.Base
 open import Data.Maybe using (Maybe; Is-just; nothing)
 open import Data.Empty
 open import Data.Unit
@@ -20,6 +21,7 @@ open import Relation.Nullary
 import Data.Maybe.Relation.Unary.Any as Maybe-Any
 import Data.List.Relation.Unary.Any as Any
 open import Relation.Unary using (Pred)
+import Relation.Unary as Pred
 open import Relation.Binary.PropositionalEquality.Core
 
 module Auxiliary-Definitions where
@@ -35,12 +37,50 @@ is-just-⇒-ret-just {a} {A} {Maybe.just x} (Maybe-Any.just tt) = x , refl
 ret-just-⇒-is-just : ∀ {a} {A : Set a} {x : A} {j : Maybe A} → j ≡ Maybe.just x → Is-just j
 ret-just-⇒-is-just {a} {A} {j} eq rewrite eq = Maybe-Any.just tt
 
+
+module _ {a p : Level} {A : Set a} {P : A → Set p} where
+  list-Any⇒∃ : {l : List A} → Any P l → ∃[ x ] (x ∈ l × P x)
+  list-Any⇒∃ (here {x} px) = x , ((here refl) , px)
+  list-Any⇒∃ (there later) with (x , x∈l , px ) ← list-Any⇒∃ later = x , there x∈l , px
+
+  list-∃⇒Any : {l : List A} → ∃[ x ] (x ∈ l × P x) → Any P l
+  list-∃⇒Any (x , here refl , px) = here px
+  list-∃⇒Any (x , there el , px) = there (list-∃⇒Any (x , el , px))
+
+  list-All⇒∀ : {l : List A} → All P l → ∀ e → e ∈ l → P e
+  list-All⇒∀ (px ∷ _) e (here e-hd) rewrite e-hd = px
+  list-All⇒∀ (_ ∷ all-p-l) e (there e∈l) = list-All⇒∀ all-p-l e e∈l
+
+  list-∀⇒All : {l : List A} → (∀ e → e ∈ l → P e) → All P l
+  list-∀⇒All {l = []} prop = []
+  list-∀⇒All {l = x ∷ l} prop = (prop x (here refl)) ∷ (list-∀⇒All {l = l} λ e e∈l → prop e (there e∈l))
+
+
 module _ {a b : Level} {A : Set a} {B : Set b} (f : A ⇀ B) where
   -- A function has a finite domain if it is only defined for A elements from the given list.
   -- We do not need the converse direction, because for every element in the list,
   -- one can simply check whether the partial function is defined.
   HasFiniteDomain : (dom : List A) → Set (a ⊔ b)
   HasFiniteDomain dom = ∀ x → Is-just (f x) → x ∈ dom
+
+  finite-domain-∃-dec : ∀ {p} {P : A → Set p} {l}
+                      → Pred.Decidable P
+                      → HasFiniteDomain l
+                      → Dec (∃[ x ] Is-just (f x) × P x)
+  finite-domain-∃-dec {p} {P} {l} dec-P dom =
+    case richer-dec of λ
+    { (yes (x , x∈l , just-fx , px)) → yes (x , just-fx , px)
+    ; (no contra) → no λ { (x , just-fx , px) → contra (x , dom x just-fx , just-fx , px) }
+    }
+    where
+      just×P-dec : ∀ x → Dec (Is-just (f x) × P x)
+      just×P-dec x with (f x) | dec-P x
+      ... | nothing | _ = no λ { (() , _) }
+      ... | _ | no bc = no λ { (_ , hyp) → bc hyp }
+      ... | Maybe.just y | yes px = yes (Maybe-Any.just tt , px)
+      richer-dec : Dec (∃[ x ] (x ∈ l) × Is-just (f x) × P x)
+      richer-dec = map′ list-Any⇒∃ list-∃⇒Any (any? just×P-dec l)
+
 
   Domain : Pred A b
   Domain x = Is-just (f x)
@@ -87,11 +127,3 @@ _↔_ A B = (A → B) × (B → A)
 
 _contains_ : {a p : Level} → {A : Set a} → (List A) → (P : A → Set p) → Set (a ⊔ p)
 _contains_ l pred = Any pred l
-
-list-All⇒∀ : {a p : Level} → {A : Set a} {P : A → Set p} → {l : List A} → All P l → ∀ e → e ∈ l → P e
-list-All⇒∀ (px ∷ _) e (here e-hd) rewrite e-hd = px
-list-All⇒∀ (_ ∷ all-p-l) e (there e∈l) = list-All⇒∀ all-p-l e e∈l
-
-list-∀⇒All : {a p : Level} → {A : Set a} {P : A → Set p} → {l : List A} → (∀ e → e ∈ l → P e) → All P l
-list-∀⇒All {l = []} prop = []
-list-∀⇒All {l = x ∷ l} prop = (prop x (here refl)) ∷ (list-∀⇒All {l = l} λ e e∈l → prop e (there e∈l))
