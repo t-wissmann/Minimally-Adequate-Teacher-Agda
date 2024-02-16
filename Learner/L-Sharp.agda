@@ -252,11 +252,8 @@ module Observation-List (all-observations : List (List I × O)) where
 
     dec-SomeIsolatedState : Dec SomeIsolatedState
     dec-SomeIsolatedState =
-      -- map′ ∃Element-assocl ∃Element-assocr
-      -- TODO:
       dec-∃∈ basis dec-∃i-IsIsolated
-      -- (map′ list-Any⇒∃ list-∃⇒Any (any? (λ b → {!!}) basis))
-      -- (any? (λ b → {!!}) basis)
+
 
 record L#-State : Set ℓ where
   field

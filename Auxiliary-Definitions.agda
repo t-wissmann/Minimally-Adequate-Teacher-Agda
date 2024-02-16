@@ -85,12 +85,12 @@ module _ {a p : Level} {A : Set a} {l : List A} {P : Element l → Set p} where
   ∃Element-assocl : ∃[ x ] (∃[ w ] P (x ∈⊣ w)) → ∃[ e ] P e
   ∃Element-assocl (x , w , p) = ((x ∈⊣ w) , p)
 
-module _ {a p : Level} {A : Set a} {P : ∀ (l : List A) → Element l → Set p} where
+module _ {a : Level} {A : Set a} where
   list-elements : ∀ (l : List A) → List (Element l)
   list-elements [] = []
   list-elements (x ∷ l) = (x ∈⊣ here refl) ∷ map Element-∷ (list-elements l)
 
-  AnyElement⇒∃ : ∀ (l : List A) → Any (P l) (list-elements l) → ∃[ e ] P l e
+  AnyElement⇒∃ : ∀ (l : List A) {p} → {P : Element l → Set p} → Any P (list-elements l) → ∃[ e ] P e
   AnyElement⇒∃ l an = Data.Product.map₂ proj₂ (list-Any⇒∃ an)
 
   double-elem : ∀ (l : List A) → (e : Element l) → e ∈ list-elements l
@@ -100,10 +100,10 @@ module _ {a p : Level} {A : Set a} {P : ∀ (l : List A) → Element l → Set p
       zzz : (x ∈⊣ w) ∈ list-elements l
       zzz = double-elem l (x ∈⊣ w) -- (x ∈⊣ w) l
 
-  ∃⇒AnyElement : ∀ (l : List A) → (∃[ e ] P l e) → Any (P l) (list-elements l)
+  ∃⇒AnyElement : ∀ (l : List A) {p} {P : Element l → Set p} → (∃[ e ] P e) → Any P (list-elements l)
   ∃⇒AnyElement l (e , Pe) = list-∃⇒Any (e , double-elem l e , Pe)
 
-  dec-∃∈ : ∀ l → Pred.Decidable (P l) → Dec (∃[ e ] P l e)
+  dec-∃∈ : ∀ (l : List A) {p} {P : Element l → Set p} → Pred.Decidable P → Dec (∃[ e ] P e)
   dec-∃∈ l dec-P = map′ (AnyElement⇒∃ l) (∃⇒AnyElement l) (any? dec-P (list-elements l))
 
 
