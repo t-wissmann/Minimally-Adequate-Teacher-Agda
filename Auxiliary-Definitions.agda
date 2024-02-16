@@ -38,6 +38,15 @@ ret-just-⇒-is-just : ∀ {a} {A : Set a} {x : A} {j : Maybe A} → j ≡ Maybe
 ret-just-⇒-is-just {a} {A} {j} eq rewrite eq = Maybe-Any.just tt
 
 
+record Elements {a} {A : Set a} (l : List A) : Set a where
+  -- The type compromised by the elements of a given list.
+  constructor _∈⊣_ -- the first argument is for the 'l'
+  field
+    val : A
+    contained : val ∈ l
+
+pattern _∈' val = val ∈⊣ _
+
 module _ {a p : Level} {A : Set a} {P : A → Set p} where
   list-Any⇒∃ : {l : List A} → Any P l → ∃[ x ] (x ∈ l × P x)
   list-Any⇒∃ (here {x} px) = x , ((here refl) , px)
@@ -54,6 +63,11 @@ module _ {a p : Level} {A : Set a} {P : A → Set p} where
   list-∀⇒All : {l : List A} → (∀ e → e ∈ l → P e) → All P l
   list-∀⇒All {l = []} prop = []
   list-∀⇒All {l = x ∷ l} prop = (prop x (here refl)) ∷ (list-∀⇒All {l = l} λ e e∈l → prop e (there e∈l))
+
+  ∀Elements⇒All : {l : List A} → (∀ ((e ∈'): Elements l) → P e) → All P l
+  ∀Elements⇒All all-P = list-∀⇒All (λ e e∈l → all-P (e ∈⊣ e∈l))
+  All⇒∀Elements : {l : List A} → All P l → (∀ ((e ∈') : Elements l) → P e)
+  All⇒∀Elements all-P (e ∈⊣ elem) = list-All⇒∀ all-P e elem
 
 
 module _ {a b : Level} {A : Set a} {B : Set b} (f : A ⇀ B) where

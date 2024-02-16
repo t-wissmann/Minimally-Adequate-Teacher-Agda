@@ -147,6 +147,10 @@ module Observation-Cache (f : List I ⇀ O) where
   #-sym : ∀ {v} {w} → v # w → w # v
   #-sym {v} {w} (z , o₁ , o₂ , fo₁ , fo₂ , neq) = z , o₂ , o₁ , fo₂ , fo₁ , λ x → neq (sym x)
 
+  #-irreflexive : ∀ {v} → ¬ (v # v)
+  #-irreflexive {v} (z , o₁ , o₂ , fo₁ , fo₂ , neq) =
+    neq (Maybe.just-injective (trans (sym fo₁) fo₂))
+
   -- a 'guarded' version:
   _#g_ : List I → List I → Set ℓ
   v #g w = ∃[ u ] (Is-just (f u)) × ∃[ z ] (v ++ List⁺.toList z ≡ u) × (z ⊢ v # w)
@@ -193,6 +197,25 @@ module Observation-List (all-observations : List (List I × O)) where
   observe-domain w just-w | (yes (o , elem)) = ∈-map⁺ proj₁ elem
   observe-domain w () | (no _)
 
+  module Basis (base : List (List I)) where
+    open Observation-Cache observe public
+    Base : Set ℓ
+    Base = Elements base
+
+    -- A (frontier-) state is isolated if it is apart from all base states:
+    IsIsolated : Base → I → Set ℓ
+    IsIsolated = λ {(b ∈') i →
+        All (λ b' → (b L.∷ʳ i) # b') base
+      }
+
+    -- Note that we do not require that b++i is already outside
+    -- fine because if b++i happens to be isolated, it must necessarily
+    -- be a non-basis state:
+    IsIsolated⇒NotInBasis : ∀ (b : Base) (i : I)
+                          → IsIsolated b i
+                          → (Elements.val b L.∷ʳ i) ∉ base
+    IsIsolated⇒NotInBasis (b ∈⊣ b∈base) i isol bi∈base =
+      #-irreflexive (list-All⇒∀ isol _ bi∈base)
 
 record L#-State : Set ℓ where
   field
@@ -204,6 +227,18 @@ record L#-State : Set ℓ where
 
   #-dec : Binary.Decidable _#_
   #-dec = Observation-Cache.#-dec observe observe-domain
+
+
+  -- isolated : Set ℓ
+  -- isolated =
+  --   let open SetM in do
+  --   -- there is an isolated frontier state if there is a basis state
+  --   b <- flip Any base
+  --   -- and an input
+  --   i <- flip Any list-I
+  --   -- such that b ∷ʳ i is apart from all basis states b'
+  --   b' <- flip All base
+  --   ((b L.∷ʳ i) #' b')
 
   field
     prefix-closed : All (λ w → ∀ v → Prefix _≡_ v w → v ∈ base) base
@@ -249,17 +284,6 @@ module L#-dec (st : L#-State) where
 
   -- is-isolated-dec : Binary.Decidable is-isolated
   -- is-isolated-dec b i = flip all? base (#'-dec (b L.∷ʳ i))
-
-  isolated : Set ℓ
-  isolated =
-    let open SetM in do
-    -- there is an isolated frontier state if there is a basis state
-    b <- flip Any base
-    -- and an input
-    i <- flip Any list-I
-    -- such that b ∷ʳ i is apart from all basis states b'
-    b' <- flip All base
-    ((b L.∷ʳ i) #' b')
 
   -- -- spelled out explicitly:
   -- isolated' : Set ℓ
