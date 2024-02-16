@@ -197,30 +197,30 @@ module Observation-List (all-observations : List (List I × O)) where
   observe-domain w just-w | (yes (o , elem)) = ∈-map⁺ proj₁ elem
   observe-domain w () | (no _)
 
-  module Basis (base : List (List I)) where
+  module Basis (basis : List (List I)) where
     open Observation-Cache observe public
-    Base : Set ℓ
-    Base = Elements base
+    Basis : Set ℓ
+    Basis = Elements basis
 
-    -- A (frontier-) state is isolated if it is apart from all base states:
-    IsIsolated : Base → I → Set ℓ
+    -- A (frontier-) state is isolated if it is apart from all basis states:
+    IsIsolated : Basis → I → Set ℓ
     IsIsolated = λ {(b ∈') i →
-        All (λ b' → (b L.∷ʳ i) # b') base
+        All (λ b' → (b L.∷ʳ i) # b') basis
       }
 
     -- Note that we do not require that b++i is already outside
     -- fine because if b++i happens to be isolated, it must necessarily
     -- be a non-basis state:
-    IsIsolated⇒NotInBasis : ∀ (b : Base) (i : I)
+    IsIsolated⇒NotInBasis : ∀ (b : Basis) (i : I)
                           → IsIsolated b i
-                          → (Elements.val b L.∷ʳ i) ∉ base
-    IsIsolated⇒NotInBasis (b ∈⊣ b∈base) i isol bi∈base =
-      #-irreflexive (list-All⇒∀ isol _ bi∈base)
+                          → (Elements.val b L.∷ʳ i) ∉ basis
+    IsIsolated⇒NotInBasis (b ∈⊣ b∈basis) i isol bi∈basis =
+      #-irreflexive (list-All⇒∀ isol _ bi∈basis)
 
 record L#-State : Set ℓ where
   field
     all-observations : List (List I × O)
-    base : List (List I)
+    basis : List (List I)
 
   open Observation-List all-observations public
   open Observation-Cache observe hiding (#-dec) public
@@ -233,16 +233,16 @@ record L#-State : Set ℓ where
   -- isolated =
   --   let open SetM in do
   --   -- there is an isolated frontier state if there is a basis state
-  --   b <- flip Any base
+  --   b <- flip Any basis
   --   -- and an input
   --   i <- flip Any list-I
   --   -- such that b ∷ʳ i is apart from all basis states b'
-  --   b' <- flip All base
+  --   b' <- flip All basis
   --   ((b L.∷ʳ i) #' b')
 
   field
-    prefix-closed : All (λ w → ∀ v → Prefix _≡_ v w → v ∈ base) base
-    base-distinct : All (λ w → All (λ v → v ≡ w ⊎ v # w) base) base
+    prefix-closed : All (λ w → ∀ v → Prefix _≡_ v w → v ∈ basis) basis
+    basis-distinct : All (λ w → All (λ v → v ≡ w ⊎ v # w) basis) basis
 
 
 module SetM where
@@ -280,14 +280,14 @@ module L#-dec (st : L#-State) where
   --              ¬? (o ≟o o') ×-dec common-suffix-dec v w vz wz
   --              }) })
   -- is-isolated : List I → I → Set ℓ
-  -- is-isolated b i = All (λ b' → (b L.∷ʳ i) #' b') base
+  -- is-isolated b i = All (λ b' → (b L.∷ʳ i) #' b') basis
 
   -- is-isolated-dec : Binary.Decidable is-isolated
-  -- is-isolated-dec b i = flip all? base (#'-dec (b L.∷ʳ i))
+  -- is-isolated-dec b i = flip all? basis (#'-dec (b L.∷ʳ i))
 
   -- -- spelled out explicitly:
   -- isolated' : Set ℓ
-  -- isolated' = flip Any base (λ b →
+  -- isolated' = flip Any basis (λ b →
   --            flip Any list-I (λ i →
   --              is-isolated b i
   --            ))
@@ -297,9 +297,9 @@ module L#-dec (st : L#-State) where
 init-L# : L#-State
 init-L# = record
   { all-observations = []
-  ; base = [] ∷ []
+  ; basis = [] ∷ []
   ; prefix-closed = (λ {[] Prefix.[] → here refl } ) ∷ []
-  ; base-distinct = ((inj₁ refl) ∷ []) ∷ []
+  ; basis-distinct = ((inj₁ refl) ∷ []) ∷ []
   }
 
 -- L#-coalgebra : L#-State → LearnQuery L#-State
