@@ -12,7 +12,7 @@ open import Data.Sum
 open import Data.List
 import Data.List as List
 open import Data.List.Properties as List
-open import Data.List.NonEmpty
+open import Data.List.NonEmpty using (List⁺)
 import Data.List.NonEmpty as List⁺
 open import Data.List.Base
 import Data.List.Base as L
@@ -136,6 +136,10 @@ module Observation-Cache (f : List I ⇀ O) where
       (f (v ++ z) ≡ just o₁)
       × (f (w ++ z) ≡ just o₂)
       × (o₁ ≢ o₂)
+  -- I would have prefered to define _ε⊢_#_ as a record with
+  -- a constructor named 'conflict', but then the pattern matching
+  -- later does not automatically infer some of the equalities
+  pattern conflict o₁ o₂ fo₁ fo₂ o₁≢o₂ = o₁ , o₂ , fo₁ , fo₂ , o₁≢o₂
 
   _⊢_#_ : List⁺ I → List I → List I → Set ℓ
   z ⊢ v # w = (List⁺.toList z) ε⊢ v # w
@@ -145,10 +149,10 @@ module Observation-Cache (f : List I ⇀ O) where
 
 
   #-sym : ∀ {v} {w} → v # w → w # v
-  #-sym {v} {w} (z , o₁ , o₂ , fo₁ , fo₂ , neq) = z , o₂ , o₁ , fo₂ , fo₁ , λ x → neq (sym x)
+  #-sym {v} {w} (z , conflict o₁ o₂ fo₁ fo₂ neq) = z , conflict o₂ o₁ fo₂ fo₁ (≢-sym neq)
 
   #-irreflexive : ∀ {v} → ¬ (v # v)
-  #-irreflexive {v} (z , o₁ , o₂ , fo₁ , fo₂ , neq) =
+  #-irreflexive {v} (z , conflict o₁ o₂ fo₁ fo₂ neq) =
     neq (Maybe.just-injective (trans (sym fo₁) fo₂))
 
   -- a 'guarded' version:
@@ -159,15 +163,15 @@ module Observation-Cache (f : List I ⇀ O) where
   #g⇒# {v} {w} (u , _ , z , _ , z⊢v#w) = z , z⊢v#w
 
   #⇒#g : ∀ {v} {w} → v # w → v #g w
-  #⇒#g {v} {w} (z , o₁ , o₂ , fo₁ , fo₂ , o₁≢o₂) = (v ++ List⁺.toList z) , ret-just-⇒-is-just fo₁ , z , (refl , (o₁ , o₂ , fo₁ , fo₂ , o₁≢o₂))
+  #⇒#g {v} {w} (z , conflict o₁ o₂ fo₁ fo₂ o₁≢o₂) = (v ++ List⁺.toList z) , ret-just-⇒-is-just fo₁ , z , (refl , (conflict o₁ o₂ fo₁ fo₂ o₁≢o₂))
 
   ⊢#-dec : ∀ z v w → Dec (z ⊢ v # w)
   ⊢#-dec z v w with f (v ++ List⁺.toList z) in fv | f (w ++ List⁺.toList z) in fw
   ... | nothing | _ = no λ { () }
   ... | _ | nothing = no λ { () }
   ... | just o₁ | just o₂ with (o₁ ≟o o₂)
-  ...               | yes eq = no λ { (o1' , o2' , refl , refl , neq) → neq eq }
-  ...               | no neq = yes (o₁ , o₂ , (refl , (refl , neq)))
+  ...               | yes eq = no λ { (conflict o1' o2' refl refl neq) → neq eq }
+  ...               | no neq = yes (conflict o₁ o₂ refl refl neq)
 
   decide-guarded-part : ∀ v w u → Dec (∃[ z ] (v ++ List⁺.toList z ≡ u) × (z ⊢ v # w))
   decide-guarded-part v w u with (proper-prefix? _≟_ v u)
@@ -200,22 +204,59 @@ module Observation-List (all-observations : List (List I × O)) where
   module Basis (basis : List (List I)) where
     open Observation-Cache observe public
     Basis : Set ℓ
-    Basis = Elements basis
+    Basis = Element basis
+
+    access : Basis → List I
+    access (b ∈') = b
 
     -- A (frontier-) state is isolated if it is apart from all basis states:
     IsIsolated : Basis → I → Set ℓ
     IsIsolated = λ {(b ∈') i →
         All (λ b' → (b L.∷ʳ i) # b') basis
       }
+    dec-IsIsolated : Binary.Decidable IsIsolated
+    dec-IsIsolated b i = all? (#-dec observe-domain _) _
 
     -- Note that we do not require that b++i is already outside
     -- fine because if b++i happens to be isolated, it must necessarily
     -- be a non-basis state:
     IsIsolated⇒NotInBasis : ∀ (b : Basis) (i : I)
                           → IsIsolated b i
-                          → (Elements.val b L.∷ʳ i) ∉ basis
+                          → (access b L.∷ʳ i) ∉ basis
     IsIsolated⇒NotInBasis (b ∈⊣ b∈basis) i isol bi∈basis =
       #-irreflexive (list-All⇒∀ isol _ bi∈basis)
+
+    record HypothesisOnBasis : Set ℓ where
+      -- In the paper, it is called 'hypothesis containing the basis'
+      field
+        δ-hyp : Basis → I → Basis
+        -- this condition is more flexible than the condition
+        --
+        --   δ(access(b)) = b
+        --
+        -- from the paper because it is only 'local' and does not
+        -- rely on prefix-closedness of the basis.
+        δ-access : ∀ (b : Basis) (i : I)
+                     → (access b ∷ʳ i) ∈ basis
+                     → access (δ-hyp b i) ≡ access b ∷ʳ i
+
+    SomeIsolatedState = ∃[ b ] ∃[ i ] IsIsolated b i
+
+    ∃-list-I : ∀ {p} {P : I → Set p} → ∃[ i ] P i → ∃[ i ] (i ∈ list-I) × P i
+    ∃-list-I (i , Pi) = i , list-I-complete i , Pi
+
+    dec-∃i-IsIsolated : ∀ b → Dec (∃[ i ] IsIsolated b i)
+    dec-∃i-IsIsolated b = map′
+      (Data.Product.map₂ proj₂) ∃-list-I
+      (map′ list-Any⇒∃ list-∃⇒Any (any? (dec-IsIsolated b) _))
+
+    dec-SomeIsolatedState : Dec SomeIsolatedState
+    dec-SomeIsolatedState =
+      -- map′ ∃Element-assocl ∃Element-assocr
+      -- TODO:
+      dec-∃∈ basis dec-∃i-IsIsolated
+      -- (map′ list-Any⇒∃ list-∃⇒Any (any? (λ b → {!!}) basis))
+      -- (any? (λ b → {!!}) basis)
 
 record L#-State : Set ℓ where
   field

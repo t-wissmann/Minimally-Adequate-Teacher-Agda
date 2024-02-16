@@ -6,6 +6,7 @@ open import Data.Maybe using (Maybe; Is-just; nothing)
 open import Data.Empty
 open import Data.Unit
 open import Data.List
+import Data.List as L
 open import Data.Fin
 open import Data.Product hiding (map)
 open import Data.Sum hiding (map)
@@ -38,7 +39,7 @@ ret-just-⇒-is-just : ∀ {a} {A : Set a} {x : A} {j : Maybe A} → j ≡ Maybe
 ret-just-⇒-is-just {a} {A} {j} eq rewrite eq = Maybe-Any.just tt
 
 
-record Elements {a} {A : Set a} (l : List A) : Set a where
+record Element {a} {A : Set a} (l : List A) : Set a where
   -- The type compromised by the elements of a given list.
   constructor _∈⊣_ -- the first argument is for the 'l'
   field
@@ -46,6 +47,9 @@ record Elements {a} {A : Set a} (l : List A) : Set a where
     contained : val ∈ l
 
 pattern _∈' val = val ∈⊣ _
+
+Element-∷ : ∀ {a} {A : Set a} {l : List A} {x} → Element l → Element (x ∷ l)
+Element-∷ (e ∈⊣ w) = e ∈⊣ there w
 
 module _ {a p : Level} {A : Set a} {P : A → Set p} where
   list-Any⇒∃ : {l : List A} → Any P l → ∃[ x ] (x ∈ l × P x)
@@ -64,10 +68,43 @@ module _ {a p : Level} {A : Set a} {P : A → Set p} where
   list-∀⇒All {l = []} prop = []
   list-∀⇒All {l = x ∷ l} prop = (prop x (here refl)) ∷ (list-∀⇒All {l = l} λ e e∈l → prop e (there e∈l))
 
-  ∀Elements⇒All : {l : List A} → (∀ ((e ∈'): Elements l) → P e) → All P l
-  ∀Elements⇒All all-P = list-∀⇒All (λ e e∈l → all-P (e ∈⊣ e∈l))
-  All⇒∀Elements : {l : List A} → All P l → (∀ ((e ∈') : Elements l) → P e)
-  All⇒∀Elements all-P (e ∈⊣ elem) = list-All⇒∀ all-P e elem
+  ∀Element⇒All : {l : List A} → (∀ ((e ∈'): Element l) → P e) → All P l
+  ∀Element⇒All all-P = list-∀⇒All (λ e e∈l → all-P (e ∈⊣ e∈l))
+  All⇒∀Element : {l : List A} → All P l → (∀ ((e ∈') : Element l) → P e)
+  All⇒∀Element all-P (e ∈⊣ elem) = list-All⇒∀ all-P e elem
+
+  ∃Element⇒Any : {l : List A} → (Σ[ e ∈ Element l ] P (Element.val e)) → Any P l
+  ∃Element⇒Any ((x ∈⊣ y) , z) = list-∃⇒Any (x , y , z)
+
+  Any⇒∃Element : {l : List A} → Any P l → (Σ[ e ∈ Element l ] P (Element.val e))
+  Any⇒∃Element anyPl with (x , y , z) ← list-Any⇒∃ anyPl = (x ∈⊣ y) , z
+
+module _ {a p : Level} {A : Set a} {l : List A} {P : Element l → Set p} where
+  ∃Element-assocr : ∃[ e ] P e → ∃[ x ] (∃[ w ] P (x ∈⊣ w))
+  ∃Element-assocr ((x ∈⊣ w) , p) = x , w , p
+  ∃Element-assocl : ∃[ x ] (∃[ w ] P (x ∈⊣ w)) → ∃[ e ] P e
+  ∃Element-assocl (x , w , p) = ((x ∈⊣ w) , p)
+
+module _ {a p : Level} {A : Set a} {P : ∀ (l : List A) → Element l → Set p} where
+  list-elements : ∀ (l : List A) → List (Element l)
+  list-elements [] = []
+  list-elements (x ∷ l) = (x ∈⊣ here refl) ∷ map Element-∷ (list-elements l)
+
+  AnyElement⇒∃ : ∀ (l : List A) → Any (P l) (list-elements l) → ∃[ e ] P l e
+  AnyElement⇒∃ l an = Data.Product.map₂ proj₂ (list-Any⇒∃ an)
+
+  double-elem : ∀ (l : List A) → (e : Element l) → e ∈ list-elements l
+  double-elem .(_ ∷ _) (x ∈⊣ here refl) = here refl
+  double-elem (_ ∷ l) (x ∈⊣ there w) = there (∈-map⁺ Element-∷ zzz) -- there {!!}
+    where
+      zzz : (x ∈⊣ w) ∈ list-elements l
+      zzz = double-elem l (x ∈⊣ w) -- (x ∈⊣ w) l
+
+  ∃⇒AnyElement : ∀ (l : List A) → (∃[ e ] P l e) → Any (P l) (list-elements l)
+  ∃⇒AnyElement l (e , Pe) = list-∃⇒Any (e , double-elem l e , Pe)
+
+  dec-∃∈ : ∀ l → Pred.Decidable (P l) → Dec (∃[ e ] P l e)
+  dec-∃∈ l dec-P = map′ (AnyElement⇒∃ l) (∃⇒AnyElement l) (any? dec-P (list-elements l))
 
 
 module _ {a b : Level} {A : Set a} {B : Set b} (f : A ⇀ B) where
