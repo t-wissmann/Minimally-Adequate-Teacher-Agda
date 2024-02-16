@@ -127,6 +127,9 @@ module _ {a} {A : Set a} where
   ... | no bc = no λ { z → bc (Proper⇒View z) }
 
 module Observation-Cache (f : List I ⇀ O) where
+  -- apartness relation in the observation tree. It is crucial
+  -- that the witness is non-empty. We only add the ε⊢ notation
+  -- for readability.
   _ε⊢_#_ : List I → List I → List I → Set ℓ
   z ε⊢ v # w =
       ∃[ o₁ ] ∃[ o₂ ]
@@ -143,13 +146,6 @@ module Observation-Cache (f : List I ⇀ O) where
 
   #-sym : ∀ {v} {w} → v # w → w # v
   #-sym {v} {w} (z , o₁ , o₂ , fo₁ , fo₂ , neq) = z , o₂ , o₁ , fo₂ , fo₁ , λ x → neq (sym x)
-
-  decide-for-z-o₁ : ∀ z o₁ w → Dec (∃[ o₂ ] (f (w ++ z) ≡ just o₂) × (o₁ ≢ o₂))
-  decide-for-z-o₁ z o₁ w with (f (w ++ z))
-  ... | nothing = no (λ ())
-  ... | just o₂ with (o₁ ≟o o₂)
-  ...           | (yes eq) = no λ { (o₂' , fo₂' , neq)  → neq (trans eq (Maybe.just-injective fo₂')) }
-  ...           | (no neq) = yes (o₂ , refl , neq)
 
   -- a 'guarded' version:
   _#g_ : List I → List I → Set ℓ
@@ -205,18 +201,6 @@ record L#-State : Set ℓ where
 
   open Observation-List all-observations public
   open Observation-Cache observe hiding (#-dec) public
-
-  -- apartness relation in the observation tree. It is crucial
-  -- that the witness is non-empty.
-  -- _⊢_#_ : List⁺ I → List I → List I → Set ℓ
-  -- z ⊢ v # w =
-  --     ∃[ o₁ ] ∃[ o₂ ]
-  --     ((v ++ List⁺.toList z) , o₁) ∈ all-observations
-  --     × ((w ++ List⁺.toList z) , o₂) ∈ all-observations
-  --     × o₁ ≢ o₂
-
-  -- _#_ : List I → List I → Set ℓ
-  -- v # w = ∃[ z ](z ⊢ v # w)
 
   #-dec : Binary.Decidable _#_
   #-dec = Observation-Cache.#-dec observe observe-domain
