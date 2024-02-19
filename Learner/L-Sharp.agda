@@ -272,6 +272,8 @@ module Observation-List (all-observations : List (List I × O)) where
     BasisComplete : Set ℓ
     BasisComplete = ∀ (b : Basis) (i : I) → Is-just (observe (access b L.∷ʳ i))
 
+    BasisComplete-xdec : ∀∃Dec
+
     BasisCompleteCompute : Set ℓ
     BasisCompleteCompute = let open SetM in
       do

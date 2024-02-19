@@ -33,7 +33,6 @@ infix -5 _⇀_
 _⇀_ : {a b : Level} → Set a → Set b → Set (a ⊔ b)
 _⇀_ X Y = X → Maybe Y
 
-
 module SetM where
   _>>=_ : ∀ {a b c : Level} {A : Set c} → ((A → Set a) → Set b) → (A → Set a) → Set b
   _>>=_ f x = f x
@@ -68,6 +67,32 @@ Element-∷ (e ∈⊣ w) = e ∈⊣ there w
 ¬¬-dec : ∀ {p} {P : Set p} → Dec P → ¬ ¬ P → P
 ¬¬-dec (yes w) _ = w
 ¬¬-dec (no w) ¬¬P = ⊥-elim (¬¬P w)
+
+module _ {a b} {A : Set a} {B : Set b} where
+
+  data Is-inj₁ : A ⊎ B → Set (a ⊔ b) where
+    inj₁ : ∀ x → Is-inj₁ (inj₁ x)
+
+  data Is-inj₂ {a b} {A : Set a} {B : Set b} : A ⊎ B → Set (a ⊔ b) where
+    inj₂ : ∀ x → Is-inj₂ (inj₂ x)
+
+  elim-Is-inj₁ : ∀ {x : A ⊎ B} → Is-inj₁ x → A
+  elim-Is-inj₁ .{inj₁ x} (inj₁ x) = x
+
+  elim-Is-inj₂ : ∀ {x : A ⊎ B} → Is-inj₂ x → B
+  elim-Is-inj₂ .{inj₂ x} (inj₂ x) = x
+
+  dec-inj : ∀ (x : A ⊎ B) → Is-inj₁ x ⊎ Is-inj₂ x
+  dec-inj (inj₁ x) = inj₁ (inj₁ x)
+  dec-inj (inj₂ y) = inj₂ (inj₂ y)
+
+  Is-inj₁? : ∀ (x : A ⊎ B) → Dec (Is-inj₁ x)
+  Is-inj₁? (inj₁ x) = yes (inj₁ x)
+  Is-inj₁? (inj₂ _) = no (λ ())
+
+  Is-inj₂? : ∀ (x : A ⊎ B) → Dec (Is-inj₂ x)
+  Is-inj₂? (inj₁ _) = no (λ ())
+  Is-inj₂? (inj₂ x) = yes (inj₂ x)
 
 module _ {a p : Level} {A : Set a} {P : A → Set p} where
   list-Any⇒∃ : {l : List A} → Any P l → ∃[ x ] (x ∈ l × P x)
@@ -123,6 +148,20 @@ module _ {a : Level} {A : Set a} where
 
   dec-∃∈ : ∀ (l : List A) {p} {P : Element l → Set p} → Pred.Decidable P → Dec (∃[ e ] P e)
   dec-∃∈ l dec-P = map′ (AnyElement⇒∃ l) (∃⇒AnyElement l) (any? dec-P (list-elements l))
+
+  ∀or∃ : ∀ (l : List A) {p} {P Q : Element l → Set p}
+             → (∀ x → P x ⊎ Q x)
+             → (∀ x → P x) ⊎ (∃[ x ] Q x)
+  ∀or∃ l {p} {P} {Q} dec = goal
+    where
+      goal : (∀ x → P x) ⊎ (∃[ x ] Q x)
+      goal with (dec-∃∈ l λ - → Is-inj₂? (dec -))
+      goal | no no-Q = inj₁ (λ x →
+        case (dec-inj (dec x)) of λ
+        { (inj₁ Px) → elim-Is-inj₁ Px
+        ; (inj₂ Qx) → ⊥-elim (no-Q (x , Qx))
+        })
+      goal | yes (x , Qx) = inj₂ (x , elim-Is-inj₂ Qx)
 
   ¬∀Elements⇒∃ : ∀ (l : List A) {p} {P : Element l → Set p} → Pred.Decidable P → (¬ ∀ e → P e) → ∃[ e ] (¬ P e)
   ¬∀Elements⇒∃ l {P = P} dec-P ¬all with (dec-∃∈ l {P = λ - → ¬ (P -)} (λ e → ¬? (dec-P e)))
