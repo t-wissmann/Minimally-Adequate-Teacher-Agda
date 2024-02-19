@@ -6,6 +6,7 @@ open import Data.Unit
 open import Data.Nat
 open import Data.Maybe hiding (_>>=_)
 import Data.Maybe as Maybe
+import Data.Maybe using (Is-just)
 import Data.Maybe.Properties as Maybe
 import Data.Maybe.Relation.Unary.Any as Maybe-Any
 open import Data.Sum
@@ -32,6 +33,7 @@ import Data.List.Membership.Propositional as ListMem
 import Data.List.Relation.Binary.Pointwise as List
 open import Data.List.Membership.Propositional.Properties
 open import Data.List.Relation.Unary.All as List
+open import Data.List.Relation.Unary.All.Properties as List
 open import Data.List.Relation.Unary.Any as List
 import Relation.Unary as Unary
 import Relation.Binary as Binary
@@ -226,33 +228,79 @@ module Observation-List (all-observations : List (List I × O)) where
     IsIsolated⇒NotInBasis (b ∈⊣ b∈basis) i isol bi∈basis =
       #-irreflexive (list-All⇒∀ isol _ bi∈basis)
 
-    record HypothesisOnBasis : Set ℓ where
-      -- In the paper, it is called 'hypothesis containing the basis'
-      field
-        δ-hyp : Basis → I → Basis
-        -- this condition is more flexible than the condition
-        --
-        --   δ(access(b)) = b
-        --
-        -- from the paper because it is only 'local' and does not
-        -- rely on prefix-closedness of the basis.
-        δ-access : ∀ (b : Basis) (i : I)
-                     → (access b ∷ʳ i) ∈ basis
-                     → access (δ-hyp b i) ≡ access b ∷ʳ i
-
     SomeIsolatedState = ∃[ b ] ∃[ i ] IsIsolated b i
 
     ∃-list-I : ∀ {p} {P : I → Set p} → ∃[ i ] P i → ∃[ i ] (i ∈ list-I) × P i
     ∃-list-I (i , Pi) = i , list-I-complete i , Pi
 
     dec-∃i-IsIsolated : ∀ b → Dec (∃[ i ] IsIsolated b i)
-    dec-∃i-IsIsolated b = map′
-      (Data.Product.map₂ proj₂) ∃-list-I
+    dec-∃i-IsIsolated b =
+      map′ (Data.Product.map₂ proj₂) ∃-list-I
       (map′ list-Any⇒∃ list-∃⇒Any (any? (dec-IsIsolated b) _))
 
     dec-SomeIsolatedState : Dec SomeIsolatedState
     dec-SomeIsolatedState =
       dec-∃∈ basis dec-∃i-IsIsolated
+
+    -- The opposite of isolated frontier states:
+    Identifiable : ∀ (b : Basis) (i : I) → Set ℓ
+    Identifiable b i = ∃[ b' ] ¬ ((access b L.∷ʳ i) # access b')
+
+    -- If a frontier state b++i is not isolated, then it can be
+    -- identified with at least one basis state:
+    NotIsolated⇒Identifiable : ∀ b i → ¬ IsIsolated b i → Identifiable b i
+    NotIsolated⇒Identifiable b i ¬isol =
+      let (x , x∈B , identifiable) = list-Any⇒∃ (¬All⇒Any¬ (#-dec observe-domain _) basis ¬isol) in
+      (x ∈⊣ x∈B) , identifiable
+
+    record HypothesisOnBasis : Set ℓ where
+      -- In the paper, it is called 'hypothesis containing the basis'.
+      field
+        mealy-machine : Mealy-Machine-on Basis
+      open Mealy-Machine-on mealy-machine public
+
+      field
+        -- Such a hypothesis is a Mealy machine such that:
+        access-basis : ∀ (b : Basis) → δ₀* (access b) ≡ b
+        -- We can also phrase this condition in a more local fasion:
+        -- The initial state must be [] and
+        -- δ-basis : ∀ (b : Basis) (i : I)
+        --              → (access b ∷ʳ i) ∈ basis
+        --              → access (δ b i) ≡ access b ∷ʳ i
+
+    -- The basis is complete, if we know the output of every basis state for every input
+    BasisComplete : Set ℓ
+    BasisComplete = ∀ (b : Basis) (i : I) → Is-just (observe (access b L.∷ʳ i))
+
+    BasisCompleteCompute : Set ℓ
+    BasisCompleteCompute = let open SetM in
+      do
+      b ← flip All basis
+      i ← flip All list-I
+      Is-just (observe (b L.∷ʳ i))
+
+    BasisComplete⇒Compute : BasisComplete → BasisCompleteCompute
+    BasisComplete⇒Compute compl =
+      list-∀⇒All (λ b w → list-∀⇒All (λ i _ → compl (b ∈⊣ w) i))
+    BasisComplete⇐Compute : BasisCompleteCompute → BasisComplete
+    BasisComplete⇐Compute compu (b ∈⊣ w) i =
+      list-All⇒∀ (list-All⇒∀ compu b w) i (list-I-complete i)
+
+    dec-BasisComplete : Dec BasisComplete
+    dec-BasisComplete =
+      map′ BasisComplete⇐Compute BasisComplete⇒Compute
+      (all? (λ b → all? (λ i → Is-just-dec) list-I) basis)
+
+    -- ¬BasisComplete : ¬ BasisComplete → ∃[ b ] ∃[ i ] Is-nothing (observe (access b L.∷ʳ i))
+    -- ¬BasisComplete ¬complete =
+    --   let
+    --     b , ¬∀i = ¬∀Elements⇒∃ basis {!!} ¬complete
+    --     i, ¬nothing = ¬∀Elements⇒∃ list-I {!!} ¬complete
+    --     -- ¬All : ¬ BasisCompleteCompute
+    --     -- ¬All c = ¬complete (BasisComplete⇐Compute c)
+    --   in
+    --   {!!}
+    --   -- Prod.map₂ (Prod.map₂ ¬Is-just) (Prod.map₂ (λ x → {!!}) {!!})
 
 
 record L#-State : Set ℓ where
@@ -282,10 +330,6 @@ record L#-State : Set ℓ where
     prefix-closed : All (λ w → ∀ v → Prefix _≡_ v w → v ∈ basis) basis
     basis-distinct : All (λ w → All (λ v → v ≡ w ⊎ v # w) basis) basis
 
-
-module SetM where
-  _>>=_ : ∀ {a b c : Level} {A : Set c} → ((A → Set a) → Set b) → (A → Set a) → Set b
-  _>>=_ f x = f x
 
 
 module L#-dec (st : L#-State) where

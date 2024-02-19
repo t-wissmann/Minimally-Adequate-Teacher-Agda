@@ -2,7 +2,7 @@
 
 open import Level
 open import Function.Base
-open import Data.Maybe using (Maybe; Is-just; nothing)
+open import Data.Maybe using (Maybe; Is-just; Is-nothing; nothing)
 open import Data.Empty
 open import Data.Unit
 open import Data.List
@@ -20,6 +20,7 @@ open import Data.List.Relation.Unary.Any hiding (map)
 open import Data.List.Relation.Unary.All hiding (map)
 open import Relation.Nullary
 import Data.Maybe.Relation.Unary.Any as Maybe-Any
+import Data.Maybe.Relation.Unary.All as Maybe-All
 import Data.List.Relation.Unary.Any as Any
 open import Relation.Unary using (Pred)
 import Relation.Unary as Pred
@@ -31,6 +32,19 @@ infix -5 _⇀_
 -- Shorter notation for partial maps: X → Maybe Y
 _⇀_ : {a b : Level} → Set a → Set b → Set (a ⊔ b)
 _⇀_ X Y = X → Maybe Y
+
+
+module SetM where
+  _>>=_ : ∀ {a b c : Level} {A : Set c} → ((A → Set a) → Set b) → (A → Set a) → Set b
+  _>>=_ f x = f x
+
+Is-just-dec : ∀ {a} {A : Set a} {m : Maybe A} → Dec (Is-just m)
+Is-just-dec {m = Maybe.just x} = yes (Maybe-Any.just tt)
+Is-just-dec {m = nothing} = no (λ ())
+
+¬Is-just : ∀ {a} {A : Set a} {m : Maybe A} → ¬ (Is-just m) → Is-nothing m
+¬Is-just {m = Maybe.just x} ¬is-just = ⊥-elim (¬is-just (Maybe-Any.just tt))
+¬Is-just {m = nothing} _ = Maybe-All.nothing
 
 is-just-⇒-ret-just : ∀ {a} {A : Set a} {j : Maybe A} → Is-just j → ∃[ x ] j ≡ Maybe.just x
 is-just-⇒-ret-just {a} {A} {Maybe.just x} (Maybe-Any.just tt) = x , refl
@@ -50,6 +64,10 @@ pattern _∈' val = val ∈⊣ _
 
 Element-∷ : ∀ {a} {A : Set a} {l : List A} {x} → Element l → Element (x ∷ l)
 Element-∷ (e ∈⊣ w) = e ∈⊣ there w
+
+¬¬-dec : ∀ {p} {P : Set p} → Dec P → ¬ ¬ P → P
+¬¬-dec (yes w) _ = w
+¬¬-dec (no w) ¬¬P = ⊥-elim (¬¬P w)
 
 module _ {a p : Level} {A : Set a} {P : A → Set p} where
   list-Any⇒∃ : {l : List A} → Any P l → ∃[ x ] (x ∈ l × P x)
@@ -105,6 +123,11 @@ module _ {a : Level} {A : Set a} where
 
   dec-∃∈ : ∀ (l : List A) {p} {P : Element l → Set p} → Pred.Decidable P → Dec (∃[ e ] P e)
   dec-∃∈ l dec-P = map′ (AnyElement⇒∃ l) (∃⇒AnyElement l) (any? dec-P (list-elements l))
+
+  ¬∀Elements⇒∃ : ∀ (l : List A) {p} {P : Element l → Set p} → Pred.Decidable P → (¬ ∀ e → P e) → ∃[ e ] (¬ P e)
+  ¬∀Elements⇒∃ l {P = P} dec-P ¬all with (dec-∃∈ l {P = λ - → ¬ (P -)} (λ e → ¬? (dec-P e)))
+  ... | yes ∃e = ∃e
+  ... | no ¬∃e = ⊥-elim (¬all λ e → ¬¬-dec (dec-P e) λ ¬Pe → ¬∃e (e , ¬Pe))
 
 
 module _ {a b : Level} {A : Set a} {B : Set b} (f : A ⇀ B) where
