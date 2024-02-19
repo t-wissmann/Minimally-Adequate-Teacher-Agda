@@ -94,6 +94,11 @@ module _ {a b} {A : Set a} {B : Set b} where
   Is-inj₂? (inj₁ _) = no (λ ())
   Is-inj₂? (inj₂ x) = yes (inj₂ x)
 
+dec² : ∀ {p} {P : Set p} → Dec P → P ⊎ ¬ P
+dec² (yes p) = inj₁ p
+dec² (no ¬p) = inj₂ ¬p
+
+
 module _ {a p : Level} {A : Set a} {P : A → Set p} where
   list-Any⇒∃ : {l : List A} → Any P l → ∃[ x ] (x ∈ l × P x)
   list-Any⇒∃ (here {x} px) = x , ((here refl) , px)
@@ -149,10 +154,10 @@ module _ {a : Level} {A : Set a} where
   dec-∃∈ : ∀ (l : List A) {p} {P : Element l → Set p} → Pred.Decidable P → Dec (∃[ e ] P e)
   dec-∃∈ l dec-P = map′ (AnyElement⇒∃ l) (∃⇒AnyElement l) (any? dec-P (list-elements l))
 
-  ∀or∃ : ∀ (l : List A) {p} {P Q : Element l → Set p}
+  dec²-Element : ∀ (l : List A) {p} {P Q : Element l → Set p}
              → (∀ x → P x ⊎ Q x)
              → (∀ x → P x) ⊎ (∃[ x ] Q x)
-  ∀or∃ l {p} {P} {Q} dec = goal
+  dec²-Element l {p} {P} {Q} dec = goal
     where
       goal : (∀ x → P x) ⊎ (∃[ x ] Q x)
       goal with (dec-∃∈ l λ - → Is-inj₂? (dec -))
@@ -162,6 +167,25 @@ module _ {a : Level} {A : Set a} where
         ; (inj₂ Qx) → ⊥-elim (no-Q (x , Qx))
         })
       goal | yes (x , Qx) = inj₂ (x , elim-Is-inj₂ Qx)
+
+  -- Special case for finite types A for non-dependent P, Q:
+  dec²-finite : ∀ {p} {P Q : A → Set p}
+              → {l : List A}
+              → (∀ (x : A) → x ∈ l)
+              → (∀ x → P x ⊎ Q x)
+              → (∀ x → P x) ⊎ (∃[ x ] Q x)
+  dec²-finite {p} {P} {Q} {l} full dec =
+    Data.Sum.map P'⇒P Q'⇒Q nested
+    where
+      P' = λ {(x ∈') → P x}
+      Q' = λ {(x ∈') → Q x}
+      dec' : ∀ (x : Element l) → P' x ⊎ Q' x
+      dec' (x ∈') = dec x
+      nested = dec²-Element l {P = P'} {Q = Q'} dec'
+      P'⇒P : (∀ x → P' x) → (∀ x → P x)
+      P'⇒P all-P' x = all-P' (x ∈⊣ (full x))
+      Q'⇒Q : (∃[ x ] Q' x) → ∃[ x ] Q x
+      Q'⇒Q ((x ∈⊣ _), Qx) = x , Qx
 
   ¬∀Elements⇒∃ : ∀ (l : List A) {p} {P : Element l → Set p} → Pred.Decidable P → (¬ ∀ e → P e) → ∃[ e ] (¬ P e)
   ¬∀Elements⇒∃ l {P = P} dec-P ¬all with (dec-∃∈ l {P = λ - → ¬ (P -)} (λ e → ¬? (dec-P e)))

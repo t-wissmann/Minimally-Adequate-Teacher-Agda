@@ -271,8 +271,7 @@ module Observation-List (all-observations : List (List I × O)) where
     -- The basis is complete, if we know the output of every basis state for every input
     BasisComplete : Set ℓ
     BasisComplete = ∀ (b : Basis) (i : I) → Is-just (observe (access b L.∷ʳ i))
-
-    BasisComplete-xdec : ∀∃Dec
+    ¬BasisComplete = ∃[ b ] ∃[ i ] Is-nothing (observe (access b L.∷ʳ i))
 
     BasisCompleteCompute : Set ℓ
     BasisCompleteCompute = let open SetM in
