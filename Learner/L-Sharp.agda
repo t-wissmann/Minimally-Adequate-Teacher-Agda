@@ -273,6 +273,13 @@ module Observation-List (all-observations : List (List I × O)) where
     BasisComplete = ∀ (b : Basis) (i : I) → Is-just (observe (access b L.∷ʳ i))
     ¬BasisComplete = ∃[ b ] ∃[ i ] Is-nothing (observe (access b L.∷ʳ i))
 
+    -- a direct decision procedure:
+    dec²-BasisComplete : BasisComplete ⊎ ¬BasisComplete
+    dec²-BasisComplete =
+      dec²-Element λ b →
+      dec²-finite list-I-complete λ i →
+      dec²-Maybe (observe (access b L.∷ʳ i))
+
     BasisCompleteCompute : Set ℓ
     BasisCompleteCompute = let open SetM in
       do

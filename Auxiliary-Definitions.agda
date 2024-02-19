@@ -41,6 +41,10 @@ Is-just-dec : ∀ {a} {A : Set a} {m : Maybe A} → Dec (Is-just m)
 Is-just-dec {m = Maybe.just x} = yes (Maybe-Any.just tt)
 Is-just-dec {m = nothing} = no (λ ())
 
+dec²-Maybe : ∀ {a} {A : Set a} (m : Maybe A) → Is-just m ⊎ Is-nothing m
+dec²-Maybe (Maybe.just x) = inj₁ (Maybe-Any.just tt)
+dec²-Maybe nothing = inj₂ Maybe-All.nothing
+
 ¬Is-just : ∀ {a} {A : Set a} {m : Maybe A} → ¬ (Is-just m) → Is-nothing m
 ¬Is-just {m = Maybe.just x} ¬is-just = ⊥-elim (¬is-just (Maybe-Any.just tt))
 ¬Is-just {m = nothing} _ = Maybe-All.nothing
@@ -154,10 +158,10 @@ module _ {a : Level} {A : Set a} where
   dec-∃∈ : ∀ (l : List A) {p} {P : Element l → Set p} → Pred.Decidable P → Dec (∃[ e ] P e)
   dec-∃∈ l dec-P = map′ (AnyElement⇒∃ l) (∃⇒AnyElement l) (any? dec-P (list-elements l))
 
-  dec²-Element : ∀ (l : List A) {p} {P Q : Element l → Set p}
+  dec²-Element : ∀ {l : List A} {p} {P Q : Element l → Set p}
              → (∀ x → P x ⊎ Q x)
              → (∀ x → P x) ⊎ (∃[ x ] Q x)
-  dec²-Element l {p} {P} {Q} dec = goal
+  dec²-Element {l} {p} {P} {Q} dec = goal
     where
       goal : (∀ x → P x) ⊎ (∃[ x ] Q x)
       goal with (dec-∃∈ l λ - → Is-inj₂? (dec -))
@@ -181,7 +185,7 @@ module _ {a : Level} {A : Set a} where
       Q' = λ {(x ∈') → Q x}
       dec' : ∀ (x : Element l) → P' x ⊎ Q' x
       dec' (x ∈') = dec x
-      nested = dec²-Element l {P = P'} {Q = Q'} dec'
+      nested = dec²-Element {l} {P = P'} {Q = Q'} dec'
       P'⇒P : (∀ x → P' x) → (∀ x → P x)
       P'⇒P all-P' x = all-P' (x ∈⊣ (full x))
       Q'⇒Q : (∃[ x ] Q' x) → ∃[ x ] Q x
