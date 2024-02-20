@@ -226,15 +226,14 @@ module Observation-List (all-observations : List (List I × O)) where
     IsIsolated⇒NotInBasis (b ∈⊣ b∈basis) i isol bi∈basis =
       #-irreflexive (isol (_ ∈⊣ bi∈basis))
 
-    SomeIsolatedState = ∃[ b ] ∃[ i ] IsIsolated b i
-
     -- The opposite of isolated frontier states:
     Identifiable : ∀ (b : Basis) (i : I) → Set ℓ
     Identifiable b i = ∃[ b' ] ¬ ((access b L.∷ʳ i) # access b')
 
-    AllIdentifiable = ∀ b i → Identifiable b i
-
-    dec²-SomeIsolatedState : AllIdentifiable ⊎ SomeIsolatedState
+    -- Either all frontier states are identifiable or
+    -- there is some isolated frontier state:
+    dec²-SomeIsolatedState : (∀ b i → Identifiable b i)
+                             ⊎ (∃[ b ] ∃[ i ] IsIsolated b i)
     dec²-SomeIsolatedState =
       dec²-Element λ b →
       dec²-finite list-I-complete λ i →
