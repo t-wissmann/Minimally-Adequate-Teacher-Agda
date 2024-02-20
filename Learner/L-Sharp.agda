@@ -213,11 +213,9 @@ module Observation-List (all-observations : List (List I × O)) where
 
     -- A (frontier-) state is isolated if it is apart from all basis states:
     IsIsolated : Basis → I → Set ℓ
-    IsIsolated = λ {(b ∈') i →
-        All (λ b' → (b L.∷ʳ i) # b') basis
-      }
-    dec-IsIsolated : Binary.Decidable IsIsolated
-    dec-IsIsolated b i = all? (#-dec observe-domain _) _
+    IsIsolated (b ∈') i = ∀ ((b' ∈') : Basis) → (b L.∷ʳ i) # b'
+    -- dec-IsIsolated : Binary.Decidable IsIsolated
+    -- dec-IsIsolated b i = all? (#-dec observe-domain _) _
 
     -- Note that we do not require that b++i is already outside
     -- fine because if b++i happens to be isolated, it must necessarily
@@ -226,32 +224,22 @@ module Observation-List (all-observations : List (List I × O)) where
                           → IsIsolated b i
                           → (access b L.∷ʳ i) ∉ basis
     IsIsolated⇒NotInBasis (b ∈⊣ b∈basis) i isol bi∈basis =
-      #-irreflexive (list-All⇒∀ isol _ bi∈basis)
+      #-irreflexive (isol (_ ∈⊣ bi∈basis))
 
     SomeIsolatedState = ∃[ b ] ∃[ i ] IsIsolated b i
-
-    ∃-list-I : ∀ {p} {P : I → Set p} → ∃[ i ] P i → ∃[ i ] (i ∈ list-I) × P i
-    ∃-list-I (i , Pi) = i , list-I-complete i , Pi
-
-    dec-∃i-IsIsolated : ∀ b → Dec (∃[ i ] IsIsolated b i)
-    dec-∃i-IsIsolated b =
-      map′ (Data.Product.map₂ proj₂) ∃-list-I
-      (map′ list-Any⇒∃ list-∃⇒Any (any? (dec-IsIsolated b) _))
-
-    dec-SomeIsolatedState : Dec SomeIsolatedState
-    dec-SomeIsolatedState =
-      dec-∃∈ basis dec-∃i-IsIsolated
 
     -- The opposite of isolated frontier states:
     Identifiable : ∀ (b : Basis) (i : I) → Set ℓ
     Identifiable b i = ∃[ b' ] ¬ ((access b L.∷ʳ i) # access b')
 
-    -- If a frontier state b++i is not isolated, then it can be
-    -- identified with at least one basis state:
-    NotIsolated⇒Identifiable : ∀ b i → ¬ IsIsolated b i → Identifiable b i
-    NotIsolated⇒Identifiable b i ¬isol =
-      let (x , x∈B , identifiable) = list-Any⇒∃ (¬All⇒Any¬ (#-dec observe-domain _) basis ¬isol) in
-      (x ∈⊣ x∈B) , identifiable
+    AllIdentifiable = ∀ b i → Identifiable b i
+
+    dec²-SomeIsolatedState : AllIdentifiable ⊎ SomeIsolatedState
+    dec²-SomeIsolatedState =
+      dec²-Element λ b →
+      dec²-finite list-I-complete λ i →
+      Data.Sum.swap (dec²-Element λ b' →
+      dec² (#-dec observe-domain _ _))
 
     record HypothesisOnBasis : Set ℓ where
       -- In the paper, it is called 'hypothesis containing the basis'.
