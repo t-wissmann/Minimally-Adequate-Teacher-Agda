@@ -267,36 +267,6 @@ module Observation-List (all-observations : List (List I × O)) where
       dec²-finite list-I-complete λ i →
       dec²-Maybe (observe (access b L.∷ʳ i))
 
-    BasisCompleteCompute : Set ℓ
-    BasisCompleteCompute = let open SetM in
-      do
-      b ← flip All basis
-      i ← flip All list-I
-      Is-just (observe (b L.∷ʳ i))
-
-    BasisComplete⇒Compute : BasisComplete → BasisCompleteCompute
-    BasisComplete⇒Compute compl =
-      list-∀⇒All (λ b w → list-∀⇒All (λ i _ → compl (b ∈⊣ w) i))
-    BasisComplete⇐Compute : BasisCompleteCompute → BasisComplete
-    BasisComplete⇐Compute compu (b ∈⊣ w) i =
-      list-All⇒∀ (list-All⇒∀ compu b w) i (list-I-complete i)
-
-    dec-BasisComplete : Dec BasisComplete
-    dec-BasisComplete =
-      map′ BasisComplete⇐Compute BasisComplete⇒Compute
-      (all? (λ b → all? (λ i → Is-just-dec) list-I) basis)
-
-    -- ¬BasisComplete : ¬ BasisComplete → ∃[ b ] ∃[ i ] Is-nothing (observe (access b L.∷ʳ i))
-    -- ¬BasisComplete ¬complete =
-    --   let
-    --     b , ¬∀i = ¬∀Elements⇒∃ basis {!!} ¬complete
-    --     i, ¬nothing = ¬∀Elements⇒∃ list-I {!!} ¬complete
-    --     -- ¬All : ¬ BasisCompleteCompute
-    --     -- ¬All c = ¬complete (BasisComplete⇐Compute c)
-    --   in
-    --   {!!}
-    --   -- Prod.map₂ (Prod.map₂ ¬Is-just) (Prod.map₂ (λ x → {!!}) {!!})
-
 
 record L#-State : Set ℓ where
   field
