@@ -207,10 +207,11 @@ module Observation-Cache (f : List I ⇀ O) where
             f (w ++ _)
           ∎)))
 
-  -- The converse direction should hold, too:
-  -- ∼-to-¬# : ∀ {v} {w} → (v ∼ w) → ¬ (v # w)
-  -- ∼-to-¬# {v} {w} v∼w (z , conflict o₁ o₂ fv fw o₁≢o₂) with (v∼w z)
-  -- ... | zz = o₁≢o₂ (Maybe.just-injective {!!})
+  -- The converse direction holds, too:
+  ∼-to-¬# : ∀ {v} {w} → (v ∼ w) → ¬ (v # w)
+  ∼-to-¬# {v} {w} v∼w (z , conflict o₁ o₂ fv fw o₁≢o₂) with (v∼w z)
+  ... | o₁∼ₒo₂ rewrite fv rewrite fw with (Maybe.just o₁≡o₂) ← o₁∼ₒo₂ =
+    o₁≢o₂ o₁≡o₂
 
 
   -- a 'guarded' version:
