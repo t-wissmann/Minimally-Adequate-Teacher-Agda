@@ -336,7 +336,7 @@ module Observation-List (all-observations : List (List I × O)) where
       dec²-Maybe (observe (access b L.∷ʳ i))
 
 
-    -- the property of a frontier state not being identified yet
+    -- The property of a frontier state not being identified yet:
     AmbiguousFrontier : Basis → I → Set ℓ
     AmbiguousFrontier b i =
        ∃[ b₁ ] ∃[ b₂ ] -- and two basis states
@@ -344,6 +344,7 @@ module Observation-List (all-observations : List (List I × O)) where
        × (access b ∷ʳ i) ∼ access b₂
        × (access b₁ ≢ access b₂) -- but which are distinct
 
+    -- The property of a frontier state being identified or isolated:
     ≤1-Basis : Basis → I → Set ℓ
     ≤1-Basis b i = ∀ b₁ b₂
         → (access b ∷ʳ i) ∼ access b₁
