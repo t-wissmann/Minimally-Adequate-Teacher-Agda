@@ -249,6 +249,9 @@ module Observation-Cache (f : List I ⇀ O) where
   #-dec : ∀ {l} → HasFiniteDomain f l → Binary.Decidable _#_
   #-dec {l} dom v w = map′ #g⇒# #⇒#g (finite-domain-∃-dec f (decide-guarded-part v w) dom)
 
+  ∼-dec : ∀ {l} → HasFiniteDomain f l → Binary.Decidable _∼_
+  ∼-dec {l} dom v w = map′ ¬#-to-∼ ∼-to-¬# (¬? (#-dec {l} dom v w))
+
   #-dec² : ∀ {l} → HasFiniteDomain f l → ∀ v w → (v # w) ⊎ (v ∼ w)
   #-dec² {l} dom v w with (#-dec {l} dom v w)
   ... | (yes witness) = inj₁ witness
@@ -333,11 +336,25 @@ module Observation-List (all-observations : List (List I × O)) where
     AmbiguousFrontier : Basis → I → Set ℓ
     AmbiguousFrontier b i =
        ∃[ b₁ ] ∃[ b₂ ] -- and two basis states
-       (access b₁ ≢ access b₂) -- which are distinct
-       × (¬ (access b ∷ʳ i) # access b₁) -- and b++i is apart from neither of them:
-       × (¬ (access b ∷ʳ i) # access b₂)
+       (access b ∷ʳ i) ∼ access b₁ -- which are both compatible to b++i
+       × (access b ∷ʳ i) ∼ access b₂
+       × (access b₁ ≢ access b₂) -- but which are distinct
 
-    -- dec²-AmbiguousFrontier : (∃[ b ] ∃[ i ] AmbiguousFrontier b i) ⊎ (∀ b i b₁ b₂ → )
+    ≤1-Basis : Basis → I → Set ℓ
+    ≤1-Basis b i = ∀ b₁ b₂
+        → (access b ∷ʳ i) ∼ access b₁
+        → (access b ∷ʳ i) ∼ access b₂
+        → access b₁ ≡ access b₂
+
+    dec²-AmbiguousFrontier : (∃[ b ] ∃[ i ] AmbiguousFrontier b i) ⊎ (∀ b i → ≤1-Basis b i)
+    dec²-AmbiguousFrontier = Data.Sum.swap $
+      dec²-Element λ b →
+      dec²-finite list-I-complete λ i →
+      dec²-Element λ b₁ →
+      dec²-Element λ b₂ →
+      →-dec² (∼-dec observe-domain _ _) $
+      →-dec² (∼-dec observe-domain _ _)
+      (dec² (_ ≟l _))
 
 
 record L#-State : Set ℓ where

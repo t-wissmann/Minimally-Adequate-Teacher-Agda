@@ -68,9 +68,20 @@ pattern _∈' val = val ∈⊣ _
 Element-∷ : ∀ {a} {A : Set a} {l : List A} {x} → Element l → Element (x ∷ l)
 Element-∷ (e ∈⊣ w) = e ∈⊣ there w
 
+
 ¬¬-dec : ∀ {p} {P : Set p} → Dec P → ¬ ¬ P → P
 ¬¬-dec (yes w) _ = w
 ¬¬-dec (no w) ¬¬P = ⊥-elim (¬¬P w)
+
+-- richer decision combinators:
+dec² : ∀ {p} {P : Set p} → Dec P → P ⊎ ¬ P
+dec² (yes p) = inj₁ p
+dec² (no ¬p) = inj₂ ¬p
+
+→-dec² : ∀ {a} {b} {A : Set a} {B nB : Set b} → Dec A → (B ⊎ nB) → (A → B) ⊎ (A × nB)
+→-dec² (no ¬a) _ = inj₁ (λ a → ⊥-elim (¬a a))
+→-dec² _ (inj₁ b) = inj₁ (λ _ → b)
+→-dec² (yes a) (inj₂ ¬b) = inj₂ (a , ¬b)
 
 module _ {a b} {A : Set a} {B : Set b} where
 
@@ -97,10 +108,6 @@ module _ {a b} {A : Set a} {B : Set b} where
   Is-inj₂? : ∀ (x : A ⊎ B) → Dec (Is-inj₂ x)
   Is-inj₂? (inj₁ _) = no (λ ())
   Is-inj₂? (inj₂ x) = yes (inj₂ x)
-
-dec² : ∀ {p} {P : Set p} → Dec P → P ⊎ ¬ P
-dec² (yes p) = inj₁ p
-dec² (no ¬p) = inj₂ ¬p
 
 
 module _ {a p : Level} {A : Set a} {P : A → Set p} where
