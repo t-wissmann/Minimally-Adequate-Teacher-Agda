@@ -336,6 +336,7 @@ module Observation-List (all-observations : List (List I × O)) where
       dec²-Maybe (observe (access b L.∷ʳ i))
 
 
+    -- the property of a frontier state not being identified yet
     AmbiguousFrontier : Basis → I → Set ℓ
     AmbiguousFrontier b i =
        ∃[ b₁ ] ∃[ b₂ ] -- and two basis states
@@ -373,18 +374,6 @@ record L#-State : Set ℓ where
   #-dec : Binary.Decidable _#_
   #-dec = Observation-Cache.#-dec observe observe-domain
 
-
-  -- isolated : Set ℓ
-  -- isolated =
-  --   let open SetM in do
-  --   -- there is an isolated frontier state if there is a basis state
-  --   b <- flip Any basis
-  --   -- and an input
-  --   i <- flip Any list-I
-  --   -- such that b ∷ʳ i is apart from all basis states b'
-  --   b' <- flip All basis
-  --   ((b L.∷ʳ i) #' b')
-
   field
     prefix-closed : All (λ w → ∀ v → Prefix _≡_ v w → v ∈ basis) basis
     basis-distinct : All (λ w → All (λ v → v ≡ w ⊎ v # w) basis) basis
@@ -400,40 +389,6 @@ module L#-dec (st : L#-State) where
     (vz , o) <- flip Any all-observations
     (wz , o') <- flip Any all-observations
     o ≢ o' × (Σ[ z ∈ List⁺ I ]((v ++ List⁺.toList z ≡ vz) × (w ++ List⁺.toList z ≡ wz)))
-
-  -- #⇒#' : _#_ ⇒ _#'_
-  -- #⇒#' {v} {w} (z , prop) = {!!}
-
-  -- #'⇒# : _#'_ ⇒ _#_
-  -- #'⇒# {v} {w} (here {vz , o} (here {wz , o'} (o≢o' , (z , (eq-vz , eq-wz) )))) =
-  --   subst _ (sym eq-vz)
-  --     (subst _ (sym eq-wz) (z , {!!}))
-  --   -- subst _ (eq-vz) (z , {!!})
-  -- #'⇒# {v} {w} (here (there px)) = {!!}
-  -- #'⇒# {v} {w} (there z) = {!!}
-
-  -- #⇒#' : _#_ ⇒ _#'_
-  -- #⇒#' {v} {w} (z , prop) = {!List.any? (check-entry-dec w)!}
-
-  -- #'-dec : Binary.Decidable _#'_
-  -- #'-dec v w = flip any? all-observations (λ { (vz , o) →
-  --              flip any? all-observations (λ { (wz , o') →
-  --              ¬? (o ≟o o') ×-dec common-suffix-dec v w vz wz
-  --              }) })
-  -- is-isolated : List I → I → Set ℓ
-  -- is-isolated b i = All (λ b' → (b L.∷ʳ i) #' b') basis
-
-  -- is-isolated-dec : Binary.Decidable is-isolated
-  -- is-isolated-dec b i = flip all? basis (#'-dec (b L.∷ʳ i))
-
-  -- -- spelled out explicitly:
-  -- isolated' : Set ℓ
-  -- isolated' = flip Any basis (λ b →
-  --            flip Any list-I (λ i →
-  --              is-isolated b i
-  --            ))
-  -- isolated-same : isolated ≡ isolated'
-  -- isolated-same = refl
 
 init-L# : L#-State
 init-L# = record
