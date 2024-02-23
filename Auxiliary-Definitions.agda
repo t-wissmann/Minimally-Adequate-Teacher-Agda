@@ -83,6 +83,22 @@ dec² (no ¬p) = inj₂ ¬p
 →-dec² _ (inj₁ b) = inj₁ (λ _ → b)
 →-dec² (yes a) (inj₂ ¬b) = inj₂ (a , ¬b)
 
+module dec²M where
+  -- do-notation for decision procedures
+  _>>=_ : ∀ {a ¬a b ¬b ℓ : Level}
+            {X : Set ℓ}
+            {A : X → Set a} {¬A : X → Set ¬a}
+            {B : Set b} {¬B : Set ¬b}
+            → ((∀ x → A x ⊎ ¬A x) → B ⊎ ¬B)
+            → ((∀ x → A x ⊎ ¬A x) → B ⊎ ¬B)
+  _>>=_ f x = f x
+  _>>_ : ∀ {a ¬a b ¬b : Level}
+            {A : Set a} {¬A : Set ¬a}
+            {B : Set b} {¬B : Set ¬b}
+            → (A ⊎ ¬A → B ⊎ ¬B)
+            → (A ⊎ ¬A → B ⊎ ¬B)
+  _>>_ f x = f x
+
 module _ {a b} {A : Set a} {B : Set b} where
 
   data Is-inj₁ : A ⊎ B → Set (a ⊔ b) where

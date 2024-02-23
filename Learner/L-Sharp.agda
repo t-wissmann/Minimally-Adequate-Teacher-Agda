@@ -300,10 +300,12 @@ module Observation-List (all-observations : List (List I × O)) where
     dec²-SomeIsolatedState : (∀ b i → Identifiable b i)
                              ⊎ (∃[ b ] ∃[ i ] IsIsolated b i)
     dec²-SomeIsolatedState =
-      dec²-Element λ b →
-      dec²-finite list-I-complete λ i →
-      Data.Sum.swap (dec²-Element λ b' →
-      dec² (#-dec observe-domain _ _))
+      let open dec²M in do
+      b ← dec²-Element
+      i ← dec²-finite list-I-complete
+      Data.Sum.swap
+      b' ← dec²-Element
+      dec² (#-dec observe-domain (access b ∷ʳ i) (access b'))
 
     record HypothesisOnBasis : Set ℓ where
       -- In the paper, it is called 'hypothesis containing the basis'.
@@ -328,8 +330,9 @@ module Observation-List (all-observations : List (List I × O)) where
     -- a direct decision procedure:
     dec²-BasisComplete : BasisComplete ⊎ ¬BasisComplete
     dec²-BasisComplete =
-      dec²-Element λ b →
-      dec²-finite list-I-complete λ i →
+      let open dec²M in do
+      b ← dec²-Element
+      i ← dec²-finite list-I-complete
       dec²-Maybe (observe (access b L.∷ʳ i))
 
 
@@ -347,14 +350,16 @@ module Observation-List (all-observations : List (List I × O)) where
         → access b₁ ≡ access b₂
 
     dec²-AmbiguousFrontier : (∃[ b ] ∃[ i ] AmbiguousFrontier b i) ⊎ (∀ b i → ≤1-Basis b i)
-    dec²-AmbiguousFrontier = Data.Sum.swap $
-      dec²-Element λ b →
-      dec²-finite list-I-complete λ i →
-      dec²-Element λ b₁ →
-      dec²-Element λ b₂ →
-      →-dec² (∼-dec observe-domain _ _) $
-      →-dec² (∼-dec observe-domain _ _)
-      (dec² (_ ≟l _))
+    dec²-AmbiguousFrontier =
+      let open dec²M in do
+      Data.Sum.swap
+      b ← dec²-Element
+      i ← dec²-finite list-I-complete
+      b₁ ← dec²-Element
+      b₂ ← dec²-Element
+      →-dec² $ ∼-dec observe-domain (access b ∷ʳ i) (access b₁)
+      →-dec² $ ∼-dec observe-domain (access b ∷ʳ i) (access b₂)
+      dec² $ access b₁ ≟l access b₂
 
 
 record L#-State : Set ℓ where
