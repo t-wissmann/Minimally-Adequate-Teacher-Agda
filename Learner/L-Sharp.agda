@@ -9,6 +9,7 @@ import Data.Maybe as Maybe
 import Data.Maybe using (Is-just)
 import Data.Maybe.Properties as Maybe
 import Data.Maybe.Relation.Unary.Any as Maybe-Any
+import Data.Maybe.Relation.Binary.Connected as Maybe
 open import Data.Sum
 open import Data.List
 import Data.List as List
@@ -149,6 +150,25 @@ module Observation-Cache (f : List I ⇀ O) where
   _#_ : List I → List I → Set ℓ
   v # w = ∃[ z ](z ⊢ v # w)
 
+  -- Compatibility for maybe-outputs:
+  _∼ₒ_ : Maybe O → Maybe O → Set ℓ
+  o₁ ∼ₒ o₂ = Maybe.Connected _≡_ o₁ o₂
+  -- ¬∼ₒ⇒≢ : ∀ o₁ o₂ → ¬ (o₁ ∼ₒ o₂) → (Is-just o₁ × Is-just o₂ × o₁ ≢ o₂)
+
+  -- Two maybe-outputs are either compatible or they are both 'just' and different:
+  ∼ₒ-dec² : ∀ o₁ o₂ → (o₁ ∼ₒ o₂) ⊎ (Is-just o₁ × Is-just o₂ × o₁ ≢ o₂)
+  ∼ₒ-dec² o₁ o₂ with (Maybe.connected? _≟o_ o₁ o₂)
+  ∼ₒ-dec² o₁ o₂ | yes witness = inj₁ witness
+  ∼ₒ-dec² nothing (just _)    | no bc = ⊥-elim (bc Maybe.nothing-just)
+  ∼ₒ-dec² nothing nothing     | no bc = ⊥-elim (bc Maybe.nothing)
+  ∼ₒ-dec² (just _) nothing    | no bc = ⊥-elim (bc Maybe.just-nothing)
+  ∼ₒ-dec² (just o₁) (just o₂) | no bc =
+    inj₂ ((Maybe-Any.just tt) , ((Maybe-Any.just tt) , λ { refl → bc (Maybe.just refl)}))
+
+  -- The complement of apartness: uncertain bisimulation ∼.
+  -- Again, it is important that the witness 'z' must be non-empty
+  _∼_ : List I → List I → Set ℓ
+  v ∼ w = ∀ z → f (v ++ List⁺.toList z) ∼ₒ f (w ++ List⁺.toList z)
 
   #-sym : ∀ {v} {w} → v # w → w # v
   #-sym {v} {w} (z , conflict o₁ o₂ fo₁ fo₂ neq) = z , conflict o₂ o₁ fo₂ fo₁ (≢-sym neq)
@@ -162,12 +182,36 @@ module Observation-Cache (f : List I ⇀ O) where
               → (z ε⊢ v # w)
               → Is-just (f (u ++ z))
               → (z ε⊢ u # v) ⊎ (z ε⊢ u # w)
-  #-weakly-cotrans {u} {v} {w} {z} (fv , fw , eq-fvz , eq-fwz , o-v≢o-w) is-j with (f (u ++ z)) | is-j
+  #-weakly-cotrans {u} {v} {w} {z} (conflict fv fw eq-fvz eq-fwz o-v≢o-w) is-j with (f (u ++ z)) | is-j
   ... | nothing | ()
   ... | (just fu) | _ with (fu ≟o fv) | (fu ≟o fw)
-  ...                 | no fu≢fv | _ = inj₁ (fu , fv , refl , eq-fvz , fu≢fv)
-  ...                 | _ | no fu≢fw = inj₂ (fu , fw , refl , eq-fwz , fu≢fw)
+  ...                 | no fu≢fv | _ = inj₁ (conflict fu fv refl eq-fvz fu≢fv)
+  ...                 | _ | no fu≢fw = inj₂ (conflict fu fw refl eq-fwz fu≢fw)
   ...                 | yes fu≡fv | yes fu≡fw = ⊥-elim (o-v≢o-w (trans (sym fu≡fv) fu≡fw))
+
+  -- not being apart implies compatiblity
+  ¬#-to-∼ : ∀ {v} {w} → ¬ (v # w) → (v ∼ w)
+  ¬#-to-∼ {v} {w} ¬# z with (∼ₒ-dec² _ _)
+  ... | inj₁ witness = witness
+  ... | inj₂ (j-fvz , j-fwz , ineq) =
+        let
+          o₁ , eq-o₁ = is-just-⇒-ret-just j-fvz -- TODO: turn 'is-just-⇒-ret-just' into a pattern
+          o₂ , eq-o₂ = is-just-⇒-ret-just j-fwz
+          open ≡-Reasoning
+        in
+        ⊥-elim (¬# (z , conflict o₁ o₂ eq-o₁ eq-o₂ λ o₁≡o₂ → ineq
+          (begin
+            f (v ++ _) ≡⟨ eq-o₁ ⟩
+            _ ≡⟨ cong just o₁≡o₂ ⟩
+            _ ≡⟨  sym eq-o₂ ⟩
+            f (w ++ _)
+          ∎)))
+
+  -- The converse direction should hold, too:
+  -- ∼-to-¬# : ∀ {v} {w} → (v ∼ w) → ¬ (v # w)
+  -- ∼-to-¬# {v} {w} v∼w (z , conflict o₁ o₂ fv fw o₁≢o₂) with (v∼w z)
+  -- ... | zz = o₁≢o₂ (Maybe.just-injective {!!})
+
 
   -- a 'guarded' version:
   _#g_ : List I → List I → Set ℓ
@@ -203,6 +247,11 @@ module Observation-Cache (f : List I ⇀ O) where
 
   #-dec : ∀ {l} → HasFiniteDomain f l → Binary.Decidable _#_
   #-dec {l} dom v w = map′ #g⇒# #⇒#g (finite-domain-∃-dec f (decide-guarded-part v w) dom)
+
+  #-dec² : ∀ {l} → HasFiniteDomain f l → ∀ v w → (v # w) ⊎ (v ∼ w)
+  #-dec² {l} dom v w with (#-dec {l} dom v w)
+  ... | (yes witness) = inj₁ witness
+  ... | (no bc) = inj₂ (¬#-to-∼ bc)
 
 module Observation-List (all-observations : List (List I × O)) where
   observe : List I ⇀ O
@@ -278,11 +327,16 @@ module Observation-List (all-observations : List (List I × O)) where
       dec²-Element λ b →
       dec²-finite list-I-complete λ i →
       dec²-Maybe (observe (access b L.∷ʳ i))
-    -- AmbigousFrontier =
-    --   ∃[ b ]  ∃[ i ] -- a frontier state b++i
-    --   ∃[ b₁ ] ∃[ b₂ ] -- and two basis states
-    --   (access b₁ ≢ access b₂) -- which are distinct
-    --   × ()
+
+
+    AmbiguousFrontier : Basis → I → Set ℓ
+    AmbiguousFrontier b i =
+       ∃[ b₁ ] ∃[ b₂ ] -- and two basis states
+       (access b₁ ≢ access b₂) -- which are distinct
+       × (¬ (access b ∷ʳ i) # access b₁) -- and b++i is apart from neither of them:
+       × (¬ (access b ∷ʳ i) # access b₂)
+
+    -- dec²-AmbiguousFrontier : (∃[ b ] ∃[ i ] AmbiguousFrontier b i) ⊎ (∀ b i b₁ b₂ → )
 
 
 record L#-State : Set ℓ where
