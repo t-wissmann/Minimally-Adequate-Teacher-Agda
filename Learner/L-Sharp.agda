@@ -3,7 +3,6 @@
 open import Level
 open import Data.Empty
 open import Data.Unit
-open import Data.Nat
 open import Data.Maybe hiding (_>>=_)
 import Data.Maybe as Maybe
 import Data.Maybe using (Is-just)
@@ -34,6 +33,7 @@ import Data.List.Membership.Propositional as ListMem
 import Data.List.Relation.Binary.Pointwise as List
 open import Data.List.Membership.Propositional.Properties
 open import Data.List.Relation.Unary.All as List
+open import Data.List.Relation.Unary.All as List-All
 open import Data.List.Relation.Unary.All.Properties as List
 open import Data.List.Relation.Unary.Any as List
 import Relation.Unary as Unary
@@ -111,6 +111,17 @@ module _ {a b r} {A : Set a} {B : Set b} {R : REL A B r} where
   prefix-view? dec-R short long = map′ Pref.toView Pref.fromView (Pref.prefix? dec-R short long)
 
 module _ {a} {A : Set a} where
+  _≤_ : REL (List A) (List A) a
+  _≤_ = Pref.Prefix _≡_
+
+  prefix-unsnoc : ∀ {v} {w} {x} → v ≤ (w ∷ʳ x) → v ≤ w ⊎ v ≡ (w ∷ʳ x)
+  prefix-unsnoc {[]} {w} {x} Prefix.[] = inj₁ Prefix.[]
+  prefix-unsnoc {y ∷ .[]} {[]} {x} (y≡x Prefix.∷ Prefix.[]) rewrite y≡x = inj₂ refl
+  prefix-unsnoc {y ∷ v} {y' ∷ w} {x} (y≡y' Prefix.∷ v≤wx) rewrite y≡y' with (prefix-unsnoc v≤wx)
+  ... | inj₁ v≤w = inj₁ (refl Prefix.∷ v≤w)
+  ... | inj₂ eq rewrite eq = inj₂ refl
+
+module _ {a} {A : Set a} where
   ProperPrefix : List A → List A → Set a
   ProperPrefix v w = ∃[ z ](v ++ List⁺.toList z ≡ w)
 
@@ -128,6 +139,12 @@ module _ {a} {A : Set a} where
                 case (++-cancelˡ _ (List⁺.toList z) [] eq') of λ ()
                 })
   ... | no bc = no λ { z → bc (Proper⇒View z) }
+
+Prefix-Closed : List (List I) → Set ℓ
+Prefix-Closed l = flip All l λ w → ∀ v → v ≤ w → v ∈ l
+
+All-Pairwise : {r : Level} → REL (List I) (List I) r → List (List I) → Set (ℓ ⊔ r)
+All-Pairwise R l = All (λ w → All (λ v → v ≡ w ⊎ R v w) l) l
 
 module Observation-Cache (f : List I ⇀ O) where
   -- apartness relation in the observation tree. It is crucial
@@ -246,16 +263,17 @@ module Observation-Cache (f : List I ⇀ O) where
               in
               no-⊢# witness })
 
-  #-dec : ∀ {l} → HasFiniteDomain f l → Binary.Decidable _#_
-  #-dec {l} dom v w = map′ #g⇒# #⇒#g (finite-domain-∃-dec f (decide-guarded-part v w) dom)
+  module Decide-# {l : List (List I)} (dom : HasFiniteDomain f l) where
+    #-dec : Binary.Decidable _#_
+    #-dec v w = map′ #g⇒# #⇒#g (finite-domain-∃-dec f (decide-guarded-part v w) dom)
 
-  ∼-dec : ∀ {l} → HasFiniteDomain f l → Binary.Decidable _∼_
-  ∼-dec {l} dom v w = map′ ¬#-to-∼ ∼-to-¬# (¬? (#-dec {l} dom v w))
+    ∼-dec : Binary.Decidable _∼_
+    ∼-dec v w = map′ ¬#-to-∼ ∼-to-¬# (¬? (#-dec v w))
 
-  #-dec² : ∀ {l} → HasFiniteDomain f l → ∀ v w → (v # w) ⊎ (v ∼ w)
-  #-dec² {l} dom v w with (#-dec {l} dom v w)
-  ... | (yes witness) = inj₁ witness
-  ... | (no bc) = inj₂ (¬#-to-∼ bc)
+    #-dec² : ∀ v w → (v # w) ⊎ (v ∼ w)
+    #-dec² v w with (#-dec v w)
+    ... | (yes witness) = inj₁ witness
+    ... | (no bc) = inj₂ (¬#-to-∼ bc)
 
 module Observation-List (all-observations : List (List I × O)) where
   observe : List I ⇀ O
@@ -269,7 +287,8 @@ module Observation-List (all-observations : List (List I × O)) where
   observe-domain w () | (no _)
 
   module Basis (basis : List (List I)) where
-    open Observation-Cache observe public
+    open Observation-Cache observe
+    open Decide-# observe-domain
     Basis : Set ℓ
     Basis = Element basis
 
@@ -305,30 +324,15 @@ module Observation-List (all-observations : List (List I × O)) where
       i ← dec²-finite list-I-complete
       Data.Sum.swap
       b' ← dec²-Element
-      dec² (#-dec observe-domain (access b ∷ʳ i) (access b'))
-
-    record HypothesisOnBasis : Set ℓ where
-      -- In the paper, it is called 'hypothesis containing the basis'.
-      field
-        mealy-machine : Mealy-Machine-on Basis
-      open Mealy-Machine-on mealy-machine public
-
-      field
-        -- Such a hypothesis is a Mealy machine such that:
-        access-basis : ∀ (b : Basis) → δ₀* (access b) ≡ b
-        -- We can also phrase this condition in a more local fasion:
-        -- The initial state must be [] and
-        -- δ-basis : ∀ (b : Basis) (i : I)
-        --              → (access b ∷ʳ i) ∈ basis
-        --              → access (δ b i) ≡ access b ∷ʳ i
+      dec² (#-dec (access b ∷ʳ i) (access b'))
 
     -- The basis is complete, if we know the output of every basis state for every input
     BasisComplete : Set ℓ
     BasisComplete = ∀ (b : Basis) (i : I) → Is-just (observe (access b L.∷ʳ i))
-    ¬BasisComplete = ∃[ b ] ∃[ i ] Is-nothing (observe (access b L.∷ʳ i))
+    LackingFrontier = ∃[ b ] ∃[ i ] Is-nothing (observe (access b L.∷ʳ i))
 
     -- a direct decision procedure:
-    dec²-BasisComplete : BasisComplete ⊎ ¬BasisComplete
+    dec²-BasisComplete : BasisComplete ⊎ LackingFrontier
     dec²-BasisComplete =
       let open dec²M in do
       b ← dec²-Element
@@ -359,9 +363,24 @@ module Observation-List (all-observations : List (List I × O)) where
       i ← dec²-finite list-I-complete
       b₁ ← dec²-Element
       b₂ ← dec²-Element
-      →-dec² $ ∼-dec observe-domain (access b ∷ʳ i) (access b₁)
-      →-dec² $ ∼-dec observe-domain (access b ∷ʳ i) (access b₂)
+      →-dec² $ ∼-dec (access b ∷ʳ i) (access b₁)
+      →-dec² $ ∼-dec (access b ∷ʳ i) (access b₂)
       dec² $ access b₁ ≟l access b₂
+
+    record HypothesisOnBasis : Set ℓ where
+      -- In the paper, it is called 'hypothesis containing the basis'.
+      field
+        mealy-machine : Mealy-Machine-on Basis
+      open Mealy-Machine-on mealy-machine public
+
+      field
+        -- Such a hypothesis is a Mealy machine such that:
+        access-basis : ∀ (b : Basis) → δ₀* (access b) ≡ b
+        -- We can also phrase this condition in a more local fasion:
+        -- The initial state must be [] and
+        -- δ-basis : ∀ (b : Basis) (i : I)
+        --              → (access b ∷ʳ i) ∈ basis
+        --              → access (δ b i) ≡ access b ∷ʳ i
 
 
 record L#-State : Set ℓ where
@@ -370,32 +389,47 @@ record L#-State : Set ℓ where
     basis : List (List I)
 
   open Observation-List all-observations public
-  open Observation-Cache observe hiding (#-dec) public
-
-  #-dec : Binary.Decidable _#_
-  #-dec = Observation-Cache.#-dec observe observe-domain
+  open Observation-Cache observe public
+  open Decide-# public
+  open Basis basis public
 
   field
-    prefix-closed : All (λ w → ∀ v → Prefix _≡_ v w → v ∈ basis) basis
-    basis-distinct : All (λ w → All (λ v → v ≡ w ⊎ v # w) basis) basis
+    prefix-closed : Prefix-Closed basis
+    basis-distinct : All-Pairwise _#_ basis
 
 
 
-module L#-dec (st : L#-State) where
+module L#-steps (st : L#-State) where
   open L#-State st
 
-  _#'_ : List I → List I → Set ℓ
-  v #' w =
-    let open SetM in do
-    (vz , o) <- flip Any all-observations
-    (wz , o') <- flip Any all-observations
-    o ≢ o' × (Σ[ z ∈ List⁺ I ]((v ++ List⁺.toList z ≡ vz) × (w ++ List⁺.toList z ≡ wz)))
+  -- If a frontier state is isolated, then we can extend the basis with it:
+  extend-basis : (b : Basis) (i : I) → IsIsolated b i → L#-State
+  extend-basis b i isol = record
+    { all-observations = all-observations
+    ; basis = b++i ∷ basis
+    ; prefix-closed = new-prefix-closed
+    ; basis-distinct = new-basis-distinct
+    }
+    where
+      b++i = access b ∷ʳ i
+
+      new-prefix-closed : Prefix-Closed (b++i ∷ basis)
+      new-prefix-closed = goal ∷ List-All.map (λ x v x₁ → there (x v x₁)) prefix-closed
+        where
+          goal : (v : List I) → v ≤ b++i → v ∈ (b++i ∷ basis)
+          goal v v≤b++i with prefix-unsnoc v≤b++i
+          ... | inj₁ v≤b = there (All⇒∀Element prefix-closed b v v≤b)
+          ... | inj₂ eq = here eq
+
+      new-basis-distinct : All-Pairwise _#_ (b++i ∷ basis)
+      new-basis-distinct = (inj₁ refl ∷ ∀Element⇒All (λ b' → inj₂ (#-sym (isol b')))) ∷
+        ∀Element⇒All (λ b' → (inj₂ (isol b')) ∷ All⇒∀Element basis-distinct b')
 
 init-L# : L#-State
 init-L# = record
   { all-observations = []
   ; basis = [] ∷ []
-  ; prefix-closed = (λ {[] Prefix.[] → here refl } ) ∷ []
+  ; prefix-closed = ((λ { [] Prefix.[] → here refl }) ∷ [])
   ; basis-distinct = ((inj₁ refl) ∷ []) ∷ []
   }
 
