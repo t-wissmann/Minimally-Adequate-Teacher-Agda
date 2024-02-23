@@ -157,6 +157,18 @@ module Observation-Cache (f : List I ⇀ O) where
   #-irreflexive {v} (z , conflict o₁ o₂ fo₁ fo₂ neq) =
     neq (Maybe.just-injective (trans (sym fo₁) fo₂))
 
+  -- # is weakly co-transitive
+  #-weakly-cotrans : ∀ {u v w z : List I}
+              → (z ε⊢ v # w)
+              → Is-just (f (u ++ z))
+              → (z ε⊢ u # v) ⊎ (z ε⊢ u # w)
+  #-weakly-cotrans {u} {v} {w} {z} (fv , fw , eq-fvz , eq-fwz , o-v≢o-w) is-j with (f (u ++ z)) | is-j
+  ... | nothing | ()
+  ... | (just fu) | _ with (fu ≟o fv) | (fu ≟o fw)
+  ...                 | no fu≢fv | _ = inj₁ (fu , fv , refl , eq-fvz , fu≢fv)
+  ...                 | _ | no fu≢fw = inj₂ (fu , fw , refl , eq-fwz , fu≢fw)
+  ...                 | yes fu≡fv | yes fu≡fw = ⊥-elim (o-v≢o-w (trans (sym fu≡fv) fu≡fw))
+
   -- a 'guarded' version:
   _#g_ : List I → List I → Set ℓ
   v #g w = ∃[ u ] (Is-just (f u)) × ∃[ z ] (v ++ List⁺.toList z ≡ u) × (z ⊢ v # w)
@@ -266,6 +278,11 @@ module Observation-List (all-observations : List (List I × O)) where
       dec²-Element λ b →
       dec²-finite list-I-complete λ i →
       dec²-Maybe (observe (access b L.∷ʳ i))
+    -- AmbigousFrontier =
+    --   ∃[ b ]  ∃[ i ] -- a frontier state b++i
+    --   ∃[ b₁ ] ∃[ b₂ ] -- and two basis states
+    --   (access b₁ ≢ access b₂) -- which are distinct
+    --   × ()
 
 
 record L#-State : Set ℓ where
