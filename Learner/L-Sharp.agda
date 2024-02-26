@@ -35,6 +35,8 @@ import Data.List.Relation.Binary.Pointwise as List
 open import Data.List.Membership.Propositional.Properties
 open import Data.List.Relation.Unary.All as List
 open import Data.List.Relation.Unary.All as List-All
+open import Data.List.Relation.Unary.AllPairs
+import Data.List.Relation.Unary.AllPairs as AllPairs
 open import Data.List.Relation.Unary.All.Properties as List
 open import Data.List.Relation.Unary.Any as List
 import Relation.Unary as Unary
@@ -146,9 +148,6 @@ Prefix-Closed l = flip All l λ w → ∀ v → v ≤ w → v ∈ l
 
 Prefix-Closed∈ : List (List I) → Set ℓ
 Prefix-Closed∈ l = ∀ w → w ∈ l → ∀ v → v ≤ w → v ∈ l
-
-All-Pairwise : {r : Level} → REL (List I) (List I) r → List (List I) → Set (ℓ ⊔ r)
-All-Pairwise R l = All (λ w → All (λ v → v ≡ w ⊎ R v w) l) l
 
 module Observation-Cache (f : List I ⇀ O) where
   -- apartness relation in the observation tree. It is crucial
@@ -423,7 +422,10 @@ record L#-State : Set ℓ where
 
   field
     prefix-closed : Prefix-Closed basis
-    basis-distinct : All-Pairwise _#_ basis
+    basis-distinct : AllPairs _#_ basis
+
+  access-injective : Injective access
+  access-injective = val-injective (AllPairs.map (λ { x#x refl → #-irreflexive x#x }) basis-distinct)
 
 
 
@@ -449,16 +451,15 @@ module L#-steps (st : L#-State) where
           ... | inj₁ v≤b = there (All⇒∀Element prefix-closed b v v≤b)
           ... | inj₂ eq = here eq
 
-      new-basis-distinct : All-Pairwise _#_ (b++i ∷ basis)
-      new-basis-distinct = (inj₁ refl ∷ ∀Element⇒All (λ b' → inj₂ (#-sym (isol b')))) ∷
-        ∀Element⇒All (λ b' → (inj₂ (isol b')) ∷ All⇒∀Element basis-distinct b')
+      new-basis-distinct : AllPairs _#_ (b++i ∷ basis)
+      new-basis-distinct = ∀Element⇒All (λ b' → isol b') ∷ basis-distinct
 
 init-L# : L#-State
 init-L# = record
   { all-observations = []
   ; basis = [] ∷ []
   ; prefix-closed = ((λ { [] Prefix.[] → here refl }) ∷ [])
-  ; basis-distinct = ((inj₁ refl) ∷ []) ∷ []
+  ; basis-distinct = [] ∷ []
   }
 
 -- L#-coalgebra : L#-State → LearnQuery L#-State

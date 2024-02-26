@@ -18,6 +18,7 @@ open import Data.List.Membership.Propositional.Properties
 -- open import Data.List.Relation.Unary.Any.Properties as Any
 open import Data.List.Relation.Unary.Any hiding (map)
 open import Data.List.Relation.Unary.All hiding (map)
+import Data.List.Relation.Unary.AllPairs as AllPairs
 open import Relation.Nullary
 import Data.Maybe.Relation.Unary.Any as Maybe-Any
 import Data.Maybe.Relation.Unary.All as Maybe-All
@@ -157,6 +158,17 @@ module _ {a p : Level} {A : Set a} {P : A → Set p} where
 
   Any⇒∃Element : {l : List A} → Any P l → (Σ[ e ∈ Element l ] P (Element.val e))
   Any⇒∃Element anyPl with (x , y , z) ← list-Any⇒∃ anyPl = (x ∈⊣ y) , z
+
+
+-- If all elements of the list l are distinct, then the containment-proofs are unique, and so e1 e2 : Element l
+-- are identical iff their val fields are identical:
+val-injective : ∀ {a} {A : Set a} {l : List A} → AllPairs.AllPairs _≢_ l → Injective (Element.val {l = l})
+val-injective {l = .(v ∷ _)} _ {v ∈⊣ here refl} {w ∈⊣ here refl} refl = refl
+val-injective {l = .(v ∷ _)} (v≢tail AllPairs.∷ _) {v ∈⊣ here refl} {w ∈⊣ there d} v≡w = ⊥-elim (list-All⇒∀ v≢tail w d v≡w)
+val-injective {l = .(_ ∷ _)} (w≢tail AllPairs.∷ _) {v ∈⊣ there c} {w ∈⊣ here refl} v≡w = ⊥-elim (list-All⇒∀ w≢tail v c (sym v≡w))
+val-injective {l = .(_ ∷ _)} (_ AllPairs.∷ tail-distinct) {v ∈⊣ there c} {w ∈⊣ there d} v≡w
+  with (val-injective tail-distinct {v ∈⊣ c} {w ∈⊣ d} v≡w)
+... | refl = refl
 
 module _ {a p : Level} {A : Set a} {l : List A} {P : Element l → Set p} where
   ∃Element-assocr : ∃[ e ] P e → ∃[ x ] (∃[ w ] P (x ∈⊣ w))
