@@ -33,6 +33,10 @@ infix -5 _⇀_
 _⇀_ : {a b : Level} → Set a → Set b → Set (a ⊔ b)
 _⇀_ X Y = X → Maybe Y
 
+
+Injective : ∀ {a} {b} {A : Set a} {B : Set b} (f : A → B) → Set _
+Injective f = ∀ {x} {y} → f x ≡ f y → x ≡ y
+
 module SetM where
   _>>=_ : ∀ {a b c : Level} {A : Set c} → ((A → Set a) → Set b) → (A → Set a) → Set b
   _>>=_ f x = f x

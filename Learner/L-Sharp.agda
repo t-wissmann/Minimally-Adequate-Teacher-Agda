@@ -17,6 +17,7 @@ open import Data.List.NonEmpty using (List⁺)
 import Data.List.NonEmpty as List⁺
 open import Data.List.Base
 import Data.List.Base as L
+import Data.List.Reverse as Rev
 open import Function.Base
 open import Data.Product
 import Data.Product as Prod
@@ -142,6 +143,9 @@ module _ {a} {A : Set a} where
 
 Prefix-Closed : List (List I) → Set ℓ
 Prefix-Closed l = flip All l λ w → ∀ v → v ≤ w → v ∈ l
+
+Prefix-Closed∈ : List (List I) → Set ℓ
+Prefix-Closed∈ l = ∀ w → w ∈ l → ∀ v → v ≤ w → v ∈ l
 
 All-Pairwise : {r : Level} → REL (List I) (List I) r → List (List I) → Set (ℓ ⊔ r)
 All-Pairwise R l = All (λ w → All (λ v → v ≡ w ⊎ R v w) l) l
@@ -367,20 +371,44 @@ module Observation-List (all-observations : List (List I × O)) where
       →-dec² $ ∼-dec (access b ∷ʳ i) (access b₂)
       dec² $ access b₁ ≟l access b₂
 
+
+    module Hypothesis-on-Basis-Defs (M : Mealy-Machine-on Basis) where
+      open Mealy-Machine-on M
+      AccessBasisGlobal = ∀ (b : Basis) → δ₀* (access b) ≡ b
+      AccessBasisLocal = ∀ (b : Basis) (i : I)
+                         → (access b ∷ʳ i) ∈ basis
+                         → access (δ b i) ≡ access b ∷ʳ i
+      Access-Local⇒Global : Prefix-Closed∈ basis
+                            → Injective access
+                            → access q₀ ≡ []
+                            → AccessBasisLocal
+                            → AccessBasisGlobal
+      Access-Local⇒Global pref-closed inj-acc q₀≡[] local (final-b' ∈⊣ witn)  =
+        helper final-b' (Rev.reverseView final-b') witn
+        where
+          helper : (l : List I) → Rev.Reverse l → (contained : l ∈ basis) → δ₀* (access (l ∈⊣ contained)) ≡ (l ∈⊣ contained)
+          helper .[] Rev.[] contained = inj-acc q₀≡[]
+          helper .(xs ∷ʳ i) (xs Rev.∶ rl ∶ʳ i) contained rewrite (δ₀*-snoc xs i) = inj-acc goal
+            where
+              xs∈basis : xs ∈ basis
+              xs∈basis = pref-closed (xs ∷ʳ i) contained xs (Pref.fromView (List.refl refl Pref.++ i ∷ []))
+              b : Basis
+              b = xs ∈⊣ xs∈basis
+              rec : δ₀* (access b) ≡ b
+              rec = helper xs rl xs∈basis
+              goal : access (δ (δ* q₀ xs) i) ≡ xs ∷ʳ i
+              goal rewrite rec = local _ _ contained
+
     record HypothesisOnBasis : Set ℓ where
       -- In the paper, it is called 'hypothesis containing the basis'.
       field
         mealy-machine : Mealy-Machine-on Basis
       open Mealy-Machine-on mealy-machine public
+      open Hypothesis-on-Basis-Defs public
 
       field
-        -- Such a hypothesis is a Mealy machine such that:
-        access-basis : ∀ (b : Basis) → δ₀* (access b) ≡ b
-        -- We can also phrase this condition in a more local fasion:
-        -- The initial state must be [] and
-        -- δ-basis : ∀ (b : Basis) (i : I)
-        --              → (access b ∷ʳ i) ∈ basis
-        --              → access (δ b i) ≡ access b ∷ʳ i
+        -- A hypothesis is a Mealy machine such that:
+        access-basis : AccessBasisLocal mealy-machine
 
 
 record L#-State : Set ℓ where
