@@ -1,7 +1,10 @@
 {-# OPTIONS --guardedness #-}
 
--- main type definitions for the learning game:
+-- helper definitions:
 import Auxiliary-Definitions
+import ListBisect
+
+-- main type definitions for the learning game:
 import Learning-Types
 
 -- run the learning game for a given learner and teacher:
