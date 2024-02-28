@@ -60,13 +60,6 @@ ObsTree = List I ⇀ O
 _≟l_ : DecidableEquality (List I)
 _≟l_ = ≡-dec _≟_
 
-add-observation : List I → O → ObsTree → ObsTree
-add-observation i o tree = λ x →
-    case (i ≟l x) of λ
-    { (yes _) → just o
-    ; (no _) → tree x
-    }
-
 check-entry : (w : List I) → (List I × O) → Set ℓ
 check-entry w = λ { (v , o) → w ≡ v }
 check-entry-dec : (w : List I) → Unary.Decidable (check-entry w)
@@ -453,6 +446,18 @@ module L#-steps (st : L#-State) where
 
       new-basis-distinct : AllPairs _#_ (b++i ∷ basis)
       new-basis-distinct = ∀Element⇒All (λ b' → isol b') ∷ basis-distinct
+
+  -- add-observation : (i : List⁺ I) (o : O) → Is-nothing (observe (List⁺.toList i)) → L#-State
+  -- add-observation i o i∉obs = {!!}
+
+  -- List⁺-comm-∷ʳ : ∀ {a} {A : Set a} (xs : List A) x → List⁺.toList (xs List⁺.∷ʳ x) ≡ xs L.∷ʳ x
+  -- List⁺-comm-∷ʳ [] x = refl
+  -- List⁺-comm-∷ʳ (hd ∷ xs) x rewrite (List⁺-comm-∷ʳ xs x) = refl
+
+  -- extend-frontier : LackingFrontier → OQ L#-State
+  -- extend-frontier (b , i , i∉obs) rewrite (sym (List⁺-comm-∷ʳ (access b) i)) =
+  --   let b++i = (access b List⁺.∷ʳ i) in
+  --   make-OQ b++i (λ o → just (add-observation b++i o i∉obs))
 
 init-L# : L#-State
 init-L# = record
