@@ -26,8 +26,14 @@ import Data.List.Relation.Unary.Any as Any
 open import Relation.Unary using (Pred)
 import Relation.Unary as Pred
 open import Relation.Binary.PropositionalEquality.Core
+open import Relation.Binary.Definitions
 
 module Auxiliary-Definitions where
+
+
+infix -6 _↔_
+_↔_ : ∀ {a} {b} (A : Set a) (B : Set b) → Set (a ⊔ b)
+_↔_ A B = (A → B) × (B → A)
 
 infix -5 _⇀_
 -- Shorter notation for partial maps: X → Maybe Y
@@ -53,6 +59,9 @@ dec²-Maybe nothing = inj₂ Maybe-All.nothing
 ¬Is-just : ∀ {a} {A : Set a} {m : Maybe A} → ¬ (Is-just m) → Is-nothing m
 ¬Is-just {m = Maybe.just x} ¬is-just = ⊥-elim (¬is-just (Maybe-Any.just tt))
 ¬Is-just {m = nothing} _ = Maybe-All.nothing
+
+Is-just¬nothing : ∀ {a} {A : Set a} {m : Maybe A} → (Is-just m) → ¬ Is-nothing m
+Is-just¬nothing {m = Maybe.just x} j (Maybe-All.just ())
 
 is-just-⇒-ret-just : ∀ {a} {A : Set a} {j : Maybe A} → Is-just j → ∃[ x ] j ≡ Maybe.just x
 is-just-⇒-ret-just {a} {A} {Maybe.just x} (Maybe-Any.just tt) = x , refl
@@ -281,6 +290,31 @@ module Order⇀ {a b : Level} {A : Set a} {B : Set b} where
   ⊑-elim {x = x} f⊑g x↦y rewrite (sym (f⊑g x (ret-just-⇒-is-just x↦y))) = x↦y
 
 
+module _ {a b : Level} {A : Set a} {B : Set b} (_≟_ : DecidableEquality A) where
+  List-to-⇀ : List (A × B) → A ⇀ B
+  List-to-⇀ [] i = nothing
+  List-to-⇀ ((j , o) ∷ xs) i with (j ≟ i)
+  ... | yes _ = Maybe.just o
+  ... | no _ = List-to-⇀ xs i
+
+  List-to-finite-domain : ∀ l → HasFiniteDomain (List-to-⇀ l) (L.map proj₁ l)
+  List-to-finite-domain ((i , o) ∷ l) j j-is-just with (i ≟ j)
+  ... | yes refl = here refl
+  List-to-finite-domain ((i , o) ∷ l) j zz | no neq = there (List-to-finite-domain l j zz)
+
+  -- List-to-⇀-dom : ∀ l i → Is-just (List-to-⇀ l i) ↔ ∃[ o ] (i , o) ∈ l
+  -- List-to-⇀-dom [] i = (λ ()) , λ ()
+  -- List-to-⇀-dom ((j , o) ∷ l) i with (j ≟ i)
+  -- ... | yes refl = (λ _ → o , here refl) , λ x → Maybe-Any.just tt
+  -- ... | no neq = (λ z → {!!}) , {!!}
+
+  open Order⇀
+  ⇀-∷-⊑ : ∀ i o l → Is-nothing (List-to-⇀ l i) → List-to-⇀ l ⊑ List-to-⇀ ((i , o) ∷ l)
+  ⇀-∷-⊑ i o l i∉dom j j∈dom with (i ≟ j)
+  ... | no neq = refl
+  ... | yes refl = ⊥-elim (Is-just¬nothing j∈dom i∉dom) 
+
+
 record Enumerable {a} (A : Set a) : Set a where
   field
     by-index : ℕ → A
@@ -299,10 +333,6 @@ list-fin-any (ℕ.suc n) (Fin.suc k) = there ( ∈-map⁺ Fin.suc (list-fin-any 
 dec-to-sum : ∀ {p} {P : Set p} → Dec P → P ⊎ (¬ P)
 dec-to-sum (yes P) = inj₁ P
 dec-to-sum (no P) = inj₂ P
-
-infix -6 _↔_
-_↔_ : ∀ {a} {b} (A : Set a) (B : Set b) → Set (a ⊔ b)
-_↔_ A B = (A → B) × (B → A)
 
 
 _contains_ : {a p : Level} → {A : Set a} → (List A) → (P : A → Set p) → Set (a ⊔ p)

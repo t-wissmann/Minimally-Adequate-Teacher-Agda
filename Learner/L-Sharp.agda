@@ -271,16 +271,32 @@ module Observation-Cache (f : List I ⇀ O) where
     ... | (yes witness) = inj₁ witness
     ... | (no bc) = inj₂ (¬#-to-∼ bc)
 
+module Observation-Cache-With-Explicit-f (f : List I ⇀ O) where
+  open Observation-Cache renaming (_ε⊢_#_  to _⊧_ε⊢_#_; _⊢_#_ to _⊧_⊢_#_; _#_ to _⊧_#_) public
+
+module Monotonicity {f g : List I ⇀ O} where
+  open Observation-Cache-With-Explicit-f
+  open Order⇀
+
+  ε⊢#-monotone : f ⊑ g → ∀ z → _⊧_ε⊢_#_ f z ⇒ _⊧_ε⊢_#_ g z
+  ε⊢#-monotone f⊑g z {x} {y} (conflict o-x o-y f-xz f-yz neq) =
+    (conflict o-x o-y (⊑-elim f⊑g f-xz) (⊑-elim f⊑g f-yz) neq)
+
+  ⊢#-monotone : f ⊑ g → ∀ z → _⊧_⊢_#_ f z ⇒ _⊧_⊢_#_ g z
+  ⊢#-monotone f⊑g z {x} {y} x#y =
+    ε⊢#-monotone f⊑g (List⁺.toList z) {x} {y} x#y
+
+  #-monotone : f ⊑ g → _⊧_#_ f ⇒ _⊧_#_ g
+  #-monotone f⊑g {x} {y} (z , x#y) =
+    (z , ⊢#-monotone f⊑g z {x} {y} x#y)
+
+
 module Observation-List (all-observations : List (List I × O)) where
   observe : List I ⇀ O
-  observe w with find-entry all-observations w
-  ... | yes (o , _) = just o
-  ... | no _ = nothing
+  observe = List-to-⇀ _≟l_ all-observations
 
   observe-domain : HasFiniteDomain observe (L.map proj₁ all-observations)
-  observe-domain w just-w with find-entry all-observations w
-  observe-domain w just-w | (yes (o , elem)) = ∈-map⁺ proj₁ elem
-  observe-domain w () | (no _)
+  observe-domain = List-to-finite-domain _≟l_ all-observations
 
   module Basis (basis : List (List I)) where
     open Observation-Cache observe
@@ -402,6 +418,13 @@ module Observation-List (all-observations : List (List I × O)) where
         -- A hypothesis is a Mealy machine such that:
         access-basis : AccessBasisLocal mealy-machine
 
+
+module Observation-List-Extension where
+  open Observation-List
+  open Order⇀
+
+  extend-observe-⊑ : ∀ x l → Is-nothing (observe l (proj₁ x)) → observe l ⊑ observe (x ∷ l)
+  extend-observe-⊑ (i , o) l i∉dom = ⇀-∷-⊑ _≟l_ i o l i∉dom
 
 record L#-State : Set ℓ where
   field
