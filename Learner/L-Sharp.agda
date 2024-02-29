@@ -183,7 +183,7 @@ module Observation-Cache (f : List I ⇀ O) where
   _∼_ : List I → List I → Set ℓ
   v ∼ w = ∀ z → f (v ++ List⁺.toList z) ∼ₒ f (w ++ List⁺.toList z)
 
-  #-sym : ∀ {v} {w} → v # w → w # v
+  #-sym : Symmetric _#_
   #-sym {v} {w} (z , conflict o₁ o₂ fo₁ fo₂ neq) = z , conflict o₂ o₁ fo₂ fo₁ (≢-sym neq)
 
   #-irreflexive : ∀ {v} → ¬ (v # v)
@@ -448,7 +448,19 @@ record L#-State : Set ℓ where
 module L#-steps (st : L#-State) where
   open L#-State st
 
-  -- If a frontier state is isolated, then we can extend the basis with it:
+  -- Adding a new observation:
+  add-observation : (i : List⁺ I) (o : O) → Is-nothing (observe (List⁺.toList i)) → L#-State
+  add-observation i o i∉obs = record
+      { all-observations = (List⁺.toList i , o) ∷ all-observations
+      ; basis = basis
+      ; prefix-closed = prefix-closed
+      ; basis-distinct = AllPairs.map (#-monotone (extend-observe-⊑ (List⁺.toList i , o) all-observations i∉obs)) basis-distinct
+      }
+      where
+        open Monotonicity
+        open Observation-List-Extension
+
+  -- Rule R1: If a frontier state is isolated, then we can extend the basis with it:
   extend-basis : (b : Basis) (i : I) → IsIsolated b i → L#-State
   extend-basis b i isol = record
     { all-observations = all-observations
@@ -470,17 +482,51 @@ module L#-steps (st : L#-State) where
       new-basis-distinct : AllPairs _#_ (b++i ∷ basis)
       new-basis-distinct = ∀Element⇒All (λ b' → isol b') ∷ basis-distinct
 
-  -- add-observation : (i : List⁺ I) (o : O) → Is-nothing (observe (List⁺.toList i)) → L#-State
-  -- add-observation i o i∉obs = {!!}
+  List⁺-comm-∷ʳ : ∀ {a} {A : Set a} (xs : List A) x → List⁺.toList (xs List⁺.∷ʳ x) ≡ xs L.∷ʳ x
+  List⁺-comm-∷ʳ [] x = refl
+  List⁺-comm-∷ʳ (hd ∷ xs) x rewrite (List⁺-comm-∷ʳ xs x) = refl
 
-  -- List⁺-comm-∷ʳ : ∀ {a} {A : Set a} (xs : List A) x → List⁺.toList (xs List⁺.∷ʳ x) ≡ xs L.∷ʳ x
-  -- List⁺-comm-∷ʳ [] x = refl
-  -- List⁺-comm-∷ʳ (hd ∷ xs) x rewrite (List⁺-comm-∷ʳ xs x) = refl
+  toList-++⁺ : ∀ {a} {A : Set a} (x : List A) (y : List⁺ A) → List⁺.toList (x List⁺.++⁺ y) ≡ (x ++ List⁺.toList y)
+  toList-++⁺ [] y = refl
+  toList-++⁺ (x ∷ xs) y rewrite (toList-++⁺ xs y) = refl
 
-  -- extend-frontier : LackingFrontier → OQ L#-State
-  -- extend-frontier (b , i , i∉obs) rewrite (sym (List⁺-comm-∷ʳ (access b) i)) =
-  --   let b++i = (access b List⁺.∷ʳ i) in
-  --   make-OQ b++i (λ o → just (add-observation b++i o i∉obs))
+  -- Rule R2: If a basis state is undefined for some input, run an output query for it:
+  extend-frontier : LackingFrontier → OQ L#-State
+  extend-frontier (b , i , i∉obs) rewrite (sym (List⁺-comm-∷ʳ (access b) i)) =
+    let b++i = (access b List⁺.∷ʳ i) in
+    make-OQ b++i (λ o → just (add-observation b++i o i∉obs))
+
+  -- Rule R3: If a frontier state b++i can be identified with more than one
+  -- basis state, run an output query to separate it from at least one of the
+  -- basis states:
+  deambiguate-frontier : ∀ b i → AmbiguousFrontier b i → OQ L#-State
+  deambiguate-frontier b i (b₁ , b₂ , f∼b₁ , f∼b₂ , b₁≢b₂) =
+    let
+      -- the frontier state:
+      f = access b ∷ʳ i
+
+      -- the b₁ and b₂ are apart, because they are both in the basis:
+      b₁#b₂ : access b₁ # access b₂
+      b₁#b₂ = ∇-sym  {R = _#_} #-sym (AllPairs⇒∀≢ basis-distinct (Element.contained b₁) (Element.contained b₂) b₁≢b₂)
+      -- the witness:
+      z , z⊢b₁#b₂ = b₁#b₂
+      -- because of (weak) cotransitivity of #, the state f is undefined
+      -- for input z:
+      f+z∉dom : Is-nothing (observe (f ++ List⁺.toList z))
+      f+z∉dom = ¬Is-just (λ has-output →
+        case (#-weakly-cotrans -- {u = f} {v = access b₁} {w = access b₂}
+                               {z = List⁺.toList z} z⊢b₁#b₂ has-output) of λ
+        { (inj₁ z⊢f#b₁) → ∼-to-¬# f∼b₁ (z , z⊢f#b₁)
+        ; (inj₂ z⊢f#b₂) → ∼-to-¬# f∼b₂ (z , z⊢f#b₂)
+        })
+
+      -- the same statement as above, but as a non-empty list:
+      f+z : List⁺ I
+      f+z = f List⁺.++⁺ z
+      f+z∉dom' : Is-nothing (observe (List⁺.toList f+z))
+      f+z∉dom' = subst (λ - → Is-nothing (observe -)) (sym (toList-++⁺ _ _)) f+z∉dom
+    in
+    make-OQ f+z (λ o → just (add-observation f+z o f+z∉dom'))
 
 init-L# : L#-State
 init-L# = record

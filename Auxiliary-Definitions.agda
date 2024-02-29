@@ -44,6 +44,11 @@ _⇀_ X Y = X → Maybe Y
 Injective : ∀ {a} {b} {A : Set a} {B : Set b} (f : A → B) → Set _
 Injective f = ∀ {x} {y} → f x ≡ f y → x ≡ y
 
+-- a bit like fold of Relation.Binary.Construction.Closure.Symmetric
+∇-sym : ∀ {a} {r} {A : Set a} {R : A → A → Set r} → Symmetric R → ∀ {x} {y} → R x y ⊎ R y x → R x y
+∇-sym _ (inj₁ Rxy) = Rxy
+∇-sym sym (inj₂ Ryx) = sym Ryx
+
 module SetM where
   _>>=_ : ∀ {a b c : Level} {A : Set c} → ((A → Set a) → Set b) → (A → Set a) → Set b
   _>>=_ f x = f x
@@ -167,6 +172,14 @@ module _ {a p : Level} {A : Set a} {P : A → Set p} where
 
   Any⇒∃Element : {l : List A} → Any P l → (Σ[ e ∈ Element l ] P (Element.val e))
   Any⇒∃Element anyPl with (x , y , z) ← list-Any⇒∃ anyPl = (x ∈⊣ y) , z
+
+module _ {a r : Level} {A : Set a} {R : A → A → Set r} where
+  AllPairs⇒∀≢ : {l : List A} → AllPairs.AllPairs R l → ∀ {x} {y} → x ∈ l → y ∈ l → x ≢ y → R x y ⊎ R y x
+  AllPairs⇒∀≢ {[]} AllPairs.[] () ()
+  AllPairs⇒∀≢ {(_ ∷ _)} (x AllPairs.∷ allp) (here refl) (here refl) neq = ⊥-elim (neq refl)
+  AllPairs⇒∀≢ {(_ ∷ l)} (Rx AllPairs.∷ allp) (here refl) (there y∈l) _ = inj₁ (list-All⇒∀ Rx _ y∈l)
+  AllPairs⇒∀≢ {(_ ∷ l)} (Ry AllPairs.∷ allp) (there x∈l) (here refl) _ = inj₂ (list-All⇒∀ Ry _ x∈l)
+  AllPairs⇒∀≢ {(_ ∷ _)} (_ AllPairs.∷ allp) (there x∈l) (there y∈l) neq = AllPairs⇒∀≢ allp x∈l y∈l neq
 
 
 -- If all elements of the list l are distinct, then the containment-proofs are unique, and so e1 e2 : Element l
