@@ -418,6 +418,14 @@ module Observation-List (all-observations : List (List I × O)) where
         -- A hypothesis is a Mealy machine such that:
         access-basis : AccessBasisLocal mealy-machine
 
+    record CounterExample (Hyp : HypothesisOnBasis) : Set ℓ where
+      module Hyp = HypothesisOnBasis Hyp
+      field
+        -- an input sequence leading to a conflict
+        w : List I
+        z : List⁺ I
+        hyp#obs : z ⊢ access (Hyp.δ₀* w) # w
+
 
 module Observation-List-Extension where
   open Observation-List
@@ -527,6 +535,40 @@ module L#-steps (st : L#-State) where
       f+z∉dom' = subst (λ - → Is-nothing (observe -)) (sym (toList-++⁺ _ _)) f+z∉dom
     in
     make-OQ f+z (λ o → just (add-observation f+z o f+z∉dom'))
+
+
+record Guard {a ¬a c : Level} (A : Set a) (¬A : Set ¬a) (C : Set c) : Set (a ⊔ ¬a ⊔ c) where
+  constructor make-guard
+  field
+    dec : (A ⊎ ¬A)
+    handle-case : A → C
+
+--+guard : {a ¬a b ¬b c : Level} {A : Set a} {¬A : Set ¬a} {B : Set b} {¬B : Set ¬b} {C : Set c} → Guard A ¬A C → Guard B ¬B C → Guard (A ⊎ B) (¬A × ¬B) C
+--+guard {A = A} {¬A = ¬A} {B = B} {¬B = ¬B} (make-guard dec-A on-A) (make-guard dec-B on-B) =
+--  make-guard (dec-AB dec-A dec-B) {!!}
+--  where
+--    dec-AB : (A ⊎ ¬A) → (B ⊎ ¬B) → (A ⊎ B) ⊎ (¬A × ¬B)
+--    dec-AB (inj₁ a) decB = {!!}
+-- with dec-A
+-- ... | inj₁ a = {!!}
+-- ... | inj₂ wit = {!!}
+
+-- guard : {a ¬a c p : Level} {A : Set a} {¬A : Set ¬a} {P : Set p} {C : Set c} → (A ⊎ ¬A) → (A → C) → (P × ¬A → C) → P → C
+-- guard (inj₁ case1) on1 on2 p = on1 case1
+-- guard (inj₂ case2) on1 on2 p = on2 (p , case2)
+--
+-- L#-coalgebra : L#-State → LearnQuery L#-State
+-- L#-coalgebra st =
+--   let
+--     open L#-State st
+--   in
+--   guard (Data.Sum.swap dec²-SomeIsolatedState)
+--     (λ ((b , i , isol)) → {!!})
+--   (guard (Data.Sum.swap dec²-BasisComplete) (λ ((b , i , isol)) → {!!})
+--   (guard dec²-AmbiguousFrontier (λ (b , i , ambiguous) → {!!})
+--   λ {(x , y) → {!!}})
+--   )
+--   tt
 
 init-L# : L#-State
 init-L# = record
