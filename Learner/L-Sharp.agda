@@ -4,6 +4,7 @@ open import Level
 open import Data.Empty
 open import Data.Unit
 open import Data.Maybe hiding (_>>=_)
+import Data.Vec as Vec
 import Data.Maybe as Maybe
 import Data.Maybe using (Is-just)
 import Data.Maybe.Properties as Maybe
@@ -328,9 +329,10 @@ module Observation-List (all-observations : List (List I × O)) where
 
     -- Either all frontier states are identifiable or
     -- there is some isolated frontier state:
-    dec²-SomeIsolatedState : (∀ b i → Identifiable b i)
-                             ⊎ (∃[ b ] ∃[ i ] IsIsolated b i)
+    dec²-SomeIsolatedState : (∃[ b ] ∃[ i ] IsIsolated b i)
+                             ⊎ (∀ b i → Identifiable b i)
     dec²-SomeIsolatedState =
+      Data.Sum.swap $
       let open dec²M in do
       b ← dec²-Element
       i ← dec²-finite list-I-complete
@@ -350,6 +352,9 @@ module Observation-List (all-observations : List (List I × O)) where
       b ← dec²-Element
       i ← dec²-finite list-I-complete
       dec²-Maybe (observe (access b L.∷ʳ i))
+
+    dec²-LackingFrontier : LackingFrontier ⊎ BasisComplete
+    dec²-LackingFrontier = Data.Sum.swap dec²-BasisComplete
 
 
     -- The property of a frontier state not being identified yet:
@@ -536,39 +541,54 @@ module L#-steps (st : L#-State) where
     in
     make-OQ f+z (λ o → just (add-observation f+z o f+z∉dom'))
 
+data Guard : {a b c : Level} (A : Set a) (B : Set b) (C : Set c) → Setω where
+  add-guard : ∀ {d ¬d a b c : Level} {A : Set a} {B : Set b} {C : Set c} {D : Set d} {¬D : Set ¬d}
+              → (D ⊎ ¬D) → (D → C) → Guard A B C → Guard (¬D → A) B C
+  final-guard : ∀ {b c : Level} {B : Set b} {C : Set c} → B → Guard C B C
 
-record Guard {a ¬a c : Level} (A : Set a) (¬A : Set ¬a) (C : Set c) : Set (a ⊔ ¬a ⊔ c) where
-  constructor make-guard
-  field
-    dec : (A ⊎ ¬A)
-    handle-case : A → C
-
---+guard : {a ¬a b ¬b c : Level} {A : Set a} {¬A : Set ¬a} {B : Set b} {¬B : Set ¬b} {C : Set c} → Guard A ¬A C → Guard B ¬B C → Guard (A ⊎ B) (¬A × ¬B) C
---+guard {A = A} {¬A = ¬A} {B = B} {¬B = ¬B} (make-guard dec-A on-A) (make-guard dec-B on-B) =
---  make-guard (dec-AB dec-A dec-B) {!!}
---  where
---    dec-AB : (A ⊎ ¬A) → (B ⊎ ¬B) → (A ⊎ B) ⊎ (¬A × ¬B)
---    dec-AB (inj₁ a) decB = {!!}
--- with dec-A
--- ... | inj₁ a = {!!}
--- ... | inj₂ wit = {!!}
-
--- guard : {a ¬a c p : Level} {A : Set a} {¬A : Set ¬a} {P : Set p} {C : Set c} → (A ⊎ ¬A) → (A → C) → (P × ¬A → C) → P → C
--- guard (inj₁ case1) on1 on2 p = on1 case1
--- guard (inj₂ case2) on1 on2 p = on2 (p , case2)
+syntax add-guard dec-A (λ x → on-A) remaining = x via dec-A ⇒ on-A ▯ remaining
+syntax final-guard catchall = otherwise ⇒ catchall end-guard
 --
--- L#-coalgebra : L#-State → LearnQuery L#-State
+eval-guard : {a b c : Level} {A : Set a} {B : Set b} {C : Set c} → Guard A B C → (B → A) → C
+eval-guard (final-guard x) b2a = b2a x
+eval-guard (add-guard (inj₁ d) on-D g) _ = on-D d
+eval-guard (add-guard (inj₂ ¬d) _ g) b2a = eval-guard g (λ b → b2a b ¬d)
+
+begin-guard : {b c : Level} {B : Set b} {C : Set c} → Guard B B C → C
+begin-guard g = eval-guard g id
+
+syntax begin-guard g = do-guard ▯ g
+
+-- guard : {a ¬a c p : Level} {A : Set a} {¬A : Set ¬a} {P : Set p} {C : Set c} → (A ⊎ ¬A) → (A → C) → (¬A × P → C) → P → C
+-- guard (inj₁ case1) on1 on2 p = on1 case1
+-- guard (inj₂ case2) on1 on2 p = on2 (case2 , p)
+--
+-- syntax guard dec-A (λ x → on-A) remaining = x via dec-A ⇒ on-A ▯ remaining
+--
+-- end-guard : {p c : Level} {P : Set p} {C : Set c} → (P → C) → P → C
+-- end-guard f p = f p
+--
+-- syntax end-guard (λ x → catchall) = x finally ⇒ catchall
+
+
+-- L#-coalgebra : L#-State → LearnQuery* L#-State
 -- L#-coalgebra st =
 --   let
 --     open L#-State st
+--     open L#-steps st
 --   in
---   guard (Data.Sum.swap dec²-SomeIsolatedState)
---     (λ ((b , i , isol)) → {!!})
---   (guard (Data.Sum.swap dec²-BasisComplete) (λ ((b , i , isol)) → {!!})
---   (guard dec²-AmbiguousFrontier (λ (b , i , ambiguous) → {!!})
---   λ {(x , y) → {!!}})
---   )
---   tt
+--   do-guard
+--   ▯ (b , i , b∷i-isolated) via dec²-SomeIsolatedState ⇒
+--       return $ extend-basis b i b∷i-isolated
+--   ▯ (b , i , b∷i↑) via dec²-LackingFrontier ⇒
+--     lq $ lqOutput $ extend-frontier (b , i , b∷i↑)
+--   ▯ (b , i , ambig) via dec²-AmbiguousFrontier ⇒
+--     lq $ lqOutput $ deambiguate-frontier b i ambig
+--   ▯ otherwise ⇒ (λ no-isol basis-complete no-ambig →
+--     -- construct hypothesis here and then do counter-example processing
+--     {!!})
+--   end-guard
+
 
 init-L# : L#-State
 init-L# = record

@@ -59,6 +59,11 @@ data LearnQuery (X : Set') : Set' where
   lqOutput : OQ X → LearnQuery X
   lqEquiv : EQ X → LearnQuery X
 
+-- The free monad on LearnQuery:
+data LearnQuery* (X : Set') : Set' where
+  return : X → LearnQuery* X
+  lq : LearnQuery X → LearnQuery* X
+
 instance
   LearnQuery-RawFunctor : RawFunctor LearnQuery
   LearnQuery-RawFunctor = record { _<$>_ = λ
