@@ -325,7 +325,7 @@ module Observation-List (all-observations : List (List I × O)) where
 
     -- The opposite of isolated frontier states:
     Identifiable : ∀ (b : Basis) (i : I) → Set ℓ
-    Identifiable b i = ∃[ b' ] ¬ ((access b L.∷ʳ i) # access b')
+    Identifiable b i = ∃[ b' ] ((access b L.∷ʳ i) ∼ access b')
 
     -- Either all frontier states are identifiable or
     -- there is some isolated frontier state:
@@ -338,7 +338,7 @@ module Observation-List (all-observations : List (List I × O)) where
       i ← dec²-finite list-I-complete
       Data.Sum.swap
       b' ← dec²-Element
-      dec² (#-dec (access b ∷ʳ i) (access b'))
+      #-dec² (access b ∷ʳ i) (access b')
 
     -- The basis is complete, if we know the output of every basis state for every input
     BasisComplete : Set ℓ
@@ -383,6 +383,11 @@ module Observation-List (all-observations : List (List I × O)) where
       →-dec² $ ∼-dec (access b ∷ʳ i) (access b₁)
       →-dec² $ ∼-dec (access b ∷ʳ i) (access b₂)
       dec² $ access b₁ ≟l access b₂
+
+    -- a frontier state b∷i is identified, if there is a unique basis state b'
+    -- which is compatible:
+    -- Identified : Basis → I → Set ℓ
+    -- Identified b i = ∃![ b' ] (((access b) L.∷ʳ i) ∼ (access b'))
 
 
     module Hypothesis-on-Basis-Defs (M : Mealy-Machine-on Basis) where
