@@ -44,6 +44,7 @@ import Relation.Unary as Unary
 import Relation.Binary as Binary
 open import Relation.Nullary.Decidable.Core
 
+open import Partial-Map
 open import Auxiliary-Definitions
 
 module Learner.L-Sharp {ℓ : Level} (I O : Set ℓ)
@@ -302,11 +303,15 @@ module Observation-List (all-observations : List (List I × O)) where
   module Basis (basis : List (List I)) where
     open Observation-Cache observe
     open Decide-# observe-domain
+
     Basis : Set ℓ
     Basis = Element basis
 
     access : Basis → List I
     access (b ∈') = b
+
+    _≈_ : Basis → Basis → Set ℓ
+    _≈_ b₁ b₂ = access b₁ ≡ access b₂
 
     -- A (frontier-) state is isolated if it is apart from all basis states:
     IsIsolated : Basis → I → Set ℓ
@@ -387,7 +392,7 @@ module Observation-List (all-observations : List (List I × O)) where
     -- a frontier state b∷i is identified, if there is a unique basis state b'
     -- which is compatible:
     -- Identified : Basis → I → Set ℓ
-    -- Identified b i = ∃![ b' ] (((access b) L.∷ʳ i) ∼ (access b'))
+    -- Identified b i = ∃! b' (((access b) L.∷ʳ i) ∼ (access b'))
 
 
     module Hypothesis-on-Basis-Defs (M : Mealy-Machine-on Basis) where

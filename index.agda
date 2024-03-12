@@ -2,6 +2,7 @@
 
 -- helper definitions:
 import Auxiliary-Definitions
+import Partial-Map
 import ListBisect
 
 -- main type definitions for the learning game:

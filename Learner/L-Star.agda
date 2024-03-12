@@ -29,6 +29,7 @@ open import Data.Maybe.Relation.Unary.Any
 import Data.Maybe.Relation.Unary.All as Maybe
 import Data.Maybe.Relation.Unary.Any as Maybe
 
+open import Partial-Map
 open import Auxiliary-Definitions
 
 module Learner.L-Star (I-size : ℕ) (O : Set) (_≟o_ : DecidableEquality O) where

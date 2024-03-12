@@ -15,6 +15,7 @@ open import Data.Maybe
 import Data.Maybe as Maybe
 open import Data.Sum
 
+open import Partial-Map
 open import Auxiliary-Definitions
 
 module Learning-Types {ℓ : Level} (I O M R : Set ℓ) (⟦_⟧ : M → (I → O)) where
