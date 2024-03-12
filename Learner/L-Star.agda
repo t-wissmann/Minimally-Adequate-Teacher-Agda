@@ -6,6 +6,7 @@ open import Data.Nat using (ℕ)
 open import Data.Fin.Properties
 open import Data.List
 import Data.List as L
+import Data.List.Properties as L
 open import Data.Sum
 import Data.Sum as Sum
 open import Agda.Builtin.Unit
@@ -145,6 +146,32 @@ record Filled-Observation-Table (partial-observe : List I → Maybe O) : Set whe
 
   row : S+S·I → List O
   row s = L.map (λ e → output s e) (list-elements E-elems)
+
+  _∼_ : S+S·I → S+S·I → Set
+  _∼_ v w = row v ≡ row w
+
+  ∼-dec² : ∀ v w → (v ∼ w) ⊎ ∃[ e ] output v e ≢ output w e
+  ∼-dec² v w =
+    case tmp of λ
+    { (inj₁ all-same) → inj₁ (map-cong all-same (list-elements E-elems))
+    ; (inj₂ diff) → inj₂ diff
+    }
+    where
+      open dec²M
+      tmp : (∀ e → output v e ≡ output w e) ⊎ ∃[ e ] output v e ≢ output w e
+      tmp = do
+        e ← dec²-Element
+        dec² ((output v e) ≟o (output w e))
+
+  Consistent = ∀ (v w : S) → (inj₁ v) ∼ (inj₁ w) → ∀ i → (inj₂ (v , i)) ∼ (inj₂ (w , i))
+  Inconsistent = ∃[ v ] ∃[ w ] (inj₁ v) ∼ (inj₁ w) × ∃[ i ] ∃[ e ] output (inj₂ (v , i)) e ≢ output (inj₂ (w , i)) e
+  -- dec²-consistency : Consistent ⊎ Inconsistent
+  -- dec²-consistency =
+  --   let open dec²M in
+  --   do
+  --   v ← dec²-Element
+  --   w ← dec²-Element
+  --   {!!}
 
 -- L*-pred : LPred Observation-Table
 -- L*-pred = Observation-Table.lpred
