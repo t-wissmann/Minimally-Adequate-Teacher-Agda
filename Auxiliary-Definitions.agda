@@ -97,6 +97,20 @@ dec² (no ¬p) = inj₂ ¬p
 →-dec² _ (inj₁ b) = inj₁ (λ _ → b)
 →-dec² (yes a) (inj₂ ¬b) = inj₂ (a , ¬b)
 
+dec²-∀⊎ : ∀ {a b p q : Level} {A : Set a} {B : Set b} {P : A ⊎ B → Set p} {Q : A ⊎ B → Set q}
+          → (∀ x → P (inj₁ x)) ⊎ (∃[ x ] Q (inj₁ x))
+          → (∀ x → P (inj₂ x)) ⊎ (∃[ x ] Q (inj₂ x))
+          → (∀ x → P x) ⊎ (∃[ x ] Q x)
+dec²-∀⊎ (inj₁ on-A) (inj₁ on-B) = inj₁ (λ { (inj₁ x) → on-A x ; (inj₂ x) → on-B x })
+dec²-∀⊎ (inj₂ (x , Qx)) _ = inj₂ ((inj₁ x) , Qx)
+dec²-∀⊎ _ (inj₂ (x , Qx)) = inj₂ ((inj₂ x) , Qx)
+
+dec²-∀× : ∀ {a b p q : Level} {A : Set a} {B : Set b} {P : A × B → Set p} {Q : A × B → Set q}
+          → (∀ x → ∀ y → P (x , y)) ⊎ (∃[ x ] ∃[ y ] Q (x , y))
+          → (∀ xy → P xy) ⊎ (∃[ xy ] Q xy)
+dec²-∀× (inj₁ curried) = inj₁ (λ (x , y) → curried x y)
+dec²-∀× (inj₂ (x , y , Qxy)) = inj₂ ((x , y) , Qxy)
+
 module dec²M where
   -- do-notation for decision procedures
   _>>=_ : ∀ {a ¬a b ¬b ℓ : Level}

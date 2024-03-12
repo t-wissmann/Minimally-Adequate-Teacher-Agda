@@ -3,9 +3,9 @@
 open import Level
 open import Data.Maybe hiding (_>>=_)
 open import Data.Nat using (ℕ)
-open import Data.Fin
 open import Data.Fin.Properties
 open import Data.List
+import Data.List as L
 open import Data.Sum
 import Data.Sum as Sum
 open import Agda.Builtin.Unit
@@ -14,6 +14,7 @@ open import Data.List.Relation.Unary.All as List
 import Data.List.Relation.Unary.Any as List
 import Data.List.Relation.Unary.All.Properties as List
 open import Data.List.Effectful as ListM
+open import Data.List.Membership.Propositional
 open import Data.List.Membership.Propositional.Properties
 open import Function.Base
 open import Effect.Monad using (RawMonad)
@@ -28,14 +29,17 @@ import Relation.Unary as Unary
 open import Data.Maybe.Relation.Unary.Any
 import Data.Maybe.Relation.Unary.All as Maybe
 import Data.Maybe.Relation.Unary.Any as Maybe
+open import Data.List.Relation.Binary.Prefix.Heterogeneous using (Prefix)
+import Data.List.Relation.Binary.Prefix.Heterogeneous as Pref
+import Data.List.Relation.Binary.Prefix.Heterogeneous.Properties as Pref
 
 open import Partial-Map
 open import Auxiliary-Definitions
 
-module Learner.L-Star (I-size : ℕ) (O : Set) (_≟o_ : DecidableEquality O) where
-
-I : Set
-I = Fin I-size
+module Learner.L-Star (I : Set) (O : Set) (_≟o_ : DecidableEquality O)
+                      (_≟_ : DecidableEquality I)
+                      (list-I : List I)
+                      (list-I-complete : ∀ i → i ∈ list-I) where
 
 open import Moore I O
 open import Learning-Types (List I) O Moore-Automaton Moore-Automaton Moore-Automaton.⟦_⟧₀
@@ -43,18 +47,30 @@ open import Learning-Types (List I) O Moore-Automaton Moore-Automaton Moore-Auto
 _≟l_ : DecidableEquality (List I)
 _≟l_ = ≡-dec _≟_
 
-open import Data.List.Membership.DecPropositional _≟l_
-open import Data.List.Membership.DecPropositional (_≟_ {n = I-size}) renaming (_∈_ to _∈i_)
-
 Observations : Set
 Observations = List I ⇀ O
 
-I-list : List I
-I-list = list-fin I-size
+record ToWord (X : Set) : Set 0ℓ where
+  field
+    to-w : X → List I
 
+open ToWord {{...}} public
+instance
+  ToWord-I : ToWord I
+  to-w {{ToWord-I}} i = (i ∷ [])
 
-I-full : ∀ (i : I) → i ∈i I-list
-I-full = list-fin-any I-size
+  ToWord-ListList : {l : List (List I)} → ToWord (Element l)
+  to-w {{ToWord-ListList}} elem = Element.val elem
+
+  ToWord-Product : {A B : Set} {{_ : ToWord A}} {{_ : ToWord B}} → ToWord (A × B)
+  to-w {{ToWord-Product}} (a , b) = (to-w a) ++ (to-w b)
+
+  ToWord-Sum : {A B : Set} {{_ : ToWord A}} {{_ : ToWord B}} → ToWord (A ⊎ B)
+  to-w {{ToWord-Sum}} (inj₁ a) = (to-w a)
+  to-w {{ToWord-Sum}} (inj₂ b) = (to-w b)
+
+_≤_ : REL (List I) (List I) 0ℓ
+_≤_ = Pref.Prefix _≡_
 
 add-observation : List I → O → Observations → Observations
 add-observation i o tree = λ x →
@@ -63,89 +79,72 @@ add-observation i o tree = λ x →
     ; (no _) → tree x
     }
 
+Prefix-Closed : List (List I) → Set 0ℓ
+Prefix-Closed l = flip All l λ w → ∀ v → v ≤ w → v ∈ l
 
-record Observation-Table : Set where
+record Observation-Table (observe : List I → Maybe O) : Set where
   field
-    S : List (List I) -- rows
-    E : List (List I) -- columns
-    observations : Observations
+    S-elems : List (List I) -- rows
+    E-elems : List (List I) -- columns
 
   -- the observations define the predicate that admit all
   -- languages that are not in contradiction to any of the observations
   lpred : (L : List I → O) → Set
-  lpred L = ∀ w → Maybe.All (_≡_ (L w)) (observations w)
+  lpred L = ∀ w → Maybe.All (_≡_ (L w)) (observe w)
 
-  S·I : List (List I)
-  S·I = (cartesianProductWith _∷ʳ_ S I-list)
+  S = Element S-elems
+  E = Element E-elems
 
-  cell-ids : List (List I)
-  cell-ids =
-    (cartesianProductWith _++_ S E)
-    ++ (cartesianProductWith _++_ S·I E)
+  S·I = S × I
+  S+S·I = S ⊎ S·I
 
-  upper-half-included : ∀ s e → (s ∈ S) → (e ∈ E) → (s ++ e ∈ cell-ids)
-  upper-half-included s e s∈S e∈E = ∈-++⁺ˡ (∈-cartesianProductWith⁺ _++_ s∈S e∈E)
+  open Element using (val) public
+  _⟦_⟧p : List I → E → Maybe O
+  w ⟦ e ⟧p = observe (w ++ val e)
 
-  lower-half-included : ∀ s i e → (s ∈ S) → (e ∈ E) → ((s ∷ʳ i) ++ e ∈ cell-ids)
-  lower-half-included s i e s∈S e∈E =
-    ∈-++⁺ʳ (cartesianProductWith _++_ S E)
-      (∈-cartesianProductWith⁺ _++_ (∈-cartesianProductWith⁺ _∷ʳ_ s∈S (I-full i)) e∈E)
+  _↑_ : List I → E → Set
+  w ↑ e = Is-nothing (w ⟦ e ⟧p)
+  _↓_ : List I → E → Set
+  w ↓ e = Is-just (w ⟦ e ⟧p)
 
-  upper-half-is-filled : Set
-  upper-half-is-filled = ∀ s e → (s ∈ S) → (e ∈ E) → Is-just (observations (s ++ e))
-
-  lower-half-is-filled : Set
-  lower-half-is-filled = ∀ s (a : I) e → (s ∈ S) → (e ∈ E) → Is-just (observations (s ++ a ∷ e))
-
-  table-is-filled : Set
-  table-is-filled = List.All (λ w → Is-just (observations w)) cell-ids
-
-  is-just-dec : Unary.Decidable (λ w → Is-just (observations w))
-  is-just-dec w with (observations w)
-  ... | (just x) = yes (just tt)
-  ... | nothing = no λ ()
-
-  table-filled-or-not : table-is-filled ⊎ ¬ table-is-filled
-  table-filled-or-not = dec-to-sum (List.all? is-just-dec cell-ids)
-
-  decide-table-full : table-is-filled ⊎ List.Any (λ w → ¬ Is-just (observations w)) cell-ids
-  decide-table-full =
-    (Sum.map₂ (List.¬All⇒Any¬ is-just-dec cell-ids) table-filled-or-not)
+  Cells-Filled = ∀ (s : S ⊎ S·I) (e : E) → (to-w s) ↓ e
+  Cells-Missing = Σ[ s ∈ S ⊎ S·I ] Σ[ e ∈ E ] (to-w s) ↑ e
+  dec-Cells : Cells-Filled ⊎ Cells-Missing
+  dec-Cells =
+    let open dec²M in
+    dec²-∀⊎
+      (do
+      s ← dec²-Element
+      e ← dec²-Element
+      dec²-Maybe $ (to-w s ⟦ e ⟧p))
+      (do
+      dec²-∀×
+      s ← dec²-Element
+      i ← dec²-finite list-I-complete
+      e ← dec²-Element
+      dec²-Maybe $ (to-w (s , i) ⟦ e ⟧p))
 
 
-record Filled-Observation-Table : Set where
+record Filled-Observation-Table (partial-observe : List I → Maybe O) : Set where
   field
-    table : Observation-Table
-    full : Observation-Table.table-is-filled table
+    obs : Observation-Table partial-observe
 
-  open Observation-Table table public
-  output : (i : List I) → i ∈ cell-ids → O
-  output i i∈cells = to-witness (list-All⇒∀ full i i∈cells)
+  open Observation-Table obs public
 
-  output-S·E : (s : List I) → (s ∈ S) → (e : List I) → (e ∈ E) → O
-  output-S·E s s∈S e e∈E = output (s ++ e) (upper-half-included s e s∈S e∈E)
-  output-S·I·E : (s : List I) → (s ∈ S) → I → (e : List I) → (e ∈ E) → O
-  output-S·I·E s s∈S i e e∈E = output (s ∷ʳ i ++ e) (lower-half-included s i e s∈S e∈E)
+  field
+    cells-filled : Cells-Filled
 
-  Row : Set
-  Row = ∀ (e : List I) → (e ∈ E) → O
+  output : (S+S·I) → E → O
+  output s e = proj₁ (is-just-⇒-ret-just (cells-filled s e))
 
-  same-Row : Row → Row → Set
-  same-Row r1 r2 = ∀ (e : List I) → (e∈E : e ∈ E) → (r1 e e∈E) ≡ (r2 e e∈E)
+  output-correct : ∀ (s : S+S·I) (e : E) → (just (output s e) ≡ partial-observe (to-w s ++ to-w e))
+  output-correct s e = sym (proj₂ (is-just-⇒-ret-just (cells-filled s e)))
 
-  row-of-S : (s : List I) → s ∈ S → Row
-  row-of-S = output-S·E
+  row : S+S·I → List O
+  row s = L.map (λ e → output s e) (list-elements E-elems)
 
-  row-of-S·I : (s : List I) → s ∈ S → I → Row
-  row-of-S·I = output-S·I·E
-
-  -- same-row : (i i' : List I) → (i ∈ S) → (i' ∈ S) → Set
-  -- same-row i i' i∈S i'∈S = ∀ e → (e∈E : e ∈ E) → (output (i ++ w) ≟o (i' ++ w))
-
-  -- decide-table-is-closed : table-is-filled ⊎ List.Any (λ w → ¬ Is-just (observations w)) cell-ids
-
-L*-pred : LPred Observation-Table
-L*-pred = Observation-Table.lpred
+-- L*-pred : LPred Observation-Table
+-- L*-pred = Observation-Table.lpred
 
 -- data L*-State : Set where
 --   -- L* is in one or two states:
