@@ -50,6 +50,9 @@ _≟l_ = ≡-dec _≟_
 Observations : Set
 Observations = List I ⇀ O
 
+-- We define a type class of types 'X' whose elements can be turned into I lists.
+-- This type class includes I (resulting in singleton words) and is closed under
+-- (co)product.
 record ToWord (X : Set) : Set 0ℓ where
   field
     to-w : X → List I
