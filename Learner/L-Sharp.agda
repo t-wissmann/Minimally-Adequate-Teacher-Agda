@@ -222,6 +222,9 @@ module Observation-Cache (f : List I ⇀ O) where
             f (w ++ _)
           ∎)))
 
+  ∼-refl : ∀ {v} → (v ∼ v)
+  ∼-refl = ¬#-to-∼ #-irreflexive
+
   -- The converse direction holds, too:
   ∼-to-¬# : ∀ {v} {w} → (v ∼ w) → ¬ (v # w)
   ∼-to-¬# {v} {w} v∼w (z , conflict o₁ o₂ fv fw o₁≢o₂) with (v∼w z)
@@ -462,6 +465,7 @@ record L#-State : Set ℓ where
   field
     prefix-closed : Prefix-Closed basis
     basis-distinct : AllPairs _#_ basis
+    []∈basis : [] ∈ basis
 
   access-injective : Injective access
   access-injective = val-injective (AllPairs.map (λ { x#x refl → #-irreflexive x#x }) basis-distinct)
@@ -478,6 +482,7 @@ module L#-steps (st : L#-State) where
       ; basis = basis
       ; prefix-closed = prefix-closed
       ; basis-distinct = AllPairs.map (#-monotone (extend-observe-⊑ (List⁺.toList i , o) all-observations i∉obs)) basis-distinct
+      ; []∈basis = []∈basis
       }
       where
         open Monotonicity
@@ -490,6 +495,7 @@ module L#-steps (st : L#-State) where
     ; basis = b++i ∷ basis
     ; prefix-closed = new-prefix-closed
     ; basis-distinct = new-basis-distinct
+    ; []∈basis = there []∈basis
     }
     where
       b++i = access b ∷ʳ i
@@ -551,6 +557,39 @@ module L#-steps (st : L#-State) where
     in
     make-OQ f+z (λ o → just (add-observation f+z o f+z∉dom'))
 
+  construct-hypothesis : (∀ b i → Identifiable b i)
+                       → BasisComplete
+                       → (∀ b i → ≤1-Basis b i)
+                       → HypothesisOnBasis
+  construct-hypothesis all-identifiable basis-complete frontier-unique =
+    record
+    { mealy-machine = record
+      { q₀ = [] ∈⊣ []∈basis
+      ; δ = δ
+      ; out = out
+      }
+    ; access-basis = access-basis
+    }
+    where
+      δ : Basis → I → Basis
+      δ b i = proj₁ (all-identifiable b i)
+
+      out : Basis → I → O
+      out b i = from-Is-just (basis-complete b i)
+
+      access-basis : ∀ (b : Basis) (i : I)
+                     → (access b ∷ʳ i) ∈ basis
+                     → access (δ b i) ≡ access b ∷ʳ i
+      access-basis b i bi∈basis =
+        let
+          -- This is the basis state we expect δ to return:
+          b∷i : Basis
+          b∷i = _ ∈⊣ bi∈basis
+          b∷i∼δb,i : (access b ∷ʳ i) ∼ access (δ b i)
+          b∷i∼δb,i = proj₂ (all-identifiable b i)
+        in
+        sym (frontier-unique b i b∷i (δ b i) ∼-refl b∷i∼δb,i)
+
 data Guard : {a b c : Level} (A : Set a) (B : Set b) (C : Set c) → Setω where
   add-guard : ∀ {d ¬d a b c : Level} {A : Set a} {B : Set b} {C : Set c} {D : Set d} {¬D : Set ¬d}
               → (D ⊎ ¬D) → (D → C) → Guard A B C → Guard (¬D → A) B C
@@ -581,23 +620,23 @@ syntax begin-guard g = do-guard ▯ g
 -- syntax end-guard (λ x → catchall) = x finally ⇒ catchall
 
 
--- L#-coalgebra : L#-State → LearnQuery* L#-State
--- L#-coalgebra st =
---   let
---     open L#-State st
---     open L#-steps st
---   in
---   do-guard
---   ▯ (b , i , b∷i-isolated) via dec²-SomeIsolatedState ⇒
---       return $ extend-basis b i b∷i-isolated
---   ▯ (b , i , b∷i↑) via dec²-LackingFrontier ⇒
---     lq $ lqOutput $ extend-frontier (b , i , b∷i↑)
---   ▯ (b , i , ambig) via dec²-AmbiguousFrontier ⇒
---     lq $ lqOutput $ deambiguate-frontier b i ambig
---   ▯ otherwise ⇒ (λ no-isol basis-complete no-ambig →
---     -- construct hypothesis here and then do counter-example processing
---     {!!})
---   end-guard
+L#-coalgebra : L#-State → LearnQuery* L#-State
+L#-coalgebra st =
+  let
+    open L#-State st
+    open L#-steps st
+  in
+  do-guard
+  ▯ (b , i , b∷i-isolated) via dec²-SomeIsolatedState ⇒
+      return $ extend-basis b i b∷i-isolated
+  ▯ (b , i , b∷i↑) via dec²-LackingFrontier ⇒
+    lq $ lqOutput $ extend-frontier (b , i , b∷i↑)
+  ▯ (b , i , ambig) via dec²-AmbiguousFrontier ⇒
+    lq $ lqOutput $ deambiguate-frontier b i ambig
+  ▯ otherwise ⇒ (λ no-isol basis-complete no-ambig →
+    -- construct hypothesis here and then do counter-example processing
+    {!!})
+  end-guard
 
 
 init-L# : L#-State
@@ -606,6 +645,7 @@ init-L# = record
   ; basis = [] ∷ []
   ; prefix-closed = ((λ { [] Prefix.[] → here refl }) ∷ [])
   ; basis-distinct = [] ∷ []
+  ; []∈basis = here refl
   }
 
 -- L#-coalgebra : L#-State → LearnQuery L#-State

@@ -69,6 +69,9 @@ is-just-⇒-ret-just {a} {A} {Maybe.just x} (Maybe-Any.just tt) = x , refl
 ret-just-⇒-is-just : ∀ {a} {A : Set a} {x : A} {j : Maybe A} → j ≡ Maybe.just x → Is-just j
 ret-just-⇒-is-just {a} {A} {j} eq rewrite eq = Maybe-Any.just tt
 
+from-Is-just : ∀ {a} {A : Set a} {m : Maybe A} → (Is-just m) → A
+from-Is-just {m = Maybe.just x} _ = x
+
 
 record Element {a} {A : Set a} (l : List A) : Set a where
   -- The type compromised by the elements of a given list.
