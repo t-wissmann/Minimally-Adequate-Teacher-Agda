@@ -392,11 +392,6 @@ module Observation-List (all-observations : List (List I × O)) where
       →-dec² $ ∼-dec (access b ∷ʳ i) (access b₂)
       dec² $ access b₁ ≟l access b₂
 
-    -- a frontier state b∷i is identified, if there is a unique basis state b'
-    -- which is compatible:
-    -- Identified : Basis → I → Set ℓ
-    -- Identified b i = ∃! b' (((access b) L.∷ʳ i) ∼ (access b'))
-
 
     module Hypothesis-on-Basis-Defs (M : Mealy-Machine-on Basis) where
       open Mealy-Machine-on M
@@ -635,6 +630,8 @@ L#-coalgebra st =
     lq $ lqOutput $ deambiguate-frontier b i ambig
   ▯ otherwise ⇒ (λ no-isol basis-complete no-ambig →
     -- construct hypothesis here and then do counter-example processing
+    let hyp = construct-hypothesis no-isol basis-complete no-ambig in
+    -- TODO: counter example milking
     {!!})
   end-guard
 
