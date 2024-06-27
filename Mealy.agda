@@ -1,16 +1,19 @@
 {-# OPTIONS --safe  #-}
 
 open import Level
-open import Agda.Builtin.Equality
 open import Data.Nat using (ℕ)
-open import Data.Fin
 open import Data.Maybe
 open import Data.Sum
 open import Data.List
+open import Data.Fin
 open import Data.List.NonEmpty using (List⁺; snocView; _∷ʳ′_)
+open import Relation.Binary.PropositionalEquality -- using (_≡_; sym; refl)
 open import Function.Base
 open import Data.Product
 
+open import Tactic.Cong using (cong!)
+
+open import Finite
 open import Auxiliary-Definitions
 
 module Mealy {ℓ : Level} (I O : Set ℓ) where
@@ -50,9 +53,94 @@ record Mealy-Machine-on {qℓ} (Q : Set qℓ) : Set (qℓ ⊔ ℓ) where
   ⟦_⟧* : List I → List O
   ⟦_⟧* w = ⟦ q₀ / w ⟧*
 
-record Mealy-Machine : Set ℓ where
+  reindex : ∀ {a : Level} {P : Set a} → (Q → P) → (P → Q) → Mealy-Machine-on P
+  reindex f f⁻¹ =
+    record { q₀ = f q₀ ; δ = λ p i → f (δ (f⁻¹ p) i) ; out = λ p i → out (f⁻¹ p) i }
+
+module Equiv {a b c : Level}  (_≈_ : O → O → Set c) {Q₁ : Set a} {Q₂ : Set b} (M₁ : Mealy-Machine-on Q₁) (M₂ : Mealy-Machine-on Q₂) where
+  private
+    module M₁ = Mealy-Machine-on M₁
+    module M₂ = Mealy-Machine-on M₂
+
+  Mealy-Equivalent : Set _
+  Mealy-Equivalent = ∀ (w : List⁺ I) → M₁.⟦ w ⟧+ ≈ M₂.⟦ w ⟧+
+
+  record is-Mealy-morphism (h : Q₁ → Q₂) : Set (a ⊔ b ⊔ ℓ ⊔ c) where
+    field
+      preserves-q₀ : h M₁.q₀ ≡ M₂.q₀
+      preserves-δ : ∀ q i → h (M₁.δ q i) ≡ M₂.δ (h q) i
+      preserves-out : ∀ q i → M₁.out q i ≈ M₂.out (h q) i
+
+    preserves-δ* : ∀ q w → h (M₁.δ* q w) ≡ M₂.δ* (h q) w
+    preserves-δ* q [] = refl
+    preserves-δ* q (x ∷ w) =
+      begin
+      h (M₁.δ* q (x ∷ w))     ≡⟨⟩
+      h (M₁.δ* (M₁.δ q x) w)  ≡⟨ preserves-δ* _ w ⟩
+      M₂.δ* (h (M₁.δ q x)) w  ≡⟨ cong! (preserves-δ q x) ⟩
+      M₂.δ* (M₂.δ (h q) x) w  ≡⟨⟩
+      M₂.δ* (h q) (x ∷ w)
+      ∎
+      where open ≡-Reasoning
+
+    equivalent-semantics : Mealy-Equivalent
+    equivalent-semantics w with snocView w
+    ... | (v ∷ʳ′ i) rewrite (sym preserves-q₀)
+                    rewrite (sym (preserves-δ* M₁.q₀ v))
+                    = preserves-out _ i
+
+module Reindex {a b : Level} {Q₁ : Set a} {Q₂ : Set b}
+               (M : Mealy-Machine-on Q₁)
+               (f : Q₁ → Q₂)
+               (g : Q₂ → Q₁)
+               where
+  private
+    module M = Mealy-Machine-on M
+
+  open Equiv {a} {b} _≡_ {Q₁} {Q₂}
+  reindex-morphism : (∀ x → g (f x) ≡ x)
+                    → is-Mealy-morphism M (Mealy-Machine-on.reindex M f g) f
+  reindex-morphism splitting =
+    record
+    { preserves-q₀ = refl
+    ; preserves-δ = λ q i → cong (λ X → f (δ X i)) (sym (splitting q))
+    ; preserves-out = λ q i → cong (λ X → out X i) (sym (splitting q))
+    }
+    where open Mealy-Machine-on M
+
+  reindex-correct : (∀ x → g (f x) ≡ x) → Mealy-Equivalent M (M.reindex f g)
+  reindex-correct splitting =
+    is-Mealy-morphism.equivalent-semantics
+      M (M.reindex f g) (reindex-morphism splitting)
+
+
+record Mealy-Machine-Fin : Set ℓ where
   field
-    states : ℕ
-    structure : Mealy-Machine-on (Fin states)
+    state-count : ℕ
+    structure : Mealy-Machine-on (Fin state-count)
 
   open Mealy-Machine-on structure public
+
+record Mealy-Machine (a : Level) : Set (Level.suc a ⊔ ℓ) where
+  field
+    states : Set a
+    finite-states : FiniteType states
+    structure : Mealy-Machine-on states
+
+  open Mealy-Machine-on structure public
+  module finite-states = FiniteType finite-states
+
+  to-Mealy-Machine-Fin : Mealy-Machine-Fin
+  to-Mealy-Machine-Fin =
+    record
+    { state-count = length (FiniteType.elements finite-states)
+    ; structure = reindex finite-states.to-index finite-states.from-index
+    }
+  module to-Mealy-Machine-Fin = Mealy-Machine-Fin to-Mealy-Machine-Fin
+
+  equivalent-Fin : Equiv.Mealy-Equivalent _≡_ structure to-Mealy-Machine-Fin.structure
+  equivalent-Fin = Reindex.reindex-correct
+                     structure
+                     finite-states.to-index
+                     finite-states.from-index
+                     finite-states.to-index-split

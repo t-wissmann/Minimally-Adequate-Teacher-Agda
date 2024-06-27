@@ -28,6 +28,8 @@ import Relation.Unary as Pred
 open import Relation.Binary.PropositionalEquality.Core
 open import Relation.Binary.Definitions
 
+open import Finite
+
 module Auxiliary-Definitions where
 
 
@@ -71,19 +73,6 @@ ret-just-⇒-is-just {a} {A} {j} eq rewrite eq = Maybe-Any.just tt
 
 from-Is-just : ∀ {a} {A : Set a} {m : Maybe A} → (Is-just m) → A
 from-Is-just {m = Maybe.just x} _ = x
-
-
-record Element {a} {A : Set a} (l : List A) : Set a where
-  -- The type compromised by the elements of a given list.
-  constructor _∈⊣_ -- the first argument is for the 'l'
-  field
-    val : A
-    contained : val ∈ l
-
-pattern _∈' val = val ∈⊣ _
-
-Element-∷ : ∀ {a} {A : Set a} {l : List A} {x} → Element l → Element (x ∷ l)
-Element-∷ (e ∈⊣ w) = e ∈⊣ there w
 
 
 ¬¬-dec : ∀ {p} {P : Set p} → Dec P → ¬ ¬ P → P
@@ -211,19 +200,8 @@ module _ {a p : Level} {A : Set a} {l : List A} {P : Element l → Set p} where
   ∃Element-assocl (x , w , p) = ((x ∈⊣ w) , p)
 
 module _ {a : Level} {A : Set a} where
-  list-elements : ∀ (l : List A) → List (Element l)
-  list-elements [] = []
-  list-elements (x ∷ l) = (x ∈⊣ here refl) ∷ map Element-∷ (list-elements l)
-
   AnyElement⇒∃ : ∀ (l : List A) {p} → {P : Element l → Set p} → Any P (list-elements l) → ∃[ e ] P e
   AnyElement⇒∃ l an = Data.Product.map₂ proj₂ (list-Any⇒∃ an)
-
-  double-elem : ∀ (l : List A) → (e : Element l) → e ∈ list-elements l
-  double-elem .(_ ∷ _) (x ∈⊣ here refl) = here refl
-  double-elem (_ ∷ l) (x ∈⊣ there w) = there (∈-map⁺ Element-∷ zzz) -- there {!!}
-    where
-      zzz : (x ∈⊣ w) ∈ list-elements l
-      zzz = double-elem l (x ∈⊣ w) -- (x ∈⊣ w) l
 
   ∃⇒AnyElement : ∀ (l : List A) {p} {P : Element l → Set p} → (∃[ e ] P e) → Any P (list-elements l)
   ∃⇒AnyElement l (e , Pe) = list-∃⇒Any (e , double-elem l e , Pe)

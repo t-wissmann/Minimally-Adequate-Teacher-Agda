@@ -1,17 +1,21 @@
 {-# OPTIONS --safe  #-}
 open import Level
 open import Data.Empty
-open import Data.Nat.Base using (ℕ)
+open import Data.Nat.Base using (ℕ; _+_)
+open import Data.Nat.Properties using (+-suc; +-comm)
 open import Agda.Builtin.Unit
 open import Agda.Builtin.Equality
 -- open import Relation.Binary.Construct.Intersection using (_∩_)
 open import Data.Product
 open import Relation.Binary.PropositionalEquality.Core using (_≢_)
+open import Relation.Binary.PropositionalEquality using (sym)
+open import Function.Base using (_$_)
 open import Relation.Unary
 open import Relation.Nullary
 open import Effect.Functor
+open import Effect.Monad
 open import Data.Maybe.Relation.Unary.Any
-open import Data.Maybe
+open import Data.Maybe using (Maybe; just; nothing)
 import Data.Maybe as Maybe
 open import Data.Sum
 
@@ -60,11 +64,6 @@ data LearnQuery (X : Set') : Set' where
   lqOutput : OQ X → LearnQuery X
   lqEquiv : EQ X → LearnQuery X
 
--- The free monad on LearnQuery:
-data LearnQuery* (X : Set') : Set' where
-  return : X → LearnQuery* X
-  lq : LearnQuery X → LearnQuery* X
-
 instance
   LearnQuery-RawFunctor : RawFunctor LearnQuery
   LearnQuery-RawFunctor = record { _<$>_ = λ
@@ -75,6 +74,55 @@ instance
         let open RawFunctor EQ-RawFunctor in
         lqEquiv (f <$> eq)
     } }
+
+-- The free monad on LearnQuery:
+data LearnQuery* (X : Set') : ∀ ℕ → Set ℓ where
+  return : ∀ {n : ℕ} → X → LearnQuery* X n
+  lq-fail : ∀ {n : ℕ} → LearnQuery* X n
+  lq : ∀ {n : ℕ} → LearnQuery (LearnQuery* X n) → LearnQuery* X (ℕ.suc n)
+
+runQuery : ∀ {n : ℕ} {X : Set'} → LearnQuery X → LearnQuery* X (ℕ.suc n)
+runQuery query = lq (return <$> query)
+  where open RawFunctor LearnQuery-RawFunctor
+
+runOutputQuery : ∀ I → LearnQuery* O 1
+runOutputQuery i =
+  lq {O} {0}
+    $ lqOutput
+    $ make-OQ i
+      λ o → Maybe.just $ return {O} {0} o
+  where open RawFunctor LearnQuery-RawFunctor
+
+runEquivQuery : ∀ M → R → LearnQuery* (I × O) 1
+runEquivQuery m r =
+  lq {I × O} {0}
+    $ lqEquiv
+    $ make-EQ m r
+       λ { (i , o) → Maybe.just $ return {I × O} {0} (i , o)}
+  where open RawFunctor LearnQuery-RawFunctor
+
+LearnQuery-lift : ∀ {X : Set'} {k : ℕ} (n : ℕ) → LearnQuery* X k → LearnQuery* X (n + k)
+LearnQuery-lift {X} ℕ.zero x = x
+LearnQuery-lift {X} n (return x) = return x
+LearnQuery-lift {X} n (lq-fail) = lq-fail
+LearnQuery-lift {X} {k = ℕ.suc k} n (lq x) rewrite (+-suc n k) = lq (LearnQuery-lift n <$> x)
+    where open RawFunctor LearnQuery-RawFunctor
+
+LearnQuery-lift-fixed : ∀ {X : Set'} {k : ℕ} {n : ℕ} → LearnQuery* X k → LearnQuery* X (k + n)
+LearnQuery-lift-fixed {X} {k} {n} rewrite (+-comm k n) = LearnQuery-lift n
+
+lq-assert-dec : ∀ {X : Set'} → (Dec X) → LearnQuery* X 0
+lq-assert-dec (yes x) = return x
+lq-assert-dec (no _) = lq-fail
+
+module LearnQuery*-do where
+  _>>=_ : {A B : Set ℓ} {k n : ℕ} → LearnQuery* A n → (A → LearnQuery* B k) → LearnQuery* B (n + k)
+  _>>=_ {n = ℕ.zero} (return x) kleisli = kleisli x
+  _>>=_ {n} lq-fail kleisli = lq-fail
+  _>>=_ {n = ℕ.suc n'} (return x) kleisli = LearnQuery-lift 1 (_>>=_ {n = n'} (return x) kleisli)
+  _>>=_ {n = .(ℕ.suc _)} (lq x) kleisli = lq ((λ - → _>>=_ - kleisli) <$> x)
+    where open RawFunctor LearnQuery-RawFunctor
+
 
 -- For correctness, we consider a set of predicates,
 -- indexed by all languages L : I → O.

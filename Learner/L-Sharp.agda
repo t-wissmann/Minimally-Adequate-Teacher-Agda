@@ -5,6 +5,7 @@ open import Data.Empty
 open import Data.Unit
 open import Data.Maybe hiding (_>>=_)
 import Data.Vec as Vec
+open import Data.Nat using (ℕ; _+_)
 import Data.Maybe as Maybe
 import Data.Maybe using (Is-just)
 import Data.Maybe.Properties as Maybe
@@ -45,6 +46,7 @@ import Relation.Binary as Binary
 open import Relation.Nullary.Decidable.Core
 
 open import Partial-Map
+open import Finite
 open import Auxiliary-Definitions
 
 module Learner.L-Sharp {ℓ : Level} (I O : Set ℓ)
@@ -54,7 +56,7 @@ module Learner.L-Sharp {ℓ : Level} (I O : Set ℓ)
                        (list-I-complete : ∀ i → i ∈ list-I) where
 
 open import Mealy I O
-open import Learning-Types (List⁺ I) O Mealy-Machine Mealy-Machine Mealy-Machine.⟦_⟧+
+open import Learning-Types (List⁺ I) O Mealy-Machine-Fin Mealy-Machine-Fin Mealy-Machine-Fin.⟦_⟧+
 
 ObsTree : Set ℓ
 ObsTree = List I ⇀ O
@@ -427,6 +429,17 @@ module Observation-List (all-observations : List (List I × O)) where
       open Mealy-Machine-on mealy-machine public
       open Hypothesis-on-Basis-Defs public
 
+      to-Mealy : Mealy-Machine ℓ
+      to-Mealy = record { states = Basis ; finite-states = Element-Finite  ; structure = mealy-machine }
+      module to-Mealy = Mealy-Machine to-Mealy
+
+      to-Mealy-Fin : Mealy-Machine-Fin
+      to-Mealy-Fin = Mealy-Machine.to-Mealy-Machine-Fin to-Mealy
+      module to-Mealy-Fin = Mealy-Machine-Fin to-Mealy-Fin
+
+      to-Mealy-Equiv : Equiv.Mealy-Equivalent _≡_ mealy-machine to-Mealy-Fin.structure
+      to-Mealy-Equiv = to-Mealy.equivalent-Fin
+
       field
         -- A hypothesis is a Mealy machine such that:
         access-basis : AccessBasisLocal mealy-machine
@@ -515,15 +528,18 @@ module L#-steps (st : L#-State) where
   toList-++⁺ (x ∷ xs) y rewrite (toList-++⁺ xs y) = refl
 
   -- Rule R2: If a basis state is undefined for some input, run an output query for it:
-  extend-frontier : LackingFrontier → OQ L#-State
+  extend-frontier : LackingFrontier → LearnQuery* L#-State 1
   extend-frontier (b , i , i∉obs) rewrite (sym (List⁺-comm-∷ʳ (access b) i)) =
-    let b++i = (access b List⁺.∷ʳ i) in
-    make-OQ b++i (λ o → just (add-observation b++i o i∉obs))
+    let open LearnQuery*-do in
+    do
+    let b++i = (access b List⁺.∷ʳ i)
+    o <- runOutputQuery b++i
+    return {_} {0} $ add-observation b++i o i∉obs
 
   -- Rule R3: If a frontier state b++i can be identified with more than one
   -- basis state, run an output query to separate it from at least one of the
   -- basis states:
-  deambiguate-frontier : ∀ b i → AmbiguousFrontier b i → OQ L#-State
+  deambiguate-frontier : ∀ b i → AmbiguousFrontier b i → LearnQuery* L#-State 1
   deambiguate-frontier b i (b₁ , b₂ , f∼b₁ , f∼b₂ , b₁≢b₂) =
     let
       -- the frontier state:
@@ -549,8 +565,12 @@ module L#-steps (st : L#-State) where
       f+z = f List⁺.++⁺ z
       f+z∉dom' : Is-nothing (observe (List⁺.toList f+z))
       f+z∉dom' = subst (λ - → Is-nothing (observe -)) (sym (toList-++⁺ _ _)) f+z∉dom
+
+      open LearnQuery*-do
     in
-    make-OQ f+z (λ o → just (add-observation f+z o f+z∉dom'))
+    do
+    o <- runOutputQuery f+z
+    return $ add-observation f+z o f+z∉dom'
 
   construct-hypothesis : (∀ b i → Identifiable b i)
                        → BasisComplete
@@ -615,7 +635,7 @@ syntax begin-guard g = do-guard ▯ g
 -- syntax end-guard (λ x → catchall) = x finally ⇒ catchall
 
 
-L#-coalgebra : L#-State → LearnQuery* L#-State
+L#-coalgebra : L#-State → LearnQuery* L#-State 5
 L#-coalgebra st =
   let
     open L#-State st
@@ -623,16 +643,26 @@ L#-coalgebra st =
   in
   do-guard
   ▯ (b , i , b∷i-isolated) via dec²-SomeIsolatedState ⇒
-      return $ extend-basis b i b∷i-isolated
+    return $ extend-basis b i b∷i-isolated
+    -- return $ extend-basis b i b∷i-isolated
   ▯ (b , i , b∷i↑) via dec²-LackingFrontier ⇒
-    lq $ lqOutput $ extend-frontier (b , i , b∷i↑)
+    LearnQuery-lift-fixed $ extend-frontier (b , i , b∷i↑)
   ▯ (b , i , ambig) via dec²-AmbiguousFrontier ⇒
-    lq $ lqOutput $ deambiguate-frontier b i ambig
+    LearnQuery-lift-fixed $ deambiguate-frontier b i ambig
   ▯ otherwise ⇒ (λ no-isol basis-complete no-ambig →
     -- construct hypothesis here and then do counter-example processing
-    let hyp = construct-hypothesis no-isol basis-complete no-ambig in
+    let
+      hyp = construct-hypothesis no-isol basis-complete no-ambig
+      module hyp = HypothesisOnBasis hyp
+      open LearnQuery*-do
+    in
+    do
     -- TODO: counter example milking
-    {!!})
+    (w , o) ← runEquivQuery hyp.to-Mealy-Fin hyp.to-Mealy-Fin
+    -- we can assert that o differs from what the hypothesis outputs:
+    hyp⟦w⟧≢o ← lq-assert-dec (¬? (hyp.⟦ w ⟧+ ≟o o))
+    {!!}
+    )
   end-guard
 
 
