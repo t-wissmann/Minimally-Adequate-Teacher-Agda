@@ -35,6 +35,7 @@ import Data.List.Relation.Binary.Prefix.Heterogeneous as Pref
 import Data.List.Relation.Binary.Prefix.Heterogeneous.Properties as Pref
 
 open import Partial-Map
+open import Finite
 open import Auxiliary-Definitions
 
 module Learner.L-Star (I : Set) (O : Set) (_≟o_ : DecidableEquality O)
