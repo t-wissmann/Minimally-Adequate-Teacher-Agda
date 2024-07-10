@@ -45,6 +45,7 @@ open import Relation.Nullary.Decidable.Core
 open import Partial-Map
 open import Finite
 open import Auxiliary-Definitions
+open import ListBisect hiding (_⊑_)
 
 module Learner.L-Sharp {ℓ : Level} (I O : Set ℓ)
                        (_≟_ : DecidableEquality I)
@@ -55,6 +56,7 @@ module Learner.L-Sharp {ℓ : Level} (I O : Set ℓ)
 open import Apartness I O _≟_ _≟o_
 open import Mealy I O
 open import Learning-Types (List⁺ I) O Mealy-Machine-Fin Mealy-Machine-Fin Mealy-Machine-Fin.⟦_⟧+
+open import Data.List.Membership.DecPropositional using (_∈?_)
 
 ObsTree : Set ℓ
 ObsTree = List I ⇀ O
@@ -115,11 +117,11 @@ module _ {a} {A : Set a} where
   ... | inj₁ v≤w = inj₁ (refl Prefix.∷ v≤w)
   ... | inj₂ eq rewrite eq = inj₂ refl
 
-Prefix-Closed : List (List I) → Set ℓ
-Prefix-Closed l = flip All l λ w → ∀ v → v ≤ w → v ∈ l
+Prefix-Closed' : List (List I) → Set ℓ
+Prefix-Closed' l = flip All l λ w → ∀ {v} → v ≤ w → v ∈ l
 
 Prefix-Closed∈ : List (List I) → Set ℓ
-Prefix-Closed∈ l = ∀ w → w ∈ l → ∀ v → v ≤ w → v ∈ l
+Prefix-Closed∈ l = ∀ w → w ∈ l → ∀ {v} → v ≤ w → v ∈ l
 
 
 module Observation-List (all-observations : List (List I × O)) where
@@ -238,7 +240,7 @@ module Observation-List (all-observations : List (List I × O)) where
           helper .(xs ∷ʳ i) (xs Rev.∶ rl ∶ʳ i) contained rewrite (δ₀*-snoc xs i) = inj-acc goal
             where
               xs∈basis : xs ∈ basis
-              xs∈basis = pref-closed (xs ∷ʳ i) contained xs (Pref.fromView (List.refl refl Pref.++ i ∷ []))
+              xs∈basis = pref-closed (xs ∷ʳ i) contained {xs} (Pref.fromView (List.refl refl Pref.++ i ∷ []))
               b : Basis
               b = xs ∈⊣ xs∈basis
               rec : δ₀* (access b) ≡ b
@@ -268,16 +270,29 @@ module Observation-List (all-observations : List (List I × O)) where
         -- A hypothesis is a Mealy machine such that:
         access-basis : AccessBasisLocal mealy-machine
 
-    record CounterExample (Hyp : HypothesisOnBasis) : Set ℓ where
-      module Hyp = HypothesisOnBasis Hyp
-      field
-        -- an input sequence leading to a conflict
-        w : List I
-        z : List⁺ I
-        hyp#obs : z ⊢ access (Hyp.δ₀* w) # w
+    module CounterExampleProcessing (prefix-closed : Prefix-Closed∈ basis) ([]∈basis : [] ∈ basis) where
+      record CounterExample (Hyp : HypothesisOnBasis) : Set ℓ where
+        module Hyp = HypothesisOnBasis Hyp
+        field
+          -- an input sequence leading to a conflict
+          w : List I
+          z : List⁺ I
+          hyp#obs : z ⊢ access (Hyp.δ₀* w) # w
 
-      length : ℕ
-      length = List.length w
+        ρ≤w : LongestPrefixWith (λ - → - ∈ basis) w
+        ρ≤w = find-LongestPrefixWith []∈basis (prefix-closed _) (λ b → _∈?_ _≟l_ b basis) w
+        module ρ≤w = LongestPrefixWith ρ≤w
+        ρ : List I
+        ρ = ρ≤w.v
+        σ : List I
+        σ = Σ.proj₁ ρ≤w.suffix
+        ρ++σ≡w : ρ ++ σ ≡ w
+        ρ++σ≡w = Σ.proj₂ ρ≤w.suffix
+
+        -- the length of a counter example is the number of transitions outside
+        -- of the basis:
+        length : ℕ
+        length = List.length σ
 
 
 module Observation-List-Extension where
@@ -298,7 +313,7 @@ record L#-State : Set ℓ where
   open Basis basis public
 
   field
-    prefix-closed : Prefix-Closed basis
+    prefix-closed : Prefix-Closed' basis
     basis-distinct : AllPairs _#_ basis
     []∈basis : [] ∈ basis
 
@@ -334,12 +349,12 @@ module L#-steps (st : L#-State) where
     where
       b++i = access b ∷ʳ i
 
-      new-prefix-closed : Prefix-Closed (b++i ∷ basis)
-      new-prefix-closed = goal ∷ List-All.map (λ x v x₁ → there (x v x₁)) prefix-closed
+      new-prefix-closed : Prefix-Closed' (b++i ∷ basis)
+      new-prefix-closed = goal ∷ List-All.map (λ x {v} x₁ → there (x {v} x₁)) prefix-closed
         where
-          goal : (v : List I) → v ≤ b++i → v ∈ (b++i ∷ basis)
-          goal v v≤b++i with prefix-unsnoc v≤b++i
-          ... | inj₁ v≤b = there (All⇒∀Element prefix-closed b v v≤b)
+          goal : {v : List I} → v ≤ b++i → v ∈ (b++i ∷ basis)
+          goal {v} v≤b++i with prefix-unsnoc v≤b++i
+          ... | inj₁ v≤b = there (All⇒∀Element prefix-closed b {v} v≤b)
           ... | inj₂ eq = here eq
 
       new-basis-distinct : AllPairs _#_ (b++i ∷ basis)
@@ -499,7 +514,7 @@ init-L# : L#-State
 init-L# = record
   { all-observations = []
   ; basis = [] ∷ []
-  ; prefix-closed = ((λ { [] Prefix.[] → here refl }) ∷ [])
+  ; prefix-closed = ((λ { {[]} Prefix.[] → here refl }) ∷ [])
   ; basis-distinct = [] ∷ []
   ; []∈basis = here refl
   }

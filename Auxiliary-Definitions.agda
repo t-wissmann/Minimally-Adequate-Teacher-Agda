@@ -267,6 +267,5 @@ dec-to-sum : ∀ {p} {P : Set p} → Dec P → P ⊎ (¬ P)
 dec-to-sum (yes P) = inj₁ P
 dec-to-sum (no P) = inj₂ P
 
-
 _contains_ : {a p : Level} → {A : Set a} → (List A) → (P : A → Set p) → Set (a ⊔ p)
 _contains_ l pred = Any pred l
