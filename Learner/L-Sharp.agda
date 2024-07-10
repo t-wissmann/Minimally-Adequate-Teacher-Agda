@@ -6,6 +6,7 @@ open import Data.Unit
 open import Data.Maybe hiding (_>>=_)
 import Data.Vec as Vec
 open import Data.Nat using (ℕ; _+_)
+import Data.Nat as ℕ
 import Data.Maybe as Maybe
 import Data.Maybe using (Is-just)
 import Data.Maybe.Properties as Maybe
@@ -279,6 +280,7 @@ module Observation-List (all-observations : List (List I × O)) where
           z : List⁺ I
           hyp#obs : z ⊢ access (Hyp.δ₀* w) # w
 
+        -- the sequence w defines words ρ and σ as in the L# paper:
         ρ≤w : LongestPrefixWith (λ - → - ∈ basis) w
         ρ≤w = find-LongestPrefixWith []∈basis (prefix-closed _) (λ b → _∈?_ _≟l_ b basis) w
         module ρ≤w = LongestPrefixWith ρ≤w
@@ -291,8 +293,24 @@ module Observation-List (all-observations : List (List I × O)) where
 
         -- the length of a counter example is the number of transitions outside
         -- of the basis:
-        length : ℕ
-        length = List.length σ
+        σ-length : ℕ
+        σ-length = List.length σ
+
+      record CounterExample≤ (n : ℕ) (Hyp : HypothesisOnBasis) : Set ℓ where
+        field
+          counter-example : CounterExample Hyp
+        open CounterExample counter-example public
+        field
+          len-bound : σ-length ℕ.≤ n
+
+      process-counter-example-step : ∀ hyp n (ce : CounterExample≤ (2 ℕ.^ (1 ℕ.+ n)) hyp) → OQ (CounterExample≤ (2 ℕ.^ n) hyp)
+      process-counter-example-step hyp n ce = {!!}
+        where
+          module ce = CounterExample≤ ce
+          σ-List≤2^ : List≤2^ (1 + n)
+          σ-List≤2^ = record { toList = ce.σ ; len≤2^ = ce.len-bound }
+          σ-split : Bisected n σ-List≤2^
+          σ-split = cut-in-halves n σ-List≤2^
 
 
 module Observation-List-Extension where
