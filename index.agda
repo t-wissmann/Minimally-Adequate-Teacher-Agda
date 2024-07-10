@@ -17,6 +17,9 @@ import Teacher-Implementation
 import Mealy
 import Moore
 
+-- General results about the apartness relations
+import Apartness
+
 -- Learner Implementations:
 import Learner.Enumerator
 import Learner.Observer

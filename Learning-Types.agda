@@ -33,14 +33,14 @@ private
 
 
 -- type of an Output Query:
-record OQ (X : Set') : Set' where
+record OQ {x : Level} (X : Set x) : Set (ℓ ⊔ x) where
   constructor make-OQ
   field
     input : I
     next : O ⇀ X
 
 instance
-  OQ-RawFunctor : RawFunctor OQ
+  OQ-RawFunctor : ∀ {c : Level} → RawFunctor {c ⊔ ℓ} OQ
   OQ-RawFunctor = record { _<$>_ = λ f oq1 →
     let open OQ oq1 in
     make-OQ input λ o → Maybe.map f (next o) }
@@ -68,7 +68,7 @@ instance
   LearnQuery-RawFunctor : RawFunctor LearnQuery
   LearnQuery-RawFunctor = record { _<$>_ = λ
     { f (lqOutput oq) →
-        let open RawFunctor OQ-RawFunctor in
+        let open RawFunctor (OQ-RawFunctor {ℓ}) in
         lqOutput (f <$> oq)
     ; f (lqEquiv eq) →
         let open RawFunctor EQ-RawFunctor in
@@ -214,7 +214,7 @@ Preserves-LPred : {C D : Set'} (f : C → D) {{_ : HasLangPred C}}  {{_ : HasLan
 Preserves-LPred {C} f = ∀ (q : C) →   _⊧_ q   ⊆   _⊧_ (f q)
 
 OQ-lifts-functions : {C D : Set'} (f : C → D) {{_ : HasLangPred C}} {{_ : HasLangPred D}}
-                   → Preserves-LPred f → Preserves-LPred (RawFunctor._<$>_ OQ-RawFunctor f)
+                   → Preserves-LPred f → Preserves-LPred (RawFunctor._<$>_ (OQ-RawFunctor {ℓ}) f)
 OQ-lifts-functions f f-pres-⊧ (make-OQ i δ) {L} iδ⊧L
              with (δ (L i)) | iδ⊧L
 ...          | just q' | (just q'⊧L) = just (f-pres-⊧ q' q'⊧L)
