@@ -111,18 +111,32 @@ EQ-spec = record
   }}
 
 module QueryCount (queries : List QuerySpec) where
+  -- QC : Set 0ℓ
+  -- QC = Fin (length queries) → ℕ
   QC : Set 0ℓ
-  QC = Fin (length queries) → ℕ
+  QC = List (ElementIdx queries)
 
-  _+=_ : QC → ElementIdx queries → QC
-  _+=_ old-count elem query with ((ElementIdx.idx elem) Fin.≟ query)
-  ... | yes _ = ℕ.suc (old-count query)
-  ... | no _ = old-count query
+  -- _+=_ : QC → ElementIdx queries → QC
+  -- _+=_ old-count elem query with ((ElementIdx.idx elem) Fin.≟ query)
+  -- ... | yes _ = ℕ.suc (old-count query)
+  -- ... | no _ = old-count query
 
   data LearnQueryL (X : Set ℓ) : QC → Set ℓ where
     return : {n : QC} → X → LearnQueryL X n
     lq-fail : ∀ {n : QC} → LearnQueryL X n
-    lq : ∀ {n : QC} (q : ElementIdx queries) → QuerySpec.Run (ElementIdx.val q) (LearnQueryL X n) → LearnQueryL X (n += q)
+    lq : ∀ {n : QC} (q : ElementIdx queries) → QuerySpec.Run (ElementIdx.val q) (LearnQueryL X n) → LearnQueryL X (q ∷ n)
+
+  LearnQueryL-fmap : ∀ {X Y : Set ℓ} → (f : X → Y) → {n : QC} → LearnQueryL X n → LearnQueryL Y n
+  LearnQueryL-fmap f (return x) = return (f x)
+  LearnQueryL-fmap f lq-fail = lq-fail
+  LearnQueryL-fmap f {._ ∷ n} (lq spec (quest , δ)) =
+    lq spec (quest , λ ret → Maybe.map (LearnQueryL-fmap f {n}) (δ ret))
+
+  -- instance
+  --   LearnQueryL-RawFunctor : ∀ {n : QC} → RawFunctor (∀ X → LearnQueryL
+  --   LearnQueryL-RawFunctor = record { _<$>_ = λ
+  --     { f c → ? }
+  --     }
 
 instance
   EQ-RawFunctor : RawFunctor EQ
