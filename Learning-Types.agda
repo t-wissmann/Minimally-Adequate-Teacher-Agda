@@ -1,7 +1,11 @@
 {-# OPTIONS --safe  #-}
 open import Level
 open import Data.Empty
+open import Data.List
+open import Data.Fin using (Fin)
+import Data.Fin as Fin
 open import Data.Nat.Base using (ℕ; _+_)
+import Data.Nat as ℕ
 open import Data.Nat.Properties using (+-suc; +-comm)
 open import Agda.Builtin.Unit
 open import Agda.Builtin.Equality
@@ -20,6 +24,7 @@ import Data.Maybe as Maybe
 open import Data.Sum
 
 open import Partial-Map
+open import Finite
 open import Auxiliary-Definitions
 
 module Learning-Types {ℓ : Level} (I O M R : Set ℓ) (⟦_⟧ : M → (I → O)) where
@@ -31,6 +36,20 @@ private
     A : Set a
     B : Set b
 
+
+-- For the predicate lifting for OQ, we use the following helper definition on
+-- Maybe: Given a `predicate` on A, then we lift it to a predicate to 'Maybe A'
+-- satisfied by 'just x' where 'x' satisfies the original predicate.
+-- is-just-and : {p : Level} → (A → Set p) → Maybe A → Set p
+-- is-just-and {p = p} predicate ma = maybe′ predicate (Lift p ⊥) ma
+partial-returns-helper : {a : Level} {p : Level} {A : Set a} → (P : Pred A p) → Pred (Maybe A) (a ⊔ p)
+partial-returns-helper {A = A} P = Any {A = A} P
+syntax partial-returns-helper (λ x → B) ma = partial ma returns x and B
+
+-- For correctness, we consider a set of predicates,
+-- indexed by all languages L : I → O.
+LPred : (X : Set') → Set (suc ℓ)
+LPred X = X → (L : I → O) → Set ℓ
 
 -- type of an Output Query:
 record OQ {x : Level} (X : Set x) : Set (ℓ ⊔ x) where
@@ -52,6 +71,58 @@ record EQ (X : Set') : Set' where
     hyp : M
     res : R
     next : I × O ⇀ X
+
+record QuerySpec : Set (suc ℓ) where
+  field
+    Q : Set ℓ -- type of the question/query
+    Ret : Set ℓ -- type of the response
+  -- QuerySpecs are similar to Agda's containers, but here, we
+  -- allow partial functions:
+  Run : Set ℓ → Set ℓ
+  Run X = Q × (Ret ⇀ X)
+
+  field
+    pred-lift : ∀ {X : Set ℓ} → LPred X → LPred (Run X)
+
+-- Specification of what an output query is:
+OQ-spec : QuerySpec
+OQ-spec = record
+  { Q = I
+  ; Ret = O
+  ; pred-lift = λ { {X} P (i , δ) L →
+    -- a query (i , δ) admits a language L,
+    -- if δ reports a next state that satisfies
+    -- the original predicate P on x.
+    partial δ (L i) returns x and (L ∈ P x)
+  }}
+
+-- Specification of what an equivalence query is:
+EQ-spec : QuerySpec
+EQ-spec = record
+  { Q = M × R
+  ; Ret = I × O
+  ; pred-lift = λ { {X} P ((m , r) , δ) L →
+     -- if there is some input
+     ∀ (i : I) →
+       -- for which L and the hypothesis m differ
+       L i ≢ ⟦ m ⟧ i
+       -- then the next state of the learner satisfies L
+       → partial δ (i , L i) returns x and (L ∈ P x)
+  }}
+
+module QueryCount (queries : List QuerySpec) where
+  QC : Set 0ℓ
+  QC = Fin (length queries) → ℕ
+
+  _+=_ : QC → ElementIdx queries → QC
+  _+=_ old-count elem query with ((ElementIdx.idx elem) Fin.≟ query)
+  ... | yes _ = ℕ.suc (old-count query)
+  ... | no _ = old-count query
+
+  data LearnQueryL (X : Set ℓ) : QC → Set ℓ where
+    return : {n : QC} → X → LearnQueryL X n
+    lq-fail : ∀ {n : QC} → LearnQueryL X n
+    lq : ∀ {n : QC} (q : ElementIdx queries) → QuerySpec.Run (ElementIdx.val q) (LearnQueryL X n) → LearnQueryL X (n += q)
 
 instance
   EQ-RawFunctor : RawFunctor EQ
@@ -123,27 +194,12 @@ module LearnQuery*-do where
   _>>=_ {n = .(ℕ.suc _)} (lq x) kleisli = lq ((λ - → _>>=_ - kleisli) <$> x)
     where open RawFunctor LearnQuery-RawFunctor
 
-
--- For correctness, we consider a set of predicates,
--- indexed by all languages L : I → O.
-LPred : (X : Set') → Set (suc ℓ)
-LPred X = X → (L : I → O) → Set ℓ
-
 -- To avoid writing effort, we use type classes and the ⊧ notation:
 record HasLangPred (X : Set') : Set (suc ℓ) where
   field
     _⊧_ : LPred X
     -- ^- Intuitively, q ⊧ L means that the state q in X admits
     --    a language L
-
--- For the predicate lifting for OQ, we use the following helper definition on
--- Maybe: Given a `predicate` on A, then we lift it to a predicate to 'Maybe A'
--- satisfied by 'just x' where 'x' satisfies the original predicate.
--- is-just-and : {p : Level} → (A → Set p) → Maybe A → Set p
--- is-just-and {p = p} predicate ma = maybe′ predicate (Lift p ⊥) ma
-partial-returns-helper : {a : Level} {p : Level} {A : Set a} → (P : Pred A p) → Pred (Maybe A) (a ⊔ p)
-partial-returns-helper {A = A} P = Any {A = A} P
-syntax partial-returns-helper (λ x → B) ma = partial ma returns x and B
 
 proj-partial-returns : {a : Level} {p : Level} {A : Set a} {P : Pred A p} {f : Maybe A}
                        (r : partial-returns-helper P f)

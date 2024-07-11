@@ -304,13 +304,15 @@ module Observation-List (all-observations : List (List I × O)) where
           len-bound : σ-length ℕ.≤ n
 
       process-counter-example-step : ∀ hyp n (ce : CounterExample≤ (2 ℕ.^ (1 ℕ.+ n)) hyp) → OQ (CounterExample≤ (2 ℕ.^ n) hyp)
-      process-counter-example-step hyp n ce = {!!}
+      process-counter-example-step hyp n ce =
+        {!!}
         where
           module ce = CounterExample≤ ce
           σ-List≤2^ : List≤2^ (1 + n)
           σ-List≤2^ = record { toList = ce.σ ; len≤2^ = ce.len-bound }
           σ-split : Bisected n σ-List≤2^
           σ-split = cut-in-halves n σ-List≤2^
+          module σ-split = Bisected σ-split
 
 
 module Observation-List-Extension where
