@@ -50,53 +50,51 @@ record SteppedSet : Set (Level.suc ℓ ⊔ Level.suc ℓr) where
   open IsStepped is-stepped public
   _⊢_∋_ = possible
 
-module _ (X : Set') (is-stepped : IsStepped X) (q : NatQuery X) where
+module _ (X : Set') (is-stepped : IsStepped X) where
   -- given a set of states X with stepping information and a query with target
   -- states in X.
   -- Then, this is the predicate on queries:
-  private
-    module q = NatQuery q
-  record NatQueryPred (n : ℕ) : Set (ℓ ⊔ ℓr) where
+  record NatQueryPred (q : NatQuery X) (n : ℕ) : Set (ℓr) where
     open IsStepped is-stepped
+    private
+        module q = NatQuery q
     field
       if-lower-pred : n < q.hypothesis → q.if-lower ⊧ n
       if-lower-steps : n < q.hypothesis → q.step-bound < steps q.if-lower
-      if-equal : n ≡ q.hypothesis → q.step-bound ≤ bound n
+      if-equal-steps : n ≡ q.hypothesis → q.step-bound ≤ bound n
       if-higher-pred : n > q.hypothesis → q.if-higher ⊧ n
       if-higher-steps : n > q.hypothesis → q.step-bound < steps q.if-higher
 
-LearnNat-LiftStepped : ∀ X → IsStepped X → IsStepped (LearnNat X)
-LearnNat-LiftStepped X is-stepped = record
-  { possible = λ { (guess (natQuery hyp b if-lower if-higher)) n →
-      (n < hyp → (b < steps if-lower) × possible if-lower n)
-      × (n ≡ hyp → b ≤ bound n)
-      × (n > hyp → (b < steps if-higher) × possible if-higher n)
-    }
-  ; steps = λ { (guess q) → NatQuery.step-bound q }
-  ; in-time = λ { (guess q) n (p< , p≡ , p>) →
-      let module q = NatQuery q in
-      case <-cmp n q.hypothesis of λ
-      { (tri< n<hyp _ _) →
-          let open ≤-Reasoning in
-          begin
-          q.step-bound     <⟨ proj₁ (p< n<hyp) ⟩
-          steps q.if-lower ≤⟨ in-time q.if-lower n (proj₂ (p< n<hyp)) ⟩
-          bound n
-          ∎
-      ; (tri≈ _ n=hyp _) → p≡ n=hyp
-      ; (tri> _ _ n>hyp) →
-          let open ≤-Reasoning in
-          begin
-          q.step-bound     <⟨ proj₁ (p> n>hyp) ⟩
-          steps q.if-higher ≤⟨ in-time q.if-higher n (proj₂ (p> n>hyp)) ⟩
-          bound n
-          ∎
+  LearnNat-LiftStepped : IsStepped (LearnNat X)
+  LearnNat-LiftStepped = record
+    { possible = λ { (guess q) n → NatQueryPred q n }
+    ; steps = λ { (guess q) → NatQuery.step-bound q }
+    ; in-time = λ { (guess q) n qpred →
+        let
+          module q = NatQuery q
+          open NatQueryPred qpred
+          open ≤-Reasoning
+        in
+        case <-cmp n q.hypothesis of λ
+        { (tri< n<hyp _ _) →
+           begin
+           q.step-bound     <⟨ if-lower-steps n<hyp ⟩
+           steps q.if-lower ≤⟨ in-time q.if-lower n (if-lower-pred n<hyp) ⟩
+           bound n
+           ∎
+        ; (tri≈ _ n=hyp _) → if-equal-steps n=hyp
+        ; (tri> _ _ n>hyp) →
+           begin
+           q.step-bound     <⟨ if-higher-steps n>hyp ⟩
+           steps q.if-higher ≤⟨ in-time q.if-higher n (if-higher-pred n>hyp) ⟩
+           bound n
+           ∎
+        }
       }
     }
-  }
-  where
-    open IsStepped is-stepped
-    open Data.Nat.Properties
+    where
+      open IsStepped is-stepped
+      open Data.Nat.Properties
 
 -- SteppedSets : Category _ _ _
 -- SteppedSets = SubCategory (Sets ℓ) (record
