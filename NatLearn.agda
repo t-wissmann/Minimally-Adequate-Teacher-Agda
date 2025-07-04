@@ -172,7 +172,7 @@ LearnF = record
          ; steps-≤ = λ { (guess q) → let open NatQuery q in ≤-reflexive refl }
          }
        }
-  ; identity = λ { {a} {guess q} → refl } -- cong₂ (λ x₁ x₂ → {!guess (natQuery x₁ x₂)!}) {!!} {!!}
+  ; identity = λ { {a} {guess q} → refl }
   ; homomorphism = λ { {X} {Y} {Z} {f} {g} {guess q} → refl }
   ; F-resp-≈ = λ { {X} {Y} {f} {g} f≈g {guess (natQuery h b < >)} →
              cong₂ (λ x y → guess (natQuery h b x y)) f≈g  f≈g }
