@@ -121,11 +121,14 @@ module Game {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Teacher
   game-step : T × C → R ⊎ (T × C)
   game-step (t , l) = teacher (learner l) t
 
-  -- the same as the game step but annotated with the predicate of numbers
+  -- The same as the game step but annotated with the predicate of numbers
   -- that are still possible according to the teacher's current response:
   game-step-prop : T × C → R ⊎ (T × (ℕ → Set) × C)
   game-step-prop (t , l) = teacher ⟦F learner l ⟧ t
 
+  -- The following property states that in the state q of the game (i.e. teacher
+  -- and learner state), the learner within the next r rounds, if the hidden
+  -- number was 'cand'.
   learner_guesses_within_rounds : T × C → ℕ → ℕ → Set
   learner q guesses cand within ℕ.zero rounds = ⊥ -- learner didn't guess n
   learner q guesses cand within ℕ.suc r rounds =
