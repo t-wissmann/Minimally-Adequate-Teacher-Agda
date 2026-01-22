@@ -68,6 +68,19 @@ F∀-elim (bisect hyp ret next) prop = bisect hyp ret (λ resp → next resp , p
 proj₁∘F∀elim : {ℓ ℓ' : Level} {X : Set ℓ} → {query : F X} → {P : X → Set ℓ'} → (res : query ⊧F∀ P) → F-map proj₁ (F∀-elim query res) ≡ query
 proj₁∘F∀elim {query = bisect hyp ret next} _ = refl
 
+
+-- A student/learner with internal state set C is an F-coalgebra:
+-- in each state q in C it determines some query 'F C' with successor
+-- states in C, which is then chosen depending on the teacher's response.
+Learnerδ : ∀ {ℓc : Level} (C : Set ℓc) → Set (ℓr ⊔ ℓc)
+Learnerδ C = C → F C
+
+record Learner-on {ℓ} (C : Set ℓ) : Set (ℓr ⊔ ℓ) where
+  -- The 'Learner-on' structure additionally has an initial state q₀
+  field
+    q₀ : C
+    δ : Learnerδ C
+
 -- When modelling the teacher, we allow the teacher to have the following side-effects:
 -- (1) The teacher may have an internal state T
 -- (2) The teacher can surrender by throwing an exception of type R
@@ -86,22 +99,13 @@ Teacherδ T = ∀ {ℓ : Level} {X : Set ℓ} → F X → M T X
 --    means 'surrendering' in the game, or in other words, the hypothesis
 --    was correct.
 
--- The teacher may not interact with X, which means, that δ is natural in X.
+-- The teacher may not interact with X, which means, that δ is natural in X,
+-- so the teacher is a natural transformation from F to M T.
 -- Naturality is almost enforced by X being an entirely opaque type.
 TeacherIsNatural : ∀ {ℓt : Level} {T : Set ℓt} → Teacherδ T → Setω
 TeacherIsNatural {_} {T} δ = ∀ {ℓ1 ℓ2 : Level} → {X : Set ℓ1} → {Y : Set ℓ2}
-              → (f : X → Y) → (q : F X) → (t : T)
-              → M-map f (δ q) t ≡ δ (F-map f q) t
-
-
--- A student/learner with internal state set S:
-Learnerδ : ∀ {ℓc : Level} (C : Set ℓc) → Set (ℓr ⊔ ℓc)
-Learnerδ C = C → F C
-
-record Learner-on {ℓ} (X : Set ℓ) : Set (ℓr ⊔ ℓ) where
-  field
-    q₀ : X
-    δ : Learnerδ X
+              → (f : X → Y) → (q : F X)
+              → M-map f (δ q) ≗ δ (F-map f q)
 
 record Teacher-on {ℓ} (T : Set ℓ) : Setω where
   field
