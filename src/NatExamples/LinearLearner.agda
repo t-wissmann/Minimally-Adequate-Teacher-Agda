@@ -38,7 +38,7 @@ linearLearnCorrect =
   ; q₀-correct = λ n → z≤n
   ; ticks-below-bound = λ { (lower-bound b) n b≤n → s≤s b≤n }
   ; preserve = λ
-    { (lower-bound b) n b≤n too-high n<b → ⊥-elim (ℕ.<⇒≱ n<b b≤n)
-    ; (lower-bound b) n b≤n too-low b<n → b<n , s≤s (ℕ.≤-reflexive refl)
+    { {lower-bound b} b≤n too-high b>n → ⊥-elim (ℕ.<⇒≱ b>n b≤n)
+    ; {lower-bound b} b≤n too-low b<n → b<n , s≤s (ℕ.≤-reflexive refl)
     }
   }
