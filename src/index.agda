@@ -11,11 +11,13 @@ import Utils
 import Mealy
 import Moore
 
+-- the learning types and algorithms for the number guessing game:
+import NatLearning
+import NatExamples.LinearLearner
+
 import Learner.Enumerator
 import Learner.Observer
 import Learner.L-Star
 -- import Learner.L-Sharp -- does not compile at the moment
-
 import ByForgetful
-import NatLearnNew
-import NatExamples.LinearLearner
+

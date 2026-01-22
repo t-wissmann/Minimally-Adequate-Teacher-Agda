@@ -6,7 +6,7 @@ open import Data.Nat as ℕ hiding (_⊔_)
 import Data.Nat.Properties as ℕ
 open import Relation.Binary.PropositionalEquality.Core
 
-open import NatLearnNew ℕ
+open import NatLearning ℕ
 
 module NatExamples.LinearLearner where
 

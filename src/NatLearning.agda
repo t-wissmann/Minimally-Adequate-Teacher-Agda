@@ -32,7 +32,7 @@ open import Categories.Category.Instance.Sets
 open import Utils
 open import ByForgetful
 
-module NatLearnNew {ℓr : Level} (R : Set ℓr) where
+module NatLearning {ℓr : Level} (R : Set ℓr) where
 -- A simple learning interface for the game of guessing natural numbers.
 -- Here, there is only one query: the learner guesses a number.
 -- Together with the hypothesis, the learner provides a value of type 'R'
