@@ -53,35 +53,27 @@ F-map-context : {ℓ ℓ'  : Level} {X : Set ℓ} {Y : Set ℓ'} → (f : ℕ �
 F-map-context f (bisect hyp ret next) = bisect hyp ret λ r → f hyp r (next r)
 
 F-map : {ℓ ℓ'  : Level} {X : Set ℓ} {Y : Set ℓ'} → (f : X → Y) → F X → F Y
-F-map f = F-map-context (λ _ _ → f)
+F-map f (bisect hyp ret next) = bisect hyp ret (λ r → f (next r))
 
--- the semantics of a query 'F X': in the respective successor state,
--- we know that the given predicate holds for the hidden number
-⟦F_⟧ : {ℓ : Level} {X : Set ℓ} → F X → F (X × (ℕ → Set))
-⟦F_⟧ = F-map-context λ hyp wn x → x , ⟦WrongNat wn ⟧ hyp
-  -- (bisect hyp ret next) = bisect hyp ret (λ wn → next wn , ⟦WrongNat wn ⟧ hyp)
+-- the semantics of a query 'F X' annotates each successor state in X
+-- with a predicate on ℕ reporting the information obtained from the query.
+⟦F_⟧ : {ℓ : Level} {X : Set ℓ} → F X → F ((ℕ → Set) × X)
+⟦F_⟧ = F-map-context λ hyp wn x → ⟦WrongNat wn ⟧ hyp , x
 
-proj₁∘⟦F⟧ : ∀ {ℓ : Level} {X : Set ℓ} {query : F X} → F-map proj₁ (⟦F query ⟧) ≡ query
-proj₁∘⟦F⟧ {query = bisect hyp ret next} = refl
+proj₂∘⟦F⟧ : ∀ {ℓ : Level} {X : Set ℓ} {query : F X} → F-map proj₂ (⟦F query ⟧) ≡ query
+proj₂∘⟦F⟧ {query = bisect hyp ret next} = refl
 
+-- the property that every successor state in X satisfy the property P:
 _⊧F∀_ : {ℓ ℓ' : Level} {X : Set ℓ} → F X → (P : X → Set ℓ') → Set ℓ'
 _⊧F∀_ (bisect hyp ret next) P = ∀ resp → P (next resp)
 
--- the property that in a query with successor states in X, all
--- sound successor states satisfy property P
-_/_⊧-F∀_ : {ℓ ℓ' : Level} {X : Set ℓ} → F X → ℕ → (P : X → Set ℓ') → Set ℓ'
-_/_⊧-F∀_ (bisect hyp r next) truth P =
-  ∀ resp → ⟦WrongNat resp ⟧ hyp truth → P (next resp)
+F∀elim : {ℓ ℓ' : Level} {X : Set ℓ} → (query : F X) → {P : X → Set ℓ'} → query ⊧F∀ P → F (Σ X P)
+F∀elim (bisect hyp ret next) prop = bisect hyp ret (λ resp → next resp , prop resp)
 
--- Currently not used:
--- -- an explicit definition of the semantics of queries:
--- ⟦F_⟧ : {ℓ : Level} → F (ℕ → Set ℓ) → (ℕ → Set ℓ)
--- ⟦F_⟧ (bisect hyp r next-learner) truth =
---   ∀ teacher-resp → ⟦WrongNat teacher-resp ⟧ hyp truth → next-learner teacher-resp truth
--- 
--- F-map : {ℓ ℓ' : Level} → {A : Set ℓ} {B : Set ℓ'} → (A → B) → F A → F B
--- F-map f (bisect hyp ret next) = bisect hyp ret (λ r → f (next r))
+proj₁∘F∀elim : {ℓ ℓ' : Level} {X : Set ℓ} → {query : F X} → {P : X → Set ℓ'} → (res : query ⊧F∀ P) → query ≡ F-map proj₁ (F∀elim query res)
+proj₁∘F∀elim {query = bisect hyp ret next} _ = refl
 
+-- the monadic effect of the teacher:
 M : ∀ {ℓt ℓ : Level} (T : Set ℓt) → (X : Set ℓ) → Set (ℓ ⊔ ℓt ⊔ ℓr)
 M T X = T → (R ⊎ (T × X))
 
@@ -158,18 +150,19 @@ record Learner-Correct {ℓc : Level} {C : Set ℓc} (c : Learnerδ C) (q₀ : C
     -- properly below the claimed time bound. It is a proper '<' because even if
     -- the learner knows that 'n' is correct, it takes one more query to correctly guess it
     ticks-below-bound : ∀ q n → allows q n → ticks q < bound n
-    -- if a learner state allows the hidden number n,
-    -- and if the teacher's response still allows n,
-    -- then the successor q' of q must still allow n
-    -- and must have an increased tick counter
-    preserve : ∀ q n → allows q n → ⟦F c q ⟧ ⊧F∀ λ {  (q' , _∈response) → n ∈response → allows q' n × ticks q < ticks q' }
 
+  -- if a learner state allows the hidden number n,
+  -- and if the teacher's response still allows n,
+  -- then the successor q' of q must still allow n
+  -- and must have an increased tick counter.
+  -- we describe it by the followong property
 
--- the property that the teacher has surrendered, i.e. the property
--- that a value in ⊎ is in the left component
-finished : ∀ {ℓ : Level} {X : Set ℓ} → (R ⊎ X) → Set 0ℓ
-finished (inj₁ _) = ⊤
-finished (inj₂ _) = ⊥
+  q'-correct : ℕ → ℕ → (ℕ → Set) × C → Set ℓc
+  q'-correct n ticks-q (_∈response , q') = n ∈response → allows q' n × ticks-q < ticks q'
+  
+  field
+    preserve : ∀ {q} {n} → allows q n → ⟦F c q ⟧ ⊧F∀ q'-correct n (ticks q)
+
 
 module Game {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Teacherδ T) (learner : Learnerδ C) where
   -- The definition of the game: with the teacher and the learner in respective states t and l,
@@ -177,48 +170,23 @@ module Game {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Teacher
   game-step : T × C → R ⊎ (T × C)
   game-step (t , l) = teacher (learner l) t
 
-  game-step' : C → M T C
-  game-step' l = teacher (learner l)
-
   -- the same as the game step but annotated with the predicate of numbers
-  -- that are still possible according to the teacher's response:
-  game-step-prop : T × C → R ⊎ ((T × C) × (ℕ → Set))
-  game-step-prop (t , l) = ⊎.map₂ Σ.assocˡ (teacher ⟦F learner l ⟧ t)
+  -- that are still possible according to the teacher's current response:
+  game-step-prop : T × C → R ⊎ (T × (ℕ → Set) × C)
+  game-step-prop (t , l) = teacher ⟦F learner l ⟧ t
 
-  game-step-prop' : C → M T (C × (ℕ → Set))
-  game-step-prop' l = teacher ⟦F learner l ⟧
-
-  -- number_refuted-by_ : ℕ → T × C → Set
-  -- number_refuted-by_ n (t , l) =
-  --   case game-step-prop' l t of λ
-  --   { (inj₁ _) → ⊤ -- the teacher has surrendered
-  --   ; (inj₂ (t' , l' , prop)) →
-  --          -- the teacher's answer proved that n is not the hidden number:
-  --          ¬ (prop n)
-  --   }
-
-  -- the property that within the next k rounds (i.e. number of queries),
-  -- the game is still running but the given number can't be the hidden number
-  number_is-excluded-within_rounds-from_ : ℕ → (rounds : ℕ) → T × C → Set
-  number_is-excluded-within_rounds-from_ hid ℕ.zero q = ⊥
-  number_is-excluded-within_rounds-from_ hid (ℕ.suc k) q =
+  learner_guesses_within_rounds : T × C → ℕ → ℕ → Set
+  learner q guesses cand within ℕ.zero rounds = ⊥ -- learner didn't guess n
+  learner q guesses cand within ℕ.suc r rounds =
     case game-step-prop q of λ
-    { (inj₁ _) → ⊥ -- teacher has surrendered
-    ; (inj₂ (q' , prop)) →
-      -- if the teacher gave an answer:
-      ¬ prop hid -- then the given number is not satisfied by the answer
-      ⊎  -- or the number is excluded by the next k rounds:
-      number hid is-excluded-within k rounds-from q'
+    { (inj₁ _) → ⊤ -- learner either guessed correctly or teacher surrendered
+    ; (inj₂ (t' , _∈response , l')) →
+       -- if the teacher's response did not yet refute 'cand'
+       cand ∈response
+       -- then the learner will guess it within the next r rounds:
+       → learner (t' , l') guesses cand within r rounds
     }
 
-  game : ℕ → T × C →  R ⊎ (T × C)
-  game n = iterate n game-step
-
-  -- the property that the learner wins the
-  -- game within n rounds:
-  learner-wins : T × C → ℕ → Set 0ℓ
-  learner-wins q n = finished (game n q)
-    
 module Game-Init {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Teacher-on T) (learner : Learner-on C) where
   private
     module teacher = Teacher-on teacher
@@ -229,22 +197,17 @@ module Game-Init {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Te
 
 
   -- using teacher's naturality, we can show that game-step-prop is just game-step with additional data:
-  proj∘game-step-prop : ∀ (q : T × C) → game-step q ≡ ⊎.map₂ proj₁ (game-step-prop q)
+  proj∘game-step-prop : ∀ (q : T × C) → game-step q ≡ ⊎.map₂ (Σ.map₂ proj₂) (game-step-prop q)
   proj∘game-step-prop (t , l) =
     begin
     game-step (t , l)  ≡⟨⟩
-    teacher.δ (learner.δ l) t ≡⟨ cong (λ - → teacher.δ - t) proj₁∘⟦F⟧ ⟨
-    teacher.δ (F-map proj₁ ⟦F learner.δ l ⟧) t ≡⟨ teacher.natural proj₁ _ t ⟨
-    M-map proj₁ (teacher.δ ⟦F learner.δ l ⟧) t   ≡⟨⟩
-    ⊎.map₂ (Σ.map₂ proj₁) Term ≡⟨ map₂-cong (λ _ → refl) Term ⟩
-    ⊎.map₂ (proj₁ ∘ Σ.assocˡ) Term ≡⟨ ⊎-map₂∘map₂ _ _ Term ⟨
-    ⊎.map₂ proj₁ (⊎.map₂ Σ.assocˡ Term)   ≡⟨⟩
-    ⊎.map₂ proj₁ (game-step-prop (t , l))
+    teacher.δ (learner.δ l) t ≡⟨ cong (λ - → teacher.δ - t) proj₂∘⟦F⟧ ⟨
+    teacher.δ (F-map proj₂ ⟦F learner.δ l ⟧) t ≡⟨ teacher.natural proj₂ _ t ⟨
+    M-map proj₂ (teacher.δ ⟦F learner.δ l ⟧) t   ≡⟨⟩
+    ⊎.map₂ (Σ.map₂ proj₂) (game-step-prop (t , l))
     ∎
     where
-      Term = (teacher.δ ⟦F learner.δ l ⟧ t)
       open ≡-Reasoning
-      open Function.Base
 
   -- learner-correct : (bound : ℕ → ℕ)
   --                  → Learner-Correct learner.δ learner.q₀ bound
@@ -262,25 +225,27 @@ module Game-Init {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Te
          (n : ℕ) -- the number of interest
          where
     open Learner-Correct correct
-    -- main-induction : (steps-remaining : ℕ) (l : C)
-    --                  → (allows l n)
-    --                  → bound n ≤ steps-remaining + ticks l -- ticks may grow faster than 1 per query
-    --                  → iterate-M steps-remaining game-step' l ⊧M∀ λ l' → allows l' n
-    -- main-induction ℕ.zero l n∈l bound≤s+t t = inj₂ n∈l
-    -- main-induction (ℕ.suc k) l n∈l bound≤s+t t with (teacher.δ (learner.δ l) t)
-    -- ... | inj₁ x = inj₁ tt
-    -- ... | inj₂ (t' , l') = main-induction k l' {!!} {!!} t'
+
+    game-step-prop' : (l : C) → allows l n → M T (Σ ((ℕ → Set) × C) (q'-correct n (ticks l)))
+    game-step-prop' l n∈l = teacher.δ (F∀elim ⟦F learner.δ l ⟧ (preserve n∈l))
+
+    proj₁∘game-step-prop' : (l : C) → (n∈l : allows l n) → (t : T) → game-step-prop (t , l) ≡ M-map proj₁ (game-step-prop' l n∈l) t
+    proj₁∘game-step-prop' l n∈l t =
+      begin
+      game-step-prop (t , l)  ≡⟨ cong (λ - → teacher.δ - t) (proj₁∘F∀elim (preserve n∈l)) ⟩
+      teacher.δ (F-map proj₁ (F∀elim ⟦F learner.δ l ⟧ (preserve n∈l))) t ≡⟨ teacher.natural proj₁ _ t ⟨
+      M-map proj₁ (teacher.δ (F∀elim ⟦F learner.δ l ⟧ (preserve n∈l))) t
+      ∎
+      where
+        open ≡-Reasoning
+
     -- main-induction : (steps-remaining : ℕ) (t : T) (l : C)
     --                  → (allows l n)
     --                  → bound n ≤ steps-remaining + ticks l -- ticks may grow faster than 1 per query
-    --                  → learner-wins (t , l) steps-remaining
-    --                    ⊎ -- or
-    --                    number n is-excluded-within steps-remaining rounds-from (t , l)
-    -- main-induction ℕ.zero t q q-allows-n bound≤ticks = ⊥-elim (<⇒≱ (ticks-below-bound q n q-allows-n) bound≤ticks)
-    -- main-induction (ℕ.suc steps-rem) t l l-allows-n steps≤l  =
-    --   {!!}
-      -- case (teacher.δ ⟦F learner.δ l ⟧ t) of λ
-      -- { (inj₁ x) → inj₁ {!!}
-      -- ; (inj₂ y) → {!!}
-      -- }
+    --                  → learner (t , l) guesses n within steps-remaining rounds
+    -- main-induction ℕ.zero t l n∈l bound≤tick = ⊥-elim (ℕ.<⇒≱ (ticks-below-bound l n n∈l) bound≤tick)
+    -- main-induction (ℕ.suc s) t l n∈l bound≤tick rewrite (?) = {!teacher.δ (F∀elim ⟦F learner.δ l ⟧ (preserve n∈l)) t!} -- with (game-step-prop (t , l)) -- (teacher.δ (F∀elim ⟦F learner.δ l ⟧ (preserve n∈l)) t)
+    -- ... | inj₁ _ = tt -- teacher surrenders
+    -- ... | inj₂ (t' , _∈response , l') = λ n∈response →
+    --     main-induction s t' l' {!preserve l n n∈l!} {!proj₁∘F∀elim (preserve n∈l)!}
 
