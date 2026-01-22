@@ -61,11 +61,11 @@ _⊧F∀_ : {ℓ ℓ' : Level} {X : Set ℓ} → F X → (P : X → Set ℓ') �
 _⊧F∀_ (bisect hyp ret next) P = ∀ resp → P (next resp)
 
 -- If every successor state satisfies P, then we can pull this predicate into the query:
-F∀elim : {ℓ ℓ' : Level} {X : Set ℓ} → (query : F X) → {P : X → Set ℓ'} → query ⊧F∀ P → F (Σ X P)
-F∀elim (bisect hyp ret next) prop = bisect hyp ret (λ resp → next resp , prop resp)
+F∀-elim : {ℓ ℓ' : Level} {X : Set ℓ} → (query : F X) → {P : X → Set ℓ'} → query ⊧F∀ P → F (Σ X P)
+F∀-elim (bisect hyp ret next) prop = bisect hyp ret (λ resp → next resp , prop resp)
 
 -- And if we project the predicate away, we again obtain the original query:
-proj₁∘F∀elim : {ℓ ℓ' : Level} {X : Set ℓ} → {query : F X} → {P : X → Set ℓ'} → (res : query ⊧F∀ P) → F-map proj₁ (F∀elim query res) ≡ query
+proj₁∘F∀elim : {ℓ ℓ' : Level} {X : Set ℓ} → {query : F X} → {P : X → Set ℓ'} → (res : query ⊧F∀ P) → F-map proj₁ (F∀-elim query res) ≡ query
 proj₁∘F∀elim {query = bisect hyp ret next} _ = refl
 
 -- When modelling the teacher, we allow the teacher to have the following side-effects:
@@ -203,14 +203,14 @@ module Game-Init {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Te
     open Learner-Correct correct
 
     game-step-prop' : (l : C) → allows l n → M T (Σ ((ℕ → Set) × C) (q'-correct n (ticks l)))
-    game-step-prop' l n∈l = teacher.δ (F∀elim ⟦F learner.δ l ⟧ (preserve n∈l))
+    game-step-prop' l n∈l = teacher.δ (F∀-elim ⟦F learner.δ l ⟧ (preserve n∈l))
 
     proj₁∘game-step-prop' : (l : C) → (n∈l : allows l n) → (t : T) → game-step-prop (t , l) ≡ M-map proj₁ (game-step-prop' l n∈l) t
     proj₁∘game-step-prop' l n∈l t =
       begin
       game-step-prop (t , l)  ≡⟨ cong (λ - → teacher.δ - t) (proj₁∘F∀elim (preserve n∈l)) ⟨
-      teacher.δ (F-map proj₁ (F∀elim ⟦F learner.δ l ⟧ (preserve n∈l))) t ≡⟨ teacher.natural proj₁ _ t ⟨
-      M-map proj₁ (teacher.δ (F∀elim ⟦F learner.δ l ⟧ (preserve n∈l))) t
+      teacher.δ (F-map proj₁ (F∀-elim ⟦F learner.δ l ⟧ (preserve n∈l))) t ≡⟨ teacher.natural proj₁ _ t ⟨
+      M-map proj₁ (teacher.δ (F∀-elim ⟦F learner.δ l ⟧ (preserve n∈l))) t
       ∎
       where
         open ≡-Reasoning
@@ -220,7 +220,7 @@ module Game-Init {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Te
                      → bound n ≤ steps-remaining + ticks l -- ticks may grow faster than 1 per query
                      → learner (t , l) guesses n within steps-remaining rounds
     main-induction ℕ.zero t l n∈l bound≤tick = ⊥-elim (ℕ.<⇒≱ (ticks-below-bound l n n∈l) bound≤tick)
-    main-induction (ℕ.suc s) t l n∈l bound≤tick rewrite (proj₁∘game-step-prop' l n∈l t) with (teacher.δ (F∀elim ⟦F learner.δ l ⟧ (preserve n∈l)) t)
+    main-induction (ℕ.suc s) t l n∈l bound≤tick rewrite (proj₁∘game-step-prop' l n∈l t) with (teacher.δ (F∀-elim ⟦F learner.δ l ⟧ (preserve n∈l)) t)
     ... | (inj₁ _) = tt -- teacher surrenders
     ... | (inj₂ (t' , (_∈response , l') , l'-prop )) = λ n∈response →
       let
