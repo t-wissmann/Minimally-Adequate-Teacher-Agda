@@ -64,8 +64,8 @@ F-map f = F-map-context (λ _ _ → f)
 proj₁∘⟦F⟧ : ∀ {ℓ : Level} {X : Set ℓ} {query : F X} → F-map proj₁ (⟦F query ⟧) ≡ query
 proj₁∘⟦F⟧ {query = bisect hyp ret next} = refl
 
-_⊧F∀_ : {ℓ ℓ' : Level} {X : Set ℓ} → F X → (P : ℕ → WrongNat → X → Set ℓ') → Set ℓ'
-_⊧F∀_ (bisect hyp ret next) P = ∀ resp → P hyp resp (next resp)
+_⊧F∀_ : {ℓ ℓ' : Level} {X : Set ℓ} → F X → (P : X → Set ℓ') → Set ℓ'
+_⊧F∀_ (bisect hyp ret next) P = ∀ resp → P (next resp)
 
 -- the property that in a query with successor states in X, all
 -- sound successor states satisfy property P
@@ -159,9 +159,10 @@ record Learner-Correct {ℓc : Level} {C : Set ℓc} (c : Learnerδ C) (q₀ : C
     -- the learner knows that 'n' is correct, it takes one more query to correctly guess it
     ticks-below-bound : ∀ q n → allows q n → ticks q < bound n
     -- if a learner state allows the hidden number n,
-    -- then the successor q' (after the teacher's response) of q must still allow n
+    -- and if the teacher's response still allows n,
+    -- then the successor q' of q must still allow n
     -- and must have an increased tick counter
-    preserve : ∀ q n → allows q n → (c q) ⊧F∀ (λ hyp resp q' → ⟦WrongNat resp ⟧ hyp n → allows q' n × ticks q < ticks q')
+    preserve : ∀ q n → allows q n → ⟦F c q ⟧ ⊧F∀ λ {  (q' , _∈response) → n ∈response → allows q' n × ticks q < ticks q' }
 
 
 -- the property that the teacher has surrendered, i.e. the property
