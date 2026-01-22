@@ -1,0 +1,35 @@
+{-# OPTIONS --safe #-}
+
+open import Level
+open import Data.Sum as ⊎
+open import Data.Nat
+open import Data.Sum.Properties as ⊎
+open import Function.Base
+
+open import Relation.Binary.PropositionalEquality 
+
+module Utils where
+
+⊎-map₂∘map₂ : ∀ {a b c e : Level} {A : Set a} {B : Set b} {C : Set c} {E : Set e} (f : B → C)  (g : A → B)
+            → ⊎.map₂ f ∘ ⊎.map₂ g ≗ ⊎.map₂ {A = E} (f ∘ g)
+⊎-map₂∘map₂ {E = E} f g x =
+  begin
+  ⊎.map₂ f (⊎.map₂ g x) ≡⟨⟩
+  ⊎.map id f (⊎.map id g x) ≡⟨ map-map x ⟩
+  ⊎.map (id ∘ id) (f ∘ g) x ≡⟨ map-cong (λ _ → refl) (λ _ → refl) x ⟩
+  ⊎.map₂ (f ∘ g) x
+  ∎
+  where open ≡-Reasoning
+  
+ 
+
+
+-- a helper that iterates an endomap on X with exceptions in R.
+-- We interpret the exception R as the teacher surrendering
+iterate : ∀ {ℓ ℓr} {X : Set ℓ} {R : Set ℓr} → ℕ → (X → R ⊎ X) → (X → R ⊎ X)
+iterate ℕ.zero _ = inj₂
+iterate {ℓ} (ℕ.suc n) f q = case (f q) of λ
+  { (inj₁ r) → inj₁ r
+  ; (inj₂ q') → iterate n f q'
+  }
+
