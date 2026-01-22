@@ -134,26 +134,17 @@ module Game {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Teacher
        → learner (t' , l') guesses cand within r rounds
     }
 
-module Game-Init {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Teacher-on T) (learner : Learner-on C) where
-  private
-    module teacher = Teacher-on teacher
-    module learner = Learner-on learner
-
-  -- import above Game module for learner's and teacher's transition functions
-  open Game T C teacher.δ learner.δ
-
-
-  -- only a sanity check: game-step-prop yields same data as game-step, just with the additional predicate: 
-  proj∘game-step-prop : ∀ (q : T × C) → game-step q ≡ ⊎.map₂ (Σ.map₂ proj₂) (game-step-prop q)
-  proj∘game-step-prop (t , l) =
+  -- only a sanity check: if the teacher is natural, then game-step-prop yields same data
+  -- as game-step, just with the additional predicate: 
+  proj∘game-step-prop : TeacherIsNatural teacher → (q : T × C) → game-step q ≡ ⊎.map₂ (Σ.map₂ proj₂) (game-step-prop q)
+  proj∘game-step-prop teacher-natural (t , l) =
     begin
     game-step (t , l)  ≡⟨⟩
-    teacher.δ (learner.δ l) t ≡⟨ cong (λ - → teacher.δ - t) proj₂∘⟦F⟧ ⟨
-    teacher.δ (F-map proj₂ ⟦F learner.δ l ⟧) t ≡⟨ teacher.natural proj₂ _ t ⟨
-    M-map proj₂ (teacher.δ ⟦F learner.δ l ⟧) t   ≡⟨⟩
+    teacher (learner l) t ≡⟨ cong (λ - → teacher - t) proj₂∘⟦F⟧ ⟨
+    teacher (F-map proj₂ ⟦F learner l ⟧) t ≡⟨ teacher-natural proj₂ _ t ⟨
+    M-map proj₂ (teacher ⟦F learner l ⟧) t   ≡⟨⟩
     ⊎.map₂ (Σ.map₂ proj₂) (game-step-prop (t , l))
     ∎
     where
       open ≡-Reasoning
-
 
