@@ -13,6 +13,8 @@ import Moore
 
 -- the learning types and algorithms for the number guessing game:
 import NatLearning
+-- sufficient criteria for learner correctness:
+import NatLearnerCorrectness
 import NatExamples.LinearLearner
 
 import Learner.Enumerator
