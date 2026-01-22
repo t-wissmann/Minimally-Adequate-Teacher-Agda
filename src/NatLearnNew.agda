@@ -239,13 +239,25 @@ module Game-Init {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Te
       where
         open ≡-Reasoning
 
-    -- main-induction : (steps-remaining : ℕ) (t : T) (l : C)
-    --                  → (allows l n)
-    --                  → bound n ≤ steps-remaining + ticks l -- ticks may grow faster than 1 per query
-    --                  → learner (t , l) guesses n within steps-remaining rounds
-    -- main-induction ℕ.zero t l n∈l bound≤tick = ⊥-elim (ℕ.<⇒≱ (ticks-below-bound l n n∈l) bound≤tick)
-    -- main-induction (ℕ.suc s) t l n∈l bound≤tick rewrite (?) = {!teacher.δ (F∀elim ⟦F learner.δ l ⟧ (preserve n∈l)) t!} -- with (game-step-prop (t , l)) -- (teacher.δ (F∀elim ⟦F learner.δ l ⟧ (preserve n∈l)) t)
-    -- ... | inj₁ _ = tt -- teacher surrenders
-    -- ... | inj₂ (t' , _∈response , l') = λ n∈response →
-    --     main-induction s t' l' {!preserve l n n∈l!} {!proj₁∘F∀elim (preserve n∈l)!}
+    main-induction : (steps-remaining : ℕ) (t : T) (l : C)
+                     → (allows l n)
+                     → bound n ≤ steps-remaining + ticks l -- ticks may grow faster than 1 per query
+                     → learner (t , l) guesses n within steps-remaining rounds
+    main-induction ℕ.zero t l n∈l bound≤tick = ⊥-elim (ℕ.<⇒≱ (ticks-below-bound l n n∈l) bound≤tick)
+    main-induction (ℕ.suc s) t l n∈l bound≤tick rewrite (proj₁∘game-step-prop' l n∈l t) with (teacher.δ (F∀elim ⟦F learner.δ l ⟧ (preserve n∈l)) t)
+    ... | (inj₁ _) = tt -- teacher surrenders
+    ... | (inj₂ (t' , (_∈response , l') , l'-prop )) = λ n∈response →
+      let
+        n∈l' , ticks-l<ticks-l' = l'-prop n∈response
+        open ≤-Reasoning
+        bound[n]≤s+ticks-l' : bound n ≤ s + ticks l'
+        bound[n]≤s+ticks-l' =
+          begin
+          bound n ≤⟨ bound≤tick ⟩
+          1 + s + ticks l ≡⟨ ℕ.+-suc s _ ⟨
+          s + (1 + ticks l) ≤⟨ +-mono-≤ (≤-reflexive refl) ticks-l<ticks-l' ⟩
+          s + ticks l'
+          ∎
+      in
+      main-induction s t' l' n∈l' bound[n]≤s+ticks-l'
 
