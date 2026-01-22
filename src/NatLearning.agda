@@ -2,32 +2,17 @@
 
 open import Level
 
-open import Data.Unit
 open import Data.Empty
 open import Data.Nat as ℕ hiding (_⊔_)
 open import Data.Nat.Properties as ℕ
 open import Data.Product
-open import Relation.Binary.PropositionalEquality -- using (_≡_; sym; refl)
-open import Data.Sum as ⊎
-open import Data.Sum.Properties as ⊎
-open import Data.Sum.Relation.Unary.All as ⊎
-open import Effect.Monad using (RawMonad)
-import Data.Sum.Effectful.Left as Sum
-open import Relation.Binary.Definitions using (tri<; tri≈; tri>)
-open import Relation.Binary.PropositionalEquality.Core using (cong; cong₂)
-open import Relation.Nullary.Negation
-open import Data.Sum as ⊎
-open import Data.Product.Base
-open import Relation.Binary.Definitions
 open import Data.Product.Base as Σ
-open import Function.Base renaming (_∘_ to _∘a_)
-open import Data.Nat.Properties using (≤-reflexive; ≤-trans; <⇒≤)
-open import Relation.Unary as Unary
+open import Data.Sum as ⊎
+open import Data.Unit
+open import Function.Base using (case_of_)
+open import Relation.Binary.Definitions
+open import Relation.Binary.PropositionalEquality
 
-open import Categories.Category using (_[_,_])
-open import Categories.Category.Core
-open import Categories.Category.SubCategory
-open import Categories.Category.Instance.Sets
 
 open import Utils
 open import ByForgetful
@@ -49,53 +34,48 @@ data F {ℓ : Level} (X : Set ℓ) : Set (ℓ ⊔ ℓr) where
   -- there is only one kind of query: guessing a number
   bisect : (hyp : ℕ) → (ret : R) → (next : WrongNat → X) → F X
 
+-- We can define the semantics of such a query by first defining the
+-- semantics of WrongNat:
 ⟦WrongNat_⟧ : WrongNat → ℕ → ℕ → Set
 ⟦WrongNat_⟧ too-low hyp truth = hyp < truth
 ⟦WrongNat_⟧ too-high hyp truth = hyp > truth
 
+-- The semantics of a query 'F X' annotates each successor state in X
+-- with a predicate on ℕ reporting the information obtained from the query.
+-- This means that in the respective successor state after a query, we can assume
+-- that the hidden number satisfies the predicate.
+⟦F_⟧ : {ℓ : Level} {X : Set ℓ} → F X → F ((ℕ → Set) × X)
+⟦F_⟧ (bisect hyp ret next) = bisect hyp ret λ wn → ⟦WrongNat wn ⟧ hyp , next wn
 
--- F-map but providing some context:
-F-map-context : {ℓ ℓ'  : Level} {X : Set ℓ} {Y : Set ℓ'} → (f : ℕ → WrongNat → X → Y) → F X → F Y
-F-map-context f (bisect hyp ret next) = bisect hyp ret λ r → f hyp r (next r)
-
+-- The datatype F allows the map operations of functors:
 F-map : {ℓ ℓ'  : Level} {X : Set ℓ} {Y : Set ℓ'} → (f : X → Y) → F X → F Y
 F-map f (bisect hyp ret next) = bisect hyp ret (λ r → f (next r))
 
--- the semantics of a query 'F X' annotates each successor state in X
--- with a predicate on ℕ reporting the information obtained from the query.
-⟦F_⟧ : {ℓ : Level} {X : Set ℓ} → F X → F ((ℕ → Set) × X)
-⟦F_⟧ = F-map-context λ hyp wn x → ⟦WrongNat wn ⟧ hyp , x
-
+-- If we project away the predicate of the semantics, we obtain the original query:
 proj₂∘⟦F⟧ : ∀ {ℓ : Level} {X : Set ℓ} {query : F X} → F-map proj₂ (⟦F query ⟧) ≡ query
 proj₂∘⟦F⟧ {query = bisect hyp ret next} = refl
 
--- the property that every successor state in X satisfy the property P:
+-- The following is a property stating every successor state in a query satisfies the
+-- predicate P:
 _⊧F∀_ : {ℓ ℓ' : Level} {X : Set ℓ} → F X → (P : X → Set ℓ') → Set ℓ'
 _⊧F∀_ (bisect hyp ret next) P = ∀ resp → P (next resp)
 
+-- If every successor state satisfies P, then we can pull this predicate into the query:
 F∀elim : {ℓ ℓ' : Level} {X : Set ℓ} → (query : F X) → {P : X → Set ℓ'} → query ⊧F∀ P → F (Σ X P)
 F∀elim (bisect hyp ret next) prop = bisect hyp ret (λ resp → next resp , prop resp)
 
-proj₁∘F∀elim : {ℓ ℓ' : Level} {X : Set ℓ} → {query : F X} → {P : X → Set ℓ'} → (res : query ⊧F∀ P) → query ≡ F-map proj₁ (F∀elim query res)
+-- And if we project the predicate away, we again obtain the original query:
+proj₁∘F∀elim : {ℓ ℓ' : Level} {X : Set ℓ} → {query : F X} → {P : X → Set ℓ'} → (res : query ⊧F∀ P) → F-map proj₁ (F∀elim query res) ≡ query
 proj₁∘F∀elim {query = bisect hyp ret next} _ = refl
 
--- the monadic effect of the teacher:
+-- When modelling the teacher, we allow the teacher to have the following side-effects:
+-- (1) The teacher may have an internal state T
+-- (2) The teacher can surrender by throwing an exception of type R
 M : ∀ {ℓt ℓ : Level} (T : Set ℓt) → (X : Set ℓ) → Set (ℓ ⊔ ℓt ⊔ ℓr)
 M T X = T → (R ⊎ (T × X))
 
--- the property that all successors under the monad M satisfy some property
-_⊧M∀_ : ∀ {ℓt ℓ p : Level} {T : Set ℓt} → {X : Set ℓ} → M T X → (P : X → Set p) → Set _
-_⊧M∀_ {T = T} mtx P = ∀ (t : T) → ⊎.All (λ _ → ⊤) (λ {(_ , x) → P x }) (mtx t)
-
 M-map : ∀ {ℓt ℓ : Level} {T : Set ℓt} → {X : Set ℓ} → {ℓ' : Level} → {Y : Set ℓ'} → (X → Y) → (M T X → M T Y)
 M-map f MTX t = ⊎.map₂ (Σ.map₂ f) (MTX t)
-
-iterate-M : ∀ {ℓt ℓ : Level} {T : Set ℓt} → {X : Set ℓ} → ℕ → (X → M T X) → (X → M T X)
-iterate-M ℕ.zero _ x t = inj₂ (t , x)
-iterate-M {ℓ} (ℕ.suc n) f x t = case (f x t) of λ
-  { (inj₁ r) → inj₁ r
-  ; (inj₂ (t' , x')) → iterate-M n f x' t'
-  }
 
 -- A teacher with the internal state T:
 Teacherδ : ∀ {ℓt : Level} (T : Set ℓt) → Setω
@@ -202,7 +182,7 @@ module Game-Init {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Te
   open Game T C teacher.δ learner.δ
 
 
-  -- using teacher's naturality, we can show that game-step-prop is just game-step with additional data:
+  -- only a sanity check: game-step-prop yields same data as game-step, just with the additional predicate: 
   proj∘game-step-prop : ∀ (q : T × C) → game-step q ≡ ⊎.map₂ (Σ.map₂ proj₂) (game-step-prop q)
   proj∘game-step-prop (t , l) =
     begin
@@ -214,16 +194,6 @@ module Game-Init {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Te
     ∎
     where
       open ≡-Reasoning
-
-  -- learner-correct : (bound : ℕ → ℕ)
-  --                  → Learner-Correct learner.δ learner.q₀ bound
-  --                  → ∀ n -- for every potential number n after (bound n) rounds
-  --                     → -- the learner either wins:
-  --                       learner-wins (teacher.q₀ , learner.q₀) (bound n)
-  --                       ⊎ -- or
-  --                       -- the teacher's answer made 'n' impossible
-  --                       number n is-excluded-within (bound n) rounds-from (teacher.q₀ , learner.q₀)
-  -- learner-correct bound learner-correct n = {!!}
 
   module learner-correct-proof-details
          (bound : ℕ → ℕ)
@@ -238,7 +208,7 @@ module Game-Init {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Te
     proj₁∘game-step-prop' : (l : C) → (n∈l : allows l n) → (t : T) → game-step-prop (t , l) ≡ M-map proj₁ (game-step-prop' l n∈l) t
     proj₁∘game-step-prop' l n∈l t =
       begin
-      game-step-prop (t , l)  ≡⟨ cong (λ - → teacher.δ - t) (proj₁∘F∀elim (preserve n∈l)) ⟩
+      game-step-prop (t , l)  ≡⟨ cong (λ - → teacher.δ - t) (proj₁∘F∀elim (preserve n∈l)) ⟨
       teacher.δ (F-map proj₁ (F∀elim ⟦F learner.δ l ⟧ (preserve n∈l))) t ≡⟨ teacher.natural proj₁ _ t ⟨
       M-map proj₁ (teacher.δ (F∀elim ⟦F learner.δ l ⟧ (preserve n∈l))) t
       ∎
@@ -266,4 +236,17 @@ module Game-Init {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Te
           ∎
       in
       main-induction s t' l' n∈l' bound[n]≤s+ticks-l'
+
+
+  -- Main correctness theorem for learners: The properties in above Learner-Correct
+  -- are sufficient for the learner to 'win' every learning game for every hidden
+  -- number n.
+  learner-correct : (bound : ℕ → ℕ)
+                   → Learner-Correct learner.δ learner.q₀ bound
+                   → ∀ n → learner (teacher.q₀ , learner.q₀) guesses n within (bound n) rounds
+  learner-correct bound learner-correct n =
+    main-induction (bound n) teacher.q₀ learner.q₀ (q₀-correct n) (m≤m+n (bound n) _)
+    where
+      open Learner-Correct learner-correct
+      open learner-correct-proof-details bound learner-correct n
 
