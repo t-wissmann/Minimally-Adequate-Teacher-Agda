@@ -33,20 +33,26 @@ open import Utils
 open import ByForgetful
 
 module NatLearnNew {ℓr : Level} (R : Set ℓr) where
--- a toy example for the game of guessing natural numbers
-
--- the response from the teacher if the guessed number is wrong:
+-- A simple learning interface for the game of guessing natural numbers.
+-- Here, there is only one query: the learner guesses a number.
+-- Together with the hypothesis, the learner provides a value of type 'R'
+-- (intuitively the return type) which is the result of the entire game if
+-- the hypothesis is correct.
+-- If the guess is wrong, the teacher responds either
+-- 'too-low' or 'too-high', which we define first:
 data WrongNat : Set where
   too-high : WrongNat -- the learner's guess was too high
   too-low : WrongNat -- the learner's guess was too low
+
+-- With this type, we can define the interface 
+data F {ℓ : Level} (X : Set ℓ) : Set (ℓ ⊔ ℓr) where
+  -- there is only one kind of query: guessing a number
+  bisect : (hyp : ℕ) → (ret : R) → (next : WrongNat → X) → F X
 
 ⟦WrongNat_⟧ : WrongNat → ℕ → ℕ → Set
 ⟦WrongNat_⟧ too-low hyp truth = hyp < truth
 ⟦WrongNat_⟧ too-high hyp truth = hyp > truth
 
-data F {ℓ : Level} (X : Set ℓ) : Set (ℓ ⊔ ℓr) where
-  -- there is only one kind of query: guessing a number
-  bisect : (hyp : ℕ) → (ret : R) → (next : WrongNat → X) → F X
 
 -- F-map but providing some context:
 F-map-context : {ℓ ℓ'  : Level} {X : Set ℓ} {Y : Set ℓ'} → (f : ℕ → WrongNat → X → Y) → F X → F Y

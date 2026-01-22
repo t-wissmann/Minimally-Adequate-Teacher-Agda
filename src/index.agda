@@ -17,7 +17,5 @@ import Learner.L-Star
 -- import Learner.L-Sharp -- does not compile at the moment
 
 import ByForgetful
-import NatLearn
 import NatLearnNew
 import NatExamples.LinearLearner
-import NatLinearLearner
