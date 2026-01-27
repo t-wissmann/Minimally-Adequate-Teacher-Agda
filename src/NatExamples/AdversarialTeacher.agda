@@ -19,15 +19,24 @@ open import Utils
 module NatExamples.AdversarialTeacher {ℓr : Level} (R : Set ℓr) where
 open import NatLearning R
 
+record Interval : Set where
+  constructor [_,+_]
+  field
+    low : ℕ
+    len : ℕ
+
+_⊧_ : Interval → ℕ → Set
+[ low ,+ len ] ⊧ k = low ≤ k × k ≤ low + len
+
 record AdversarialTeacher (bound : ℕ) : Set where
   -- the adversarial teacher that has some number
   -- in the interval [low .. low + len + 1]
   constructor adv-teacher
   field
-    low : ℕ
-    len : ℕ
+    interval : Interval
+  open Interval interval
+  field
     len≤bound : bound ≤ len
-  high = 1 + low + len
 
 -- create an adversarial teacher with
 -- a lower bound 'low' and 'options' many possible numbers
@@ -65,73 +74,25 @@ bisect-cases (ℕ.suc n) _ | tri≈ _ refl _ = go-either
   where open ≤-Reasoning
 
 δ₀ : ∀ {b} → AdversarialTeacher b → ℕ → Maybe (WrongNat × (AdversarialTeacher ⌊ b /2⌋))
-δ₀ (adv-teacher low len b≤l) hyp with (low +?≡ hyp)
-... | inj₂ hyp<low = just (too-low , (adv-teacher low len (≤-trans (⌊n/2⌋≤n _) b≤l)))
+δ₀ (adv-teacher [ low ,+ len ] b≤l) hyp with (low +?≡ hyp)
+... | inj₂ hyp<low = just (too-low , (adv-teacher [ low ,+ len ] (≤-trans (⌊n/2⌋≤n _) b≤l)))
 ... | inj₁ (m , refl) with (m +?≡ len)
-...   | inj₂ len<m = just (too-high , (adv-teacher low len (≤-trans (⌊n/2⌋≤n _) b≤l)))
+...   | inj₂ len<m = just (too-high , (adv-teacher [ low ,+ len ] (≤-trans (⌊n/2⌋≤n _) b≤l)))
 ...   | inj₁ (k , refl) with bisect-cases m k
 ...     | go-nowhere = nothing
 ...     | go-left m>k =
            just
              (too-high
-             , adv-teacher low m ⌊ ≤-trans b≤l (+-monoʳ-≤ m (<⇒≤ m>k)) /2⌋-adj)
+             , adv-teacher [ low ,+ m ] ⌊ ≤-trans b≤l (+-monoʳ-≤ m (<⇒≤ m>k)) /2⌋-adj)
 ...     | go-either =
            just
              (too-high
-             , adv-teacher low m ⌊ b≤l /2⌋-adj)
+             , adv-teacher [ low ,+ m ] ⌊ b≤l /2⌋-adj)
 ...     | go-right m<k = just (too-low
-             , adv-teacher ((1 + m) + low) k ⌊ ≤-trans b≤l (+-monoˡ-≤ k (<⇒≤ m<k)) /2⌋-adj)
-  -- case ≤-<-connex m k of λ
-  -- { (inj₂ k<m) → just (too-high , adv-teacher low {!!} {!!})
-  -- ; (inj₁ m≤k) → {!!}
-  -- }
-  -- = do
-  -- yes low≤hyp ← low ≤? hyp
-  --     where no _ → just (too-low , st) -- if hyp is below low, 
+             , adv-teacher [ (1 + m) + low ,+ k ] ⌊ ≤-trans b≤l (+-monoˡ-≤ k (<⇒≤ m<k)) /2⌋-adj)
 
-  -- yes hyp≤low+len ← hyp ≤? (low + len)
-  --     where no _ → just (too-high , st)
-
-  -- {!!}
-  -- from now on, we know that hyp is in the interval [low, high)
-  -- let m , low+m≡hyp = m≤n⇒m+k≡n low≤hyp
-  -- let k , 1+hyp+k≡high = m≤n⇒m+k≡n hyp<high
-  -- case ≤-<-connex m k of λ
-  --   { (inj₁ m≤k) →
-  --       do
-  --       yes 0<k ← 0 <? k
-  --           -- if k is 0, then m 0 and so
-  --           -- low + 1 ≡ high and so the only consistent answer
-  --           -- is accepting the hypothesis:
-  --           where no k≡0 → nothing
-  --       just (too-low , {!!}
-  --         -- adv-teacher {1 + hyp} {high} (begin
-  --         -- still-≡ (1 + hyp) ≡⟨ +-identityʳ _ ⟨
-  --         -- still-≡ (1 + hyp + 0) ≤⟨ +-mono-≤-< (≤-reflexive refl ) 0<k ⟩
-  --         -- 1 + hyp + k ≡⟨ 1+hyp+k≡high ⟩
-  --         -- high
-  --         -- ∎
-  --         )
-  --   ; (inj₂ k<m) →
-  --       just (too-high , {!!}
-  --         -- adv-teacher {low} {hyp}
-  --         -- (begin
-  --         -- still-≡ low ≡⟨ +-identityʳ _ ⟨
-  --         -- still-≡ (low + 0) ≤⟨ +-mono-≤-< (≤-reflexive refl) (m<n⇒0<n k<m) ⟩
-  --         -- low + m ≡⟨ low+m≡hyp ⟩
-  --         -- hyp
-  --         -- ∎)
-  --         )
-  --   }
-  -- where
-  --   open AdversarialTeacher st
-  --   _>>=_ : ∀ {ℓ} {X : Set ℓ} → X → ∀ {ℓ'} {Y : Set ℓ'} → (X → Y) → Y
-  --   x >>= f = f x
-  --   open ≤-Reasoning
-  --   still-≡ = ℕ.suc -- a helper notation to prove < using ≤-Reasoning
-
--- δ-nat : ∀ {b} → Teacherδ (AdversarialTeacher b)
--- δ-nat {b} = mkTeacherδ (δ₀ {b})
+δ-nat : Teacherδ (AdversarialTeacher 0)
+δ-nat = mkTeacherδ (δ₀)
 
 -- module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
 --   open Game AdversarialTeacher C δ-nat learner
