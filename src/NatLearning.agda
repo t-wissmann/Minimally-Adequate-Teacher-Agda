@@ -98,11 +98,11 @@ Teacherδ T = ∀ {ℓ : Level} {X : Set ℓ} → F X → M T X
 -- In the simple example of NatLearning, a teacher is essentially a map
 -- from internal state and hypothesis to either 'nothing' if the hypothesis
 -- is correct or a pair of a new successor state and the answer of type WrongNat.
-mkTeacherδ : ∀ {ℓt : Level} {T : Set ℓt} → (T → ℕ → Maybe (T × WrongNat) ) → Teacherδ T
+mkTeacherδ : ∀ {ℓt : Level} {T : Set ℓt} → (T → ℕ → Maybe (WrongNat × T) ) → Teacherδ T
 mkTeacherδ f (bisect hyp ret next) st =
   case (f st hyp) of λ
   { nothing → inj₁ ret
-  ; (just (st' , wrong)) → inj₂ (st' , next wrong)
+  ; (just (wrong , st')) → inj₂ (st' , next wrong)
   }
 
 -- ^- the teacher is essentially an F-algebra in the kleisli category
@@ -137,6 +137,18 @@ module Game {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Teacher
   -- that are still possible according to the teacher's current response:
   game-step-prop : T × C → R ⊎ (T × (ℕ → Set) × C)
   game-step-prop (t , l) = teacher ⟦F learner l ⟧ t
+
+  -- if we know that the hidden number satisfies a certain predicate,
+  -- let the game run for a certain number of runs
+  -- and return the then resulting predicate
+  run-game : (ℕ → Set) → T × C → ℕ → R ⊎ (ℕ → Set)
+  run-game pred (t , l) ℕ.zero = inj₂ pred
+  run-game pred (t , l) (ℕ.suc r) =
+    case game-step-prop (t , l) of λ
+    { (inj₁ ret) → inj₁ ret
+    ; (inj₂ (t' , _∈response , l')) →
+      run-game (λ x → pred x × x ∈response) (t' , l') r
+    }
 
   -- The following property states that in the state q of the game (i.e. teacher
   -- and learner state), the learner within the next r rounds, if the hidden

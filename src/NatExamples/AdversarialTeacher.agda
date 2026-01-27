@@ -27,11 +27,9 @@ record AdversarialTeacher : Set where
     {low} : ℕ
     {high} : ℕ
     low<high : low < high
-  -- high : ℕ
-  -- high = low + len
 
-δ : AdversarialTeacher → ℕ → Maybe (WrongNat × AdversarialTeacher)
-δ st hyp = do
+δ₀ : AdversarialTeacher → ℕ → Maybe (WrongNat × AdversarialTeacher)
+δ₀ st hyp = do
   yes low≤hyp ← low ≤? hyp
       where no _ → just (too-low , st) -- if hyp is below low, 
 
@@ -71,4 +69,12 @@ record AdversarialTeacher : Set where
     x >>= f = f x
     open ≤-Reasoning
     still-≡ = ℕ.suc -- a helper notation to prove < using ≤-Reasoning
+
+δ-nat : Teacherδ AdversarialTeacher
+δ-nat = mkTeacherδ δ₀
+
+module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
+  open Game AdversarialTeacher C δ-nat learner
+
+  -- game-lower-bound : ∀ low len c n → ¬ learner (adv-teacher , c) guesses_within_rounds
 
