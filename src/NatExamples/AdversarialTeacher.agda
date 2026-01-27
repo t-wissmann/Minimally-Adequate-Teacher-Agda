@@ -28,7 +28,12 @@ record AdversarialTeacher : Set where
     {high} : ℕ
     low<high : low < high
 
-δ₀ : AdversarialTeacher → ℕ → Maybe (WrongNat × AdversarialTeacher)
+-- create an adversarial teacher with
+-- a lower bound 'low' and 'options' many possible numbers
+adv-teacher-+ : ℕ → ℕ → AdversarialTeacher
+adv-teacher-+ low options = adv-teacher {low} {1 + low + options} (s≤s (m≤m+n _ _))
+
+δ₀ : AdversarialTeacher → ℕ → Maybe (WrongNat × Σ[ t ∈ AdversarialTeacher]  )
 δ₀ st hyp = do
   yes low≤hyp ← low ≤? hyp
       where no _ → just (too-low , st) -- if hyp is below low, 
@@ -73,8 +78,18 @@ record AdversarialTeacher : Set where
 δ-nat : Teacherδ AdversarialTeacher
 δ-nat = mkTeacherδ δ₀
 
-module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
-  open Game AdversarialTeacher C δ-nat learner
-
-  -- game-lower-bound : ∀ low len c n → ¬ learner (adv-teacher , c) guesses_within_rounds
+-- module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
+--   open Game AdversarialTeacher C δ-nat learner
+-- 
+--   -- The adv-teacher-+ low len has the property that for every learner
+--   -- there is always some number still possible after log(len) rounds
+--   game-lower-bound : ∀ low len c →
+--                        ∃[ sec ]
+--                         low ≤ sec
+--                         × sec ≤ low + len
+--                         × still-possible (adv-teacher-+ low len , c) ⌊log₂ len ⌋ sec 
+--   game-lower-bound low ℕ.zero c = low , ≤-reflexive refl , m≤m+n _ _ , tt
+--   game-lower-bound low (ℕ.suc ℕ.zero) c = low , ≤-reflexive refl , m≤m+n _ _ , tt
+--   game-lower-bound low (ℕ.suc (ℕ.suc len)) c =
+--     {!!}
 

@@ -13,6 +13,7 @@ open import Data.Unit
 open import Function.Base using (case_of_)
 open import Relation.Binary.Definitions
 open import Relation.Binary.PropositionalEquality
+open import Relation.Nullary.Negation
 
 
 open import Utils
@@ -138,32 +139,48 @@ module Game {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Teacher
   game-step-prop : T × C → R ⊎ (T × (ℕ → Set) × C)
   game-step-prop (t , l) = teacher ⟦F learner l ⟧ t
 
-  -- if we know that the hidden number satisfies a certain predicate,
-  -- let the game run for a certain number of runs
-  -- and return the then resulting predicate
-  run-game : (ℕ → Set) → T × C → ℕ → R ⊎ (ℕ → Set)
-  run-game pred (t , l) ℕ.zero = inj₂ pred
-  run-game pred (t , l) (ℕ.suc r) =
-    case game-step-prop (t , l) of λ
-    { (inj₁ ret) → inj₁ ret
+  -- We encode the 'potential secret' as a predicat P on natural numbers
+  -- meaning:
+  --
+  --       P holds for k
+  --         <===>
+  --    we do not know whether k is the secret or not.
+  --
+  -- So in particular, if the teacher accepts a hypothesis (or if the teacher
+  -- simply surrenders), then the predicate is empty, because we then know
+  -- for every natural number whether it was the secret or not
+  still-possible : T × C → ℕ → (ℕ → Set)
+  still-possible q ℕ.zero = λ x → ⊤
+  still-possible q (ℕ.suc r) =
+    case game-step-prop q of λ
+    { (inj₁ ret) → (λ x → ⊥)
     ; (inj₂ (t' , _∈response , l')) →
-      run-game (λ x → pred x × x ∈response) (t' , l') r
+      λ x → x ∈response × still-possible (t' , l') r x
     }
 
   -- The following property states that in the state q of the game (i.e. teacher
   -- and learner state), the learner within the next r rounds, if the hidden
   -- number was 'cand'.
   learner_guesses_within_rounds : T × C → ℕ → ℕ → Set
-  learner q guesses cand within ℕ.zero rounds = ⊥ -- learner didn't guess n
-  learner q guesses cand within ℕ.suc r rounds =
+  learner q guesses secret within ℕ.zero rounds = ⊥ -- learner didn't guess n
+  learner q guesses secret within ℕ.suc r rounds =
     case game-step-prop q of λ
     { (inj₁ _) → ⊤ -- learner either guessed correctly or teacher surrendered
     ; (inj₂ (t' , _∈response , l')) →
-       -- if the teacher's response did not yet refute 'cand'
-       cand ∈response
+       -- if the teacher's response did not yet refute 'secret'
+       secret ∈response
        -- then the learner will guess it within the next r rounds:
-       → learner (t' , l') guesses cand within r rounds
+       → learner (t' , l') guesses secret within r rounds
     }
+
+  -- when running the game from state q for r rounds,
+  -- if the number x is still possible, it indeed means that the learner has not
+  -- yet guessed it:
+  still-possible⇒¬guess : ∀ q r x → still-possible q r x → ¬ (learner q guesses x within r rounds)
+  still-possible⇒¬guess q ℕ.zero x still-poss = λ ()
+  still-possible⇒¬guess q (ℕ.suc r) x still-poss with (game-step-prop q)
+  still-possible⇒¬guess q (ℕ.suc r) x (x∈resp , x-still-poss) | inj₂ (t' , _∈response , l') =
+    λ x∈resp⇒learner-guess → still-possible⇒¬guess (t' , l') r x x-still-poss (x∈resp⇒learner-guess x∈resp)
 
   -- only a sanity check: if the teacher is natural, then game-step-prop yields same data
   -- as game-step, just with the additional predicate: 
