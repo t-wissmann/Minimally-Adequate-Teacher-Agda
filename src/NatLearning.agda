@@ -6,6 +6,7 @@ open import Data.Empty
 open import Data.Nat as ℕ hiding (_⊔_)
 open import Data.Nat.Properties as ℕ
 open import Data.Product
+open import Data.Maybe
 open import Data.Product.Base as Σ
 open import Data.Sum as ⊎
 open import Data.Unit
@@ -93,6 +94,17 @@ M-map f MTX t = ⊎.map₂ (Σ.map₂ f) (MTX t)
 -- A teacher with the internal state T:
 Teacherδ : ∀ {ℓt : Level} (T : Set ℓt) → Setω
 Teacherδ T = ∀ {ℓ : Level} {X : Set ℓ} → F X → M T X
+
+-- In the simple example of NatLearning, a teacher is essentially a map
+-- from internal state and hypothesis to either 'nothing' if the hypothesis
+-- is correct or a pair of a new successor state and the answer of type WrongNat.
+mkTeacherδ : ∀ {ℓt : Level} {T : Set ℓt} → (T → ℕ → Maybe (T × WrongNat) ) → Teacherδ T
+mkTeacherδ f (bisect hyp ret next) st =
+  case (f st hyp) of λ
+  { nothing → inj₁ ret
+  ; (just (st' , wrong)) → inj₂ (st' , next wrong)
+  }
+
 -- ^- the teacher is essentially an F-algebra in the kleisli category
 --    of the state monad (with state T) extended by the exception monad
 --    transformer (R ⊎ (-)). If the teacher returns R, then this

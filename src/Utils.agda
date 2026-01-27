@@ -39,3 +39,4 @@ m≤n⇒m+k≡n : ∀ {m n : ℕ} → m ≤ n → Σ[ k ∈ ℕ ] m + k ≡ n
 m≤n⇒m+k≡n {m} {n} z≤n = n , refl
 m≤n⇒m+k≡n (s≤s {m} {n} m≤n) with (m≤n⇒m+k≡n m≤n)
 ... | (k , m+k≡n) = k , cong ℕ.suc m+k≡n
+
