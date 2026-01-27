@@ -5,6 +5,7 @@ open import Data.Empty
 open import Data.Nat as ℕ hiding (_⊔_)
 open import Data.Nat.Properties as ℕ
 open import Data.Nat
+open import Data.Nat.Logarithm
 open import Data.Maybe using (Maybe; just; nothing)
 open import Data.Product as Σ
 open import Data.Sum as ⊎
@@ -20,47 +21,54 @@ open import NatLearning R
 
 record AdversarialTeacher : Set where
   -- the adversarial teacher that has some number
-  -- between low and high (= low + len) (inclusive)
+  -- in the half-open interval [low, high)
   constructor adv-teacher
   field
     {low} : ℕ
     {high} : ℕ
-    low≤high : low ≤ high
+    low<high : low < high
   -- high : ℕ
   -- high = low + len
 
---δ : AdversarialTeacher → ℕ → Maybe (WrongNat × AdversarialTeacher)
---δ st hyp = do
---  yes low≤hyp ← low ≤? hyp
---    -- if hyp is below low, 
---    where no _ → just (too-low , st)
---  yes hyp≤high ← hyp ≤? high
---    where no _ → just (too-low , st)
---  -- from now on, we know that hyp is in the interval [low, high]
---  no low≠high ← low ℕ.≟ high
---    -- if low=high and if hyp is in [low, high],
---    -- then the hypothesis is correct
---    where yes low≡high → nothing
---  let m , low+m≡hyp = m≤n⇒m+k≡n low≤hyp
---  let k , hyp+k≡high = m≤n⇒m+k≡n  hyp≤high
---  just (case <-cmp m k of λ
---    { (tri< m<k _ _) →
---         too-low , adv-teacher (begin
---         1 + hyp ≤⟨ +-mono-≤ (s≤s z≤n) ((≤-reflexive refl)) ⟩
---         (1 + m) + hyp ≤⟨ +-mono-≤ m<k (≤-reflexive refl) ⟩
---         k + hyp ≡⟨ +-comm k hyp ⟩
---         hyp + k ≡⟨ hyp+k≡high ⟩
---         high
---         ∎)
---    ; (tri≈ _ m≡k _) → {!!}
---    ; (tri> _ _ k<m) →
---         too-high , adv-teacher (begin
---         low ≤⟨ {!!} ⟩
---         hyp ∸ 1
---         ∎)
---    })
---  where
---    open AdversarialTeacher st
---    _>>=_ : ∀ {ℓ} {X : Set ℓ} → X → ∀ {ℓ'} {Y : Set ℓ'} → (X → Y) → Y
---    x >>= f = f x
---    open ≤-Reasoning
+δ : AdversarialTeacher → ℕ → Maybe (WrongNat × AdversarialTeacher)
+δ st hyp = do
+  yes low≤hyp ← low ≤? hyp
+      where no _ → just (too-low , st) -- if hyp is below low, 
+
+  yes hyp<high ← hyp <? high
+      where no _ → just (too-high , st)
+
+  -- from now on, we know that hyp is in the interval [low, high)
+  let m , low+m≡hyp = m≤n⇒m+k≡n low≤hyp
+  let k , 1+hyp+k≡high = m≤n⇒m+k≡n  hyp<high
+  case ≤-<-connex m k of λ
+    { (inj₁ m≤k) →
+        do
+        yes 0<k ← 0 <? k
+            -- if k is 0, then m 0 and so
+            -- low + 1 ≡ high and so the only consistent answer
+            -- is accepting the hypothesis:
+            where no k≡0 → nothing
+        just (too-low , adv-teacher {1 + hyp} {high} (begin
+          still-≡ (1 + hyp) ≡⟨ +-identityʳ _ ⟨
+          still-≡ (1 + hyp + 0) ≤⟨ +-mono-≤-< (≤-reflexive refl ) 0<k ⟩
+          1 + hyp + k ≡⟨ 1+hyp+k≡high ⟩
+          high
+          ∎))
+    ; (inj₂ k<m) →
+        just (too-high , adv-teacher {low} {hyp}
+          (begin
+          still-≡ low ≡⟨ +-identityʳ _ ⟨
+          still-≡ (low + 0) ≤⟨ +-mono-≤-< (≤-reflexive refl) (m<n⇒0<n k<m) ⟩
+          low + m ≡⟨ low+m≡hyp ⟩
+          hyp
+          ∎)
+          )
+    }
+  where
+    open AdversarialTeacher st
+    _>>=_ : ∀ {ℓ} {X : Set ℓ} → X → ∀ {ℓ'} {Y : Set ℓ'} → (X → Y) → Y
+    x >>= f = f x
+    open ≤-Reasoning
+    still-≡ = ℕ.suc -- a helper notation to prove < using ≤-Reasoning
+
