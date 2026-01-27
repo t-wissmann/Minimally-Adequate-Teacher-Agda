@@ -3,6 +3,7 @@
 open import Level
 open import Data.Sum as ⊎
 open import Data.Nat
+open import Data.Product
 open import Data.Sum.Properties as ⊎
 open import Function.Base
 
@@ -33,3 +34,8 @@ iterate {ℓ} (ℕ.suc n) f q = case (f q) of λ
   ; (inj₂ q') → iterate n f q'
   }
 
+
+m≤n⇒m+k≡n : ∀ {m n : ℕ} → m ≤ n → Σ[ k ∈ ℕ ] m + k ≡ n
+m≤n⇒m+k≡n {m} {n} z≤n = n , refl
+m≤n⇒m+k≡n (s≤s {m} {n} m≤n) with (m≤n⇒m+k≡n m≤n)
+... | (k , m+k≡n) = k , cong ℕ.suc m+k≡n
