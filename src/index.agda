@@ -16,6 +16,7 @@ import NatLearning
 -- sufficient criteria for learner correctness:
 import NatLearnerCorrectness
 import NatExamples.LinearLearner
+import NatExamples.AdversarialTeacher
 
 import Learner.Enumerator
 import Learner.Observer

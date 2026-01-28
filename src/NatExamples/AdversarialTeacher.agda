@@ -7,6 +7,7 @@ open import Data.Nat.Properties as ℕ
 open import Data.Nat
 open import Data.Nat.Logarithm
 open import Data.Maybe using (Maybe; just; nothing)
+import Data.Maybe as Maybe
 open import Data.Product as Σ
 open import Data.Sum as ⊎
 open import Data.Unit
@@ -28,15 +29,18 @@ record Interval : Set where
 _⊧_ : Interval → ℕ → Set
 [ low ,+ len ] ⊧ k = low ≤ k × k ≤ low + len
 
-record AdversarialTeacher (bound : ℕ) : Set where
+_≤len_ : ℕ → Interval → Set
+b ≤len [ _ ,+ len ] = b ≤ len 
+
+record AdvTeacher (counter : ℕ) : Set where
   -- the adversarial teacher that has some number
   -- in the interval [low .. low + len + 1]
   constructor adv-teacher
   field
     interval : Interval
-  open Interval interval
+  open Interval interval public
   field
-    len≤bound : bound ≤ len
+    counter≤log : counter ≤ ⌊log₂ len ⌋ 
 
 -- create an adversarial teacher with
 -- a lower bound 'low' and 'options' many possible numbers
@@ -73,37 +77,57 @@ bisect-cases (ℕ.suc n) _ | tri≈ _ refl _ = go-either
   ∎
   where open ≤-Reasoning
 
-δ₀ : ∀ {b} → AdversarialTeacher b → ℕ → Maybe (WrongNat × (AdversarialTeacher ⌊ b /2⌋))
-δ₀ (adv-teacher [ low ,+ len ] b≤l) hyp with (low +?≡ hyp)
-... | inj₂ hyp<low = just (too-low , (adv-teacher [ low ,+ len ] (≤-trans (⌊n/2⌋≤n _) b≤l)))
+
+δ-intval : ∀ {b} → (iv : Interval) → b ≤len iv → ℕ → Maybe (WrongNat × Σ[ iv' ∈ Interval ] ⌊ b /2⌋ ≤len iv')
+δ-intval [ low ,+ len ] b≤l hyp with (low +?≡ hyp)
+... | inj₂ hyp<low = just (too-low , [ low ,+ len ] , (≤-trans (⌊n/2⌋≤n _) b≤l))
 ... | inj₁ (m , refl) with (m +?≡ len)
-...   | inj₂ len<m = just (too-high , (adv-teacher [ low ,+ len ] (≤-trans (⌊n/2⌋≤n _) b≤l)))
+...   | inj₂ len<m = just (too-high , [ low ,+ len ] , (≤-trans (⌊n/2⌋≤n _) b≤l))
 ...   | inj₁ (k , refl) with bisect-cases m k
 ...     | go-nowhere = nothing
 ...     | go-left m>k =
            just
              (too-high
-             , adv-teacher [ low ,+ m ] ⌊ ≤-trans b≤l (+-monoʳ-≤ m (<⇒≤ m>k)) /2⌋-adj)
+             , [ low ,+ m ]
+             , ⌊ ≤-trans b≤l (+-monoʳ-≤ m (<⇒≤ m>k)) /2⌋-adj)
 ...     | go-either =
            just
              (too-high
-             , adv-teacher [ low ,+ m ] ⌊ b≤l /2⌋-adj)
+             , [ low ,+ m ]
+             , ⌊ b≤l /2⌋-adj)
 ...     | go-right m<k = just (too-low
-             , adv-teacher [ (1 + m) + low ,+ k ] ⌊ ≤-trans b≤l (+-monoˡ-≤ k (<⇒≤ m<k)) /2⌋-adj)
+             , [ (1 + m) + low ,+ k ]
+             , ⌊ ≤-trans b≤l (+-monoˡ-≤ k (<⇒≤ m<k)) /2⌋-adj)
 
-δ-nat : Teacherδ (AdversarialTeacher 0)
-δ-nat = mkTeacherδ (δ₀)
+-- module δ {cnt} (t : AdvTeacher (ℕ.suc cnt)) (hyp : ℕ) where
+--   open AdvTeacher t
+--   δ : Maybe (WrongNat × AdvTeacher cnt)
+--   δ =
+--     -- with len with counter≤log
+--     -- ... | ℕ.suc (ℕ.suc b) | _ =
+--     case δ-intval {2 ^ (1 + cnt)} interval 2^cnt≤intval hyp of {!!}
+--     where
+--       open ≤-Reasoning
+--       2^cnt≤intval : (2 ^ (1 + cnt)) ≤len interval
+--       2^cnt≤intval = begin
+--         2 ^ (1 + cnt) ≤⟨ ^-monoʳ-≤ 2 counter≤log ⟩
+--         (2 ^ ⌊log₂ len ⌋) ≤⟨ {!!} ⟩
+--         len
+--         ∎
+
+
+-- δ-nat : Teacherδ Interval
+-- δ-nat = mkTeacherδ λ intval hyp → Maybe.map (Σ.map₂ proj₁) (δ₀ intval {!!} {!!})
 
 -- module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
 --   open Game AdversarialTeacher C δ-nat learner
 -- 
 --   -- The adv-teacher-+ low len has the property that for every learner
 --   -- there is always some number still possible after log(len) rounds
---   game-lower-bound : ∀ low len c →
+--   game-lower-bound : ∀ intval c →
 --                        ∃[ sec ]
---                         low ≤ sec
---                         × sec ≤ low + len
---                         × still-possible (adv-teacher-+ low len , c) ⌊log₂ len ⌋ sec 
+--                          intval ⊧ sec
+--                         × still-possible (adv-teacher-+  , c) ⌊log₂ len ⌋ sec 
 --   game-lower-bound low ℕ.zero c = low , ≤-reflexive refl , m≤m+n _ _ , tt
 --   game-lower-bound low (ℕ.suc ℕ.zero) c = low , ≤-reflexive refl , m≤m+n _ _ , tt
 --   game-lower-bound low (ℕ.suc (ℕ.suc len)) c =

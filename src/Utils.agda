@@ -3,7 +3,12 @@
 open import Level
 open import Data.Sum as ⊎
 open import Data.Nat
+open import Data.Nat.Properties
 open import Data.Product
+open import Data.Nat.Induction using (<-wellFounded)
+open import Induction.WellFounded using (Acc; acc)
+open import Data.Nat.Logarithm
+open import Data.Nat.Logarithm.Core
 open import Data.Sum.Properties as ⊎
 open import Function.Base
 
@@ -40,3 +45,38 @@ m≤n⇒m+k≡n {m} {n} z≤n = n , refl
 m≤n⇒m+k≡n (s≤s {m} {n} m≤n) with (m≤n⇒m+k≡n m≤n)
 ... | (k , m+k≡n) = k , cong ℕ.suc m+k≡n
 
+2*suc-n≡2+n+n : ∀ n → 2 * (ℕ.suc n) ≡ 2 + (n + n)
+2*suc-n≡2+n+n n = trans (cong ((1 + n) +_) (+-identityʳ _)) (+-suc (1 + n) n)
+
+2^⌊log2n⌋-acc≤n : ∀ n → (rs : Acc _<_ (1 + n)) → 2 ^ (⌊log2⌋ (1 + n) rs) ≤ 1 + n
+2^⌊log2n⌋-acc≤n ℕ.zero rs = s≤s z≤n
+2^⌊log2n⌋-acc≤n (ℕ.suc n) (acc rs) =
+  begin
+  2 ^ (⌊log2⌋ (2+ n) (acc rs))       ≡⟨⟩
+  2 * 2 ^ (⌊log2⌋ (ℕ.suc ⌊ n /2⌋) _) ≤⟨ *-monoʳ-≤ 2 (2^⌊log2n⌋-acc≤n _ _ ) ⟩
+  2 * (ℕ.suc ⌊ n /2⌋)                ≡⟨ 2*suc-n≡2+n+n _ ⟩
+  2 + (⌊ n /2⌋ + ⌊ n /2⌋)            ≤⟨ +-monoʳ-≤ (2+ ⌊ n /2⌋) (⌊n/2⌋≤⌈n/2⌉ _)  ⟩
+  2 + (⌊ n /2⌋ + ⌈ n /2⌉)            ≡⟨ cong (2 +_) (⌊n/2⌋+⌈n/2⌉≡n _) ⟩
+  2+ n
+  ∎
+  where open ≤-Reasoning
+
+2^⌊log₂n⌋≤n : ∀ n → .{{ _ : NonZero n }} → 2 ^ ⌊log₂ n ⌋ ≤ n
+2^⌊log₂n⌋≤n (ℕ.suc n) = 2^⌊log2n⌋-acc≤n n (<-wellFounded (ℕ.suc n))
+
+n≤2^⌈log2n⌉-acc : ∀ n → (rs : Acc _<_ n) → n ≤ 2 ^ (⌈log2⌉ n rs)
+n≤2^⌈log2n⌉-acc ℕ.zero _ = z≤n
+n≤2^⌈log2n⌉-acc (ℕ.suc ℕ.zero) _ = s≤s z≤n
+n≤2^⌈log2n⌉-acc (2+ n) (acc rs) =
+  begin
+  2+ n ≡⟨ cong 2+ (⌊n/2⌋+⌈n/2⌉≡n _) ⟨
+  2+ (⌊ n /2⌋ + ⌈ n /2⌉) ≤⟨ +-monoʳ-≤ 2 (+-monoˡ-≤ _ (⌊n/2⌋≤⌈n/2⌉ n)) ⟩
+  2+ (⌈ n /2⌉ + ⌈ n /2⌉) ≡⟨ 2*suc-n≡2+n+n _ ⟨
+  2 * (1 + ⌊ 1 + n /2⌋) ≤⟨ *-monoʳ-≤ 2 (n≤2^⌈log2n⌉-acc (1 + ⌊ 1 + n /2⌋) _) ⟩
+  2 * 2 ^ (⌈log2⌉ (1 + ⌊ 1 + n /2⌋) _) ≡⟨⟩
+  2 ^ (⌈log2⌉ (2+ n) (acc rs))
+  ∎
+  where open ≤-Reasoning
+
+n≤2^⌈log₂n⌉ : ∀ n → n ≤ 2 ^ ⌈log₂ n ⌉
+n≤2^⌈log₂n⌉ n = n≤2^⌈log2n⌉-acc n (<-wellFounded n)
