@@ -99,21 +99,32 @@ bisect-cases (ℕ.suc n) _ | tri≈ _ refl _ = go-either
              , [ (1 + m) + low ,+ k ]
              , ⌊ ≤-trans b≤l (+-monoˡ-≤ k (<⇒≤ m<k)) /2⌋-adj)
 
--- module δ {cnt} (t : AdvTeacher (ℕ.suc cnt)) (hyp : ℕ) where
---   open AdvTeacher t
---   δ : Maybe (WrongNat × AdvTeacher cnt)
---   δ =
---     -- with len with counter≤log
---     -- ... | ℕ.suc (ℕ.suc b) | _ =
---     case δ-intval {2 ^ (1 + cnt)} interval 2^cnt≤intval hyp of {!!}
---     where
---       open ≤-Reasoning
---       2^cnt≤intval : (2 ^ (1 + cnt)) ≤len interval
---       2^cnt≤intval = begin
---         2 ^ (1 + cnt) ≤⟨ ^-monoʳ-≤ 2 counter≤log ⟩
---         (2 ^ ⌊log₂ len ⌋) ≤⟨ {!!} ⟩
---         len
---         ∎
+module δ {cnt} (t : AdvTeacher (ℕ.suc cnt)) (hyp : ℕ) where
+  open AdvTeacher t
+  δ : Maybe (WrongNat × AdvTeacher cnt)
+  δ  =
+    case δ-intval {2 ^ (1 + cnt)} interval 2^cnt≤intval hyp of λ
+    { nothing → nothing
+    ; (just (wn , intval , b/2≤len)) →
+            just (wn , adv-teacher intval (begin
+            cnt                          ≡⟨ ⌊log₂[2^n]⌋≡n cnt ⟨
+            ⌊log₂ 2 ^ cnt  ⌋                  ≡⟨ cong ⌊log₂_⌋ (n≡⌊n+n/2⌋ (2 ^ cnt)) ⟩
+            ⌊log₂ ⌊ 2 ^ cnt + 2 ^ cnt /2⌋ ⌋ ≡⟨ cong (λ - → ⌊log₂ ⌊ 2 ^ cnt + - /2⌋ ⌋) (+-identityʳ _)  ⟨
+            ⌊log₂ ⌊ 2 ^ cnt + (2 ^ cnt + ℕ.zero) /2⌋ ⌋ ≤⟨ ⌊log₂⌋-mono-≤ b/2≤len ⟩
+            ⌊log₂ Interval.len intval ⌋
+            ∎) -- (subst (λ - → ⌊log₂ - {!!} ⌋ ≤ {! !}) {!!}  b/2≤len)
+            )
+    }
+    where
+      open ≤-Reasoning
+      2^cnt≤intval : (2 ^ (1 + cnt)) ≤len interval
+      2^cnt≤intval with len with counter≤log
+      2^cnt≤intval | len@(ℕ.suc _) | c≤l =
+        begin
+        2 ^ (1 + cnt) ≤⟨ ^-monoʳ-≤ 2 c≤l ⟩
+        (2 ^ ⌊log₂ len ⌋) ≤⟨ 2^⌊log₂n⌋≤n len ⟩
+        len 
+        ∎
 
 
 -- δ-nat : Teacherδ Interval
