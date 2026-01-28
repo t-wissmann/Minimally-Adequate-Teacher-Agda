@@ -21,20 +21,40 @@ module NatExamples.AdversarialTeacher {ℓr : Level} (R : Set ℓr) where
 open import NatLearning R
 
 record Interval : Set where
+  -- closed intervals on natural numbers.
+  -- Hence, they are always non-empty
   constructor [_,+_]
   field
     low : ℕ
     len : ℕ
+  high : ℕ
+  high = low + len
+
 
 _⊧_ : Interval → ℕ → Set
 [ low ,+ len ] ⊧ k = low ≤ k × k ≤ low + len
+
+record Subinterval (iv : Interval) : Set where
+  -- a section of a given interval that is at
+  -- least half the size of the parent interval
+  field
+    iv' : Interval
+  module iv = Interval iv
+  module iv' = Interval iv'
+  field
+    low≤ : iv.low ≤ iv'.low
+    high≤ : iv'.high ≤ iv.high
+    1+2*len≥ : 1 + 2 * iv'.len ≥ iv.len
+
+
 
 _≤len_ : ℕ → Interval → Set
 b ≤len [ _ ,+ len ] = b ≤ len 
 
 record AdvTeacher (counter : ℕ) : Set where
   -- the adversarial teacher that has some number
-  -- in the interval [low .. low + len + 1]
+  -- in the interval and can 'defend' for 'counter'
+  -- many rounds
   constructor adv-teacher
   field
     interval : Interval
@@ -97,10 +117,10 @@ bisect-cases (ℕ.suc n) _ | tri≈ _ refl _ = go-either
              , [ (1 + m) + low ,+ k ]
              , ⌊ ≤-trans b≤l (+-monoˡ-≤ k (<⇒≤ m<k)) /2⌋-adj)
 
-module δ {cnt} (t : AdvTeacher (ℕ.suc cnt)) (hyp : ℕ) where
-  open AdvTeacher t
-  δ : (WrongNat × AdvTeacher cnt)
-  δ  =
+-- if we have a teacher who can defend for (ℕ.suc cnt) many rounds,
+-- this implies that the δ function is always 'just' and never 'nothing':
+δ : (cnt : ℕ) (t : AdvTeacher (ℕ.suc cnt)) (hyp : ℕ) → (WrongNat × AdvTeacher cnt)
+δ  cnt t hyp =
     let (wn , intval , b/2≤len) = δ-intval {2 ^ (1 + cnt)} interval (^-monoʳ-≤ 2 (m≤m+n 1 cnt)) 2^cnt≤intval hyp
     in
     (wn , adv-teacher intval (begin
@@ -112,6 +132,7 @@ module δ {cnt} (t : AdvTeacher (ℕ.suc cnt)) (hyp : ℕ) where
     ∎) -- (subst (λ - → ⌊log₂ - {!!} ⌋ ≤ {! !}) {!!}  b/2≤len)
     )
     where
+      open AdvTeacher t
       open ≤-Reasoning
       2^cnt≤intval : (2 ^ (1 + cnt)) ≤len interval
       2^cnt≤intval with len with counter≤log
@@ -122,27 +143,47 @@ module δ {cnt} (t : AdvTeacher (ℕ.suc cnt)) (hyp : ℕ) where
         len 
         ∎
 
-δ-nat : Teacherδ (Σ[ cnt ∈ ℕ ] (AdvTeacher (ℕ.suc cnt)))
+ΣAdvTeacher : Set
+ΣAdvTeacher = (Σ[ cnt ∈ ℕ ] (AdvTeacher cnt))
+
+intval2teacher : (iv : Interval) → ΣAdvTeacher
+intval2teacher iv = ⌊log₂ (Interval.len iv) ⌋ , adv-teacher iv (≤-reflexive refl)
+
+δ-nat : Teacherδ ΣAdvTeacher
 δ-nat = mkTeacherδ λ
   { (ℕ.zero , t) hyp → nothing
-  ; (ℕ.suc cnt , t) hyp →
+  ; (ℕ.suc cnt-1 , t) hyp →
     let
-      wn , t' = δ.δ t hyp
+      wn , t' = δ cnt-1 t hyp
     in
-    just (wn , (cnt , t'))
+    just (wn , (cnt-1 , t'))
   }
 
--- module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
---   open Game AdversarialTeacher C δ-nat learner
--- 
---   -- The adv-teacher-+ low len has the property that for every learner
---   -- there is always some number still possible after log(len) rounds
---   game-lower-bound : ∀ intval c →
---                        ∃[ sec ]
---                          intval ⊧ sec
---                         × still-possible (adv-teacher-+  , c) ⌊log₂ len ⌋ sec 
---   game-lower-bound low ℕ.zero c = low , ≤-reflexive refl , m≤m+n _ _ , tt
---   game-lower-bound low (ℕ.suc ℕ.zero) c = low , ≤-reflexive refl , m≤m+n _ _ , tt
---   game-lower-bound low (ℕ.suc (ℕ.suc len)) c =
---     {!!}
+module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
+  open Game ΣAdvTeacher C δ-nat learner
+
+  -- for every interval of length m, we can construct a teacher,
+  -- such that no client can win the learning game
+  -- within ⌊log₂ m ⌋ rounds.
+  -- Concretely, this means that for every client, all guesses
+  -- within ⌊log₂ m ⌋ were wrong and there is still some
+  -- number (in the interval) that is consistent with all
+  -- the answers by the teacher
+  -- game-lower-bound : ∀ interval →
+  --                      ∃[ teacher ]
+  --                      ∀ c → ∃[ sec ]
+  --                        interval ⊧ sec
+  --                        × still-possible (teacher , c) ⌊log₂ (Interval.len interval) ⌋ sec 
+  -- game-lower-bound [ low ,+ len ] = {!!}
+  -- game-lower-bound : ∀ r (t : AdvTeacher r) c →
+  --                      ∃[ sec ]
+  --                        (AdvTeacher.interval t) ⊧ sec
+  --                        × still-possible ((r , t) , c) r sec 
+  -- game-lower-bound ℕ.zero (adv-teacher [ low ,+ len ] _) c =
+  --   low
+  --   , (≤-reflexive refl , m≤m+n _ _)
+  --   , tt
+  -- game-lower-bound (ℕ.suc r) t c = {!!}
+  --   where
+  --     sec , iv⊧sec , still-poss = game-lower-bound r t' c'
 
