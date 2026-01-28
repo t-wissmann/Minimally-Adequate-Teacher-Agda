@@ -122,13 +122,15 @@ module δ {cnt} (t : AdvTeacher (ℕ.suc cnt)) (hyp : ℕ) where
         len 
         ∎
 
-
--- δ-nat : Teacherδ (Σ[ cnt ∈ ℕ ] (AdvTeacher (ℕ.suc cnt)))
--- δ-nat = mkTeacherδ λ
---   { (ℕ.zero , t) hyp → nothing
---   ; (ℕ.suc cnt , t) hyp → just {!δ.δ t hyp!}
---   }
--- (cnt , t) hyp → {!δ.δ t hyp!}
+δ-nat : Teacherδ (Σ[ cnt ∈ ℕ ] (AdvTeacher (ℕ.suc cnt)))
+δ-nat = mkTeacherδ λ
+  { (ℕ.zero , t) hyp → nothing
+  ; (ℕ.suc cnt , t) hyp →
+    let
+      wn , t' = δ.δ t hyp
+    in
+    just (wn , (cnt , t'))
+  }
 
 -- module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
 --   open Game AdversarialTeacher C δ-nat learner
