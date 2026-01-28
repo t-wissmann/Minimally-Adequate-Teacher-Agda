@@ -78,43 +78,39 @@ bisect-cases (ℕ.suc n) _ | tri≈ _ refl _ = go-either
   where open ≤-Reasoning
 
 
-δ-intval : ∀ {b} → (iv : Interval) → b ≤len iv → ℕ → Maybe (WrongNat × Σ[ iv' ∈ Interval ] ⌊ b /2⌋ ≤len iv')
-δ-intval [ low ,+ len ] b≤l hyp with (low +?≡ hyp)
-... | inj₂ hyp<low = just (too-low , [ low ,+ len ] , (≤-trans (⌊n/2⌋≤n _) b≤l))
+δ-intval : ∀ {b} → (iv : Interval) → 2 ≤ b → b ≤len iv → ℕ → WrongNat × Σ[ iv' ∈ Interval ] ⌊ b /2⌋ ≤len iv'
+δ-intval [ low ,+ len ] 2≤b b≤l hyp with (low +?≡ hyp)
+... | inj₂ hyp<low = (too-low , [ low ,+ len ] , (≤-trans (⌊n/2⌋≤n _) b≤l))
 ... | inj₁ (m , refl) with (m +?≡ len)
-...   | inj₂ len<m = just (too-high , [ low ,+ len ] , (≤-trans (⌊n/2⌋≤n _) b≤l))
+...   | inj₂ len<m = (too-high , [ low ,+ len ] , (≤-trans (⌊n/2⌋≤n _) b≤l))
 ...   | inj₁ (k , refl) with bisect-cases m k
-...     | go-nowhere = nothing
+...     | go-nowhere = ⊥-elim (case (≤-trans 2≤b b≤l) of λ ())
 ...     | go-left m>k =
-           just
              (too-high
              , [ low ,+ m ]
              , ⌊ ≤-trans b≤l (+-monoʳ-≤ m (<⇒≤ m>k)) /2⌋-adj)
 ...     | go-either =
-           just
              (too-high
              , [ low ,+ m ]
              , ⌊ b≤l /2⌋-adj)
-...     | go-right m<k = just (too-low
+...     | go-right m<k = (too-low
              , [ (1 + m) + low ,+ k ]
              , ⌊ ≤-trans b≤l (+-monoˡ-≤ k (<⇒≤ m<k)) /2⌋-adj)
 
 module δ {cnt} (t : AdvTeacher (ℕ.suc cnt)) (hyp : ℕ) where
   open AdvTeacher t
-  δ : Maybe (WrongNat × AdvTeacher cnt)
+  δ : (WrongNat × AdvTeacher cnt)
   δ  =
-    case δ-intval {2 ^ (1 + cnt)} interval 2^cnt≤intval hyp of λ
-    { nothing → nothing
-    ; (just (wn , intval , b/2≤len)) →
-            just (wn , adv-teacher intval (begin
-            cnt                          ≡⟨ ⌊log₂[2^n]⌋≡n cnt ⟨
-            ⌊log₂ 2 ^ cnt  ⌋                  ≡⟨ cong ⌊log₂_⌋ (n≡⌊n+n/2⌋ (2 ^ cnt)) ⟩
-            ⌊log₂ ⌊ 2 ^ cnt + 2 ^ cnt /2⌋ ⌋ ≡⟨ cong (λ - → ⌊log₂ ⌊ 2 ^ cnt + - /2⌋ ⌋) (+-identityʳ _)  ⟨
-            ⌊log₂ ⌊ 2 ^ cnt + (2 ^ cnt + ℕ.zero) /2⌋ ⌋ ≤⟨ ⌊log₂⌋-mono-≤ b/2≤len ⟩
-            ⌊log₂ Interval.len intval ⌋
-            ∎) -- (subst (λ - → ⌊log₂ - {!!} ⌋ ≤ {! !}) {!!}  b/2≤len)
-            )
-    }
+    let (wn , intval , b/2≤len) = δ-intval {2 ^ (1 + cnt)} interval (^-monoʳ-≤ 2 (m≤m+n 1 cnt)) 2^cnt≤intval hyp
+    in
+    (wn , adv-teacher intval (begin
+    cnt                          ≡⟨ ⌊log₂[2^n]⌋≡n cnt ⟨
+    ⌊log₂ 2 ^ cnt  ⌋                  ≡⟨ cong ⌊log₂_⌋ (n≡⌊n+n/2⌋ (2 ^ cnt)) ⟩
+    ⌊log₂ ⌊ 2 ^ cnt + 2 ^ cnt /2⌋ ⌋ ≡⟨ cong (λ - → ⌊log₂ ⌊ 2 ^ cnt + - /2⌋ ⌋) (+-identityʳ _)  ⟨
+    ⌊log₂ ⌊ 2 ^ cnt + (2 ^ cnt + ℕ.zero) /2⌋ ⌋ ≤⟨ ⌊log₂⌋-mono-≤ b/2≤len ⟩
+    ⌊log₂ Interval.len intval ⌋
+    ∎) -- (subst (λ - → ⌊log₂ - {!!} ⌋ ≤ {! !}) {!!}  b/2≤len)
+    )
     where
       open ≤-Reasoning
       2^cnt≤intval : (2 ^ (1 + cnt)) ≤len interval
@@ -127,8 +123,12 @@ module δ {cnt} (t : AdvTeacher (ℕ.suc cnt)) (hyp : ℕ) where
         ∎
 
 
--- δ-nat : Teacherδ Interval
--- δ-nat = mkTeacherδ λ intval hyp → Maybe.map (Σ.map₂ proj₁) (δ₀ intval {!!} {!!})
+-- δ-nat : Teacherδ (Σ[ cnt ∈ ℕ ] (AdvTeacher (ℕ.suc cnt)))
+-- δ-nat = mkTeacherδ λ
+--   { (ℕ.zero , t) hyp → nothing
+--   ; (ℕ.suc cnt , t) hyp → just {!δ.δ t hyp!}
+--   }
+-- (cnt , t) hyp → {!δ.δ t hyp!}
 
 -- module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
 --   open Game AdversarialTeacher C δ-nat learner
