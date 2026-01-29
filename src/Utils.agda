@@ -96,3 +96,30 @@ n≤2^⌈log₂n⌉ n = n≤2^⌈log2n⌉-acc n (<-wellFounded n)
   ⌊ 2 * n /2⌋ 
   ∎
   where open ≡-Reasoning
+
+-- some adjunctions
+-- 
+⌊_/2⌋-adj : ∀ {b} {m} → b ≤ 2 * m + 1 → ⌊ b /2⌋ ≤ m
+⌊_/2⌋-adj {b} {m} b≤m = begin
+  ⌊ b /2⌋ ≤⟨ ⌊n/2⌋-mono b≤m ⟩
+  ⌊ 2 * m + 1 /2⌋ ≡⟨ ⌊2*n+1/2⌋≡⌊2*n/2⌋ m ⟩
+  ⌊ 2 * m /2⌋ ≡⟨ cong ⌊_/2⌋ (2*n≡n+n m) ⟩
+  ⌊ m + m /2⌋ ≡⟨ n≡⌊n+n/2⌋ m ⟨
+  m
+  ∎
+  where open ≤-Reasoning
+
+2^⇒⌊log₂n⌋ : ∀ k n .{{ _ : NonZero n }} → 2 ^ k ≤ n → k ≤ ⌊log₂ n ⌋
+2^⇒⌊log₂n⌋ k (ℕ.suc n) 2^k≤n = begin
+  k                  ≡⟨ ⌊log₂[2^n]⌋≡n k ⟨
+  ⌊log₂ 2 ^ k ⌋      ≤⟨ ⌊log₂⌋-mono-≤ 2^k≤n ⟩
+  ⌊log₂ (1 + n) ⌋    ∎
+  where open ≤-Reasoning
+
+⌊log₂n⌋⇒2^ : ∀ k n .{{ _ : NonZero n }} → k ≤ ⌊log₂ n ⌋ → 2 ^ k ≤ n 
+⌊log₂n⌋⇒2^ k n k≤log[n] = begin
+  2 ^ k           ≤⟨ ^-monoʳ-≤ 2 k≤log[n] ⟩
+  2 ^ ⌊log₂ n ⌋   ≤⟨ 2^⌊log₂n⌋≤n n ⟩
+  n               ∎
+  where open ≤-Reasoning
+

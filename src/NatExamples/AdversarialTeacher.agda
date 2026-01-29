@@ -74,6 +74,9 @@ _⊧'_ iv' k = Subinterval.iv' iv' ⊧ k
 _≤len_ : ℕ → Interval → Set
 b ≤len [ _ ,+ len ] = b ≤ len 
 
+_≤len'_ : {iv : Interval} → ℕ → Subinterval iv → Set
+b ≤len' sub = b ≤len (Subinterval.iv' sub)
+
 record AdvTeacher (counter : ℕ) : Set where
   -- the adversarial teacher that has some number
   -- in the interval and can 'defend' for 'counter'
@@ -111,16 +114,6 @@ bisect-cases n m | tri> _ _ n>m = go-left n>m
 bisect-cases ℕ.zero _ | tri≈ _ refl _ = go-nowhere
 bisect-cases (ℕ.suc n) _ | tri≈ _ refl _ = go-either
 
--- The adjunction:
-⌊_/2⌋-adj : ∀ {b} {m} → b ≤ 2 * m + 1 → ⌊ b /2⌋ ≤ m
-⌊_/2⌋-adj {b} {m} b≤m = begin
-  ⌊ b /2⌋ ≤⟨ ⌊n/2⌋-mono b≤m ⟩
-  ⌊ 2 * m + 1 /2⌋ ≡⟨ ⌊2*n+1/2⌋≡⌊2*n/2⌋ m ⟩
-  ⌊ 2 * m /2⌋ ≡⟨ cong ⌊_/2⌋ (2*n≡n+n m) ⟩
-  ⌊ m + m /2⌋ ≡⟨ n≡⌊n+n/2⌋ m ⟨
-  m
-  ∎
-  where open ≤-Reasoning
 
 δ-intval : ∀ {b} → (iv : Interval) → 2 ≤ b → b ≤len iv → (hyp : ℕ) → iv ⊧ hyp → WrongNat × Subinterval iv
 δ-intval [ low ,+ len ] 2≤b b≤l hyp (m , k , refl , refl) with bisect-cases m k
