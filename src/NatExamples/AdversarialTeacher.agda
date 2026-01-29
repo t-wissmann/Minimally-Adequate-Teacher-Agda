@@ -31,8 +31,11 @@ record Interval : Set where
   high = low + len
 
 
+-- _⊧_ : Interval → ℕ → Set
+-- [ low ,+ len ] ⊧ k = low ≤ k × k ≤ low + len
+
 _⊧_ : Interval → ℕ → Set
-[ low ,+ len ] ⊧ k = low ≤ k × k ≤ low + len
+[ low ,+ len ] ⊧ h = ∃[ m ] ∃[ k ] (low + m ≡ h) × (m + k ≡ len)
 
 record Subinterval (iv : Interval) : Set where
   -- a section of a given interval that is at
@@ -41,11 +44,31 @@ record Subinterval (iv : Interval) : Set where
     iv' : Interval
   module iv = Interval iv
   module iv' = Interval iv'
+  open Interval iv' public
   field
     low≤ : iv.low ≤ iv'.low
     high≤ : iv'.high ≤ iv.high
     1+2*len≥ : 1 + 2 * iv'.len ≥ iv.len
 
+  2*len+1≥ : 2 * iv'.len + 1 ≥ iv.len
+  2*len+1≥ = ≤-trans 1+2*len≥ (≤-reflexive (+-comm 1 (2 * iv'.len)))
+
+full-Subinterval : ∀ iv → Subinterval iv
+full-Subinterval [ low ,+ len ] =
+  record
+  { iv' = [ low ,+ len ]
+  ; low≤ = ≤-reflexive refl
+  ; high≤ = ≤-reflexive refl
+  ; 1+2*len≥ = begin
+    len ≤⟨ m≤n*m len 2 ⟩
+    2 * len ≤⟨ m≤n+m _ 1 ⟩
+    1 + 2 * len
+    ∎
+  }
+  where open ≤-Reasoning
+
+_⊧'_ : ∀ {iv} → Subinterval iv → ℕ → Set
+_⊧'_ iv' k = Subinterval.iv' iv' ⊧ k 
 
 
 _≤len_ : ℕ → Interval → Set
@@ -89,48 +112,102 @@ bisect-cases ℕ.zero _ | tri≈ _ refl _ = go-nowhere
 bisect-cases (ℕ.suc n) _ | tri≈ _ refl _ = go-either
 
 -- The adjunction:
-⌊_/2⌋-adj : ∀ {b} {m} → b ≤ m + m → ⌊ b /2⌋ ≤ m
+⌊_/2⌋-adj : ∀ {b} {m} → b ≤ 2 * m + 1 → ⌊ b /2⌋ ≤ m
 ⌊_/2⌋-adj {b} {m} b≤m = begin
   ⌊ b /2⌋ ≤⟨ ⌊n/2⌋-mono b≤m ⟩
+  ⌊ 2 * m + 1 /2⌋ ≡⟨ ⌊2*n+1/2⌋≡⌊2*n/2⌋ m ⟩
+  ⌊ 2 * m /2⌋ ≡⟨ cong ⌊_/2⌋ (2*n≡n+n m) ⟩
   ⌊ m + m /2⌋ ≡⟨ n≡⌊n+n/2⌋ m ⟨
   m
   ∎
   where open ≤-Reasoning
 
-
-δ-intval : ∀ {b} → (iv : Interval) → 2 ≤ b → b ≤len iv → ℕ → WrongNat × Σ[ iv' ∈ Interval ] ⌊ b /2⌋ ≤len iv'
-δ-intval [ low ,+ len ] 2≤b b≤l hyp with (low +?≡ hyp)
-... | inj₂ hyp<low = (too-low , [ low ,+ len ] , (≤-trans (⌊n/2⌋≤n _) b≤l))
-... | inj₁ (m , refl) with (m +?≡ len)
-...   | inj₂ len<m = (too-high , [ low ,+ len ] , (≤-trans (⌊n/2⌋≤n _) b≤l))
-...   | inj₁ (k , refl) with bisect-cases m k
+δ-intval : ∀ {b} → (iv : Interval) → 2 ≤ b → b ≤len iv → (hyp : ℕ) → iv ⊧ hyp → WrongNat × Subinterval iv
+δ-intval [ low ,+ len ] 2≤b b≤l hyp (m , k , refl , refl) with bisect-cases m k
 ...     | go-nowhere = ⊥-elim (case (≤-trans 2≤b b≤l) of λ ())
 ...     | go-left m>k =
              (too-high
-             , [ low ,+ m ]
-             , ⌊ ≤-trans b≤l (+-monoʳ-≤ m (<⇒≤ m>k)) /2⌋-adj)
+             , record
+               { iv' = [ low ,+ m ]
+               ; low≤ = ≤-reflexive refl
+               ; high≤ = +-monoʳ-≤ low (m≤m+n m k)
+               ; 1+2*len≥ = begin
+                 m + k <⟨ +-monoʳ-< m m>k ⟩
+                 m + m ≡⟨ cong (m +_) (+-identityʳ m) ⟨
+                 m + (m + 0) ≤⟨ m≤n+m _ 1 ⟩
+                 ℕ.suc (m + (m + 0))
+                 ∎
+               }
+             ) --  m , (0 , (refl , +-identityʳ m))) -- [ low ,+ m ] , ⌊ ≤-trans b≤l (+-monoʳ-≤ m (<⇒≤ m>k)) /2⌋-adj)
+        where open ≤-Reasoning
 ...     | go-either =
              (too-high
-             , [ low ,+ m ]
-             , ⌊ b≤l /2⌋-adj)
+             , record
+               { iv' = [ low ,+ m ]
+               ; low≤ = ≤-reflexive refl
+               ; high≤ = +-monoʳ-≤ low (m≤m+n m k)
+               ; 1+2*len≥ = begin
+                 m + k ≡⟨⟩
+                 m + m ≡⟨ cong (m +_) (+-identityʳ m) ⟨
+                 m + (m + 0) ≤⟨ m≤n+m _ 1 ⟩
+                 ℕ.suc (m + (m + 0))
+                 ∎
+               }
+             ) -- , m , (0 , (refl , +-identityʳ m))) -- [ low ,+ m ] , ⌊ ≤-trans b≤l (+-monoʳ-≤ m (<⇒≤ m>k)) /2⌋-adj)
+             -- [ low ,+ m ] , ⌊ b≤l /2⌋-adj)
+        where open ≤-Reasoning
 ...     | go-right m<k = (too-low
-             , [ (1 + m) + low ,+ k ]
-             , ⌊ ≤-trans b≤l (+-monoˡ-≤ k (<⇒≤ m<k)) /2⌋-adj)
+             , record
+               { iv' = [ (low + (1 + m)) ,+ k ∸ 1 ]
+               ; low≤ = m≤m+n low _
+               ; high≤ = begin
+                 low + ℕ.suc m + (k ∸ 1) ≡⟨ +-assoc low (ℕ.suc m) (k ∸ 1) ⟩
+                 low + ((ℕ.suc m) + (k ∸ 1)) ≡⟨ cong (low +_) (+-∸-assoc (1 + m) {k} {1} 1≤k) ⟨
+                 low + (((ℕ.suc m) + k) ∸ 1) ≡⟨⟩
+                 low + (m + k)
+                 ∎
+               ; 1+2*len≥ = begin
+                 m + k ≡⟨⟩
+                 m + ((1 + k) ∸ 1) ≡⟨ cong (m +_) (+-∸-assoc 1 {k} {1} 1≤k) ⟩
+                 m + (1 + (k ∸ 1)) ≡⟨ +-suc m (k ∸ 1) ⟩
+                 (1 + m) + (k ∸ 1) ≤⟨ +-monoˡ-≤ (k ∸ 1) m<k ⟩
+                 k + (k ∸ 1) ≡⟨ cong (_+ (k ∸ 1)) (+-∸-assoc 1 {k} {1} 1≤k) ⟩
+                 (1 + (k ∸ 1)) + (k ∸ 1) ≡⟨ cong (1 +_) (2*n≡n+n (k ∸ 1)) ⟨
+                 1 + 2 * (k ∸ 1)
+                 ∎
+               }
+             ) -- , {!!} -- {!!} , {!!} , {!!} , {!!}
+             -- [ (1 + m) + low ,+ k ] , ⌊ ≤-trans b≤l (+-monoˡ-≤ k (<⇒≤ m<k)) /2⌋-adj
+        where
+          1≤k : 1 ≤ k
+          1≤k = (≤-trans (m≤m+n 1 m) m<k)
+          open ≤-Reasoning
+
+
+δ-intval' : ∀ {b} → (iv : Interval) → 2 ≤ b → b ≤len iv → (hyp : ℕ) → WrongNat × Subinterval iv
+δ-intval' [ low ,+ len ] 2≤b b≤l hyp with (low +?≡ hyp)
+... | inj₂ hyp<low = (too-low , full-Subinterval _)
+... | inj₁ (m , refl) with (m +?≡ len)
+...   | inj₂ len<m = (too-high , full-Subinterval _)
+...   | inj₁ (k , refl) = δ-intval [ low ,+ m + k ] 2≤b b≤l hyp (m , k , (refl , refl))
 
 -- if we have a teacher who can defend for (ℕ.suc cnt) many rounds,
 -- this implies that the δ function is always 'just' and never 'nothing':
 δ : (cnt : ℕ) (t : AdvTeacher (ℕ.suc cnt)) (hyp : ℕ) → (WrongNat × AdvTeacher cnt)
 δ  cnt t hyp =
-    let (wn , intval , b/2≤len) = δ-intval {2 ^ (1 + cnt)} interval (^-monoʳ-≤ 2 (m≤m+n 1 cnt)) 2^cnt≤intval hyp
+    let
+      (wn , iv') = δ-intval' {2 ^ (1 + cnt)} interval (^-monoʳ-≤ 2 (m≤m+n 1 cnt)) 2^cnt≤intval hyp
+      module iv' = Subinterval iv'
     in
-    (wn , adv-teacher intval (begin
-    cnt                          ≡⟨ ⌊log₂[2^n]⌋≡n cnt ⟨
-    ⌊log₂ 2 ^ cnt  ⌋                  ≡⟨ cong ⌊log₂_⌋ (n≡⌊n+n/2⌋ (2 ^ cnt)) ⟩
-    ⌊log₂ ⌊ 2 ^ cnt + 2 ^ cnt /2⌋ ⌋ ≡⟨ cong (λ - → ⌊log₂ ⌊ 2 ^ cnt + - /2⌋ ⌋) (+-identityʳ _)  ⟨
-    ⌊log₂ ⌊ 2 ^ cnt + (2 ^ cnt + ℕ.zero) /2⌋ ⌋ ≤⟨ ⌊log₂⌋-mono-≤ b/2≤len ⟩
-    ⌊log₂ Interval.len intval ⌋
-    ∎) -- (subst (λ - → ⌊log₂ - {!!} ⌋ ≤ {! !}) {!!}  b/2≤len)
-    )
+    wn , adv-teacher iv'.iv' (begin
+       cnt                          ≡⟨ ⌊log₂[2^n]⌋≡n cnt ⟨
+       ⌊log₂ 2 ^ cnt  ⌋                  ≡⟨ cong ⌊log₂_⌋ (n≡⌊n+n/2⌋ (2 ^ cnt)) ⟩
+       ⌊log₂ ⌊ 2 ^ cnt + 2 ^ cnt /2⌋ ⌋ ≡⟨ cong (λ - → ⌊log₂ ⌊ 2 ^ cnt + - /2⌋ ⌋) (+-identityʳ _)  ⟨
+       ⌊log₂ ⌊ 2 ^ cnt + (2 ^ cnt + ℕ.zero) /2⌋ ⌋ ≡⟨⟩
+       ⌊log₂ ⌊ (2 ^ (ℕ.suc cnt)) /2⌋ ⌋ ≤⟨ ⌊log₂⌋-mono-≤ (⌊n/2⌋-mono 2^cnt≤intval) ⟩
+       ⌊log₂ ⌊ len /2⌋ ⌋ ≤⟨ ⌊log₂⌋-mono-≤ (⌊_/2⌋-adj {len} {iv'.len}  iv'.2*len+1≥) ⟩
+       ⌊log₂ iv'.iv'.len ⌋
+       ∎)
     where
       open AdvTeacher t
       open ≤-Reasoning

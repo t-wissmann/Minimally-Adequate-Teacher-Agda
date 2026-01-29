@@ -45,6 +45,9 @@ m≤n⇒m+k≡n {m} {n} z≤n = n , refl
 m≤n⇒m+k≡n (s≤s {m} {n} m≤n) with (m≤n⇒m+k≡n m≤n)
 ... | (k , m+k≡n) = k , cong ℕ.suc m+k≡n
 
+2*n≡n+n : ∀ n → 2 * n ≡ n + n
+2*n≡n+n n = (cong (n +_) (+-identityʳ _))
+
 2*suc-n≡2+n+n : ∀ n → 2 * (ℕ.suc n) ≡ 2 + (n + n)
 2*suc-n≡2+n+n n = trans (cong ((1 + n) +_) (+-identityʳ _)) (+-suc (1 + n) n)
 
@@ -80,3 +83,16 @@ n≤2^⌈log2n⌉-acc (2+ n) (acc rs) =
 
 n≤2^⌈log₂n⌉ : ∀ n → n ≤ 2 ^ ⌈log₂ n ⌉
 n≤2^⌈log₂n⌉ n = n≤2^⌈log2n⌉-acc n (<-wellFounded n)
+
+⌊n*2+1/2⌋≡⌊n*2/2⌋ : ∀ n →   ⌊ n * 2 + 1 /2⌋ ≡ ⌊ n * 2 /2⌋
+⌊n*2+1/2⌋≡⌊n*2/2⌋ ℕ.zero = refl
+⌊n*2+1/2⌋≡⌊n*2/2⌋ (ℕ.suc n) = cong ℕ.suc (⌊n*2+1/2⌋≡⌊n*2/2⌋ n)
+
+⌊2*n+1/2⌋≡⌊2*n/2⌋ : ∀ n →   ⌊ 2 * n + 1 /2⌋ ≡ ⌊ 2 * n /2⌋
+⌊2*n+1/2⌋≡⌊2*n/2⌋ n = begin
+  ⌊ 2 * n + 1 /2⌋ ≡⟨ cong (λ - → ⌊ - + 1 /2⌋) (*-comm 2 n) ⟩
+  ⌊ n * 2 + 1 /2⌋ ≡⟨ ⌊n*2+1/2⌋≡⌊n*2/2⌋ n ⟩
+  ⌊ n * 2 /2⌋ ≡⟨ cong ⌊_/2⌋ (*-comm n 2) ⟩
+  ⌊ 2 * n /2⌋ 
+  ∎
+  where open ≡-Reasoning
