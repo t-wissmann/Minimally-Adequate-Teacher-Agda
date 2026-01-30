@@ -236,21 +236,7 @@ mkTooHigh hyp>high {x} (_ , x≤high) = ≤-trans (s≤s x≤high) hyp>high
 
 module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
   open Game ΣAT C δ-nat learner
-
-  -- for every interval of length m, we can construct a teacher,
-  -- such that no client can win the learning game
-  -- within ⌊log₂ m ⌋ rounds.
-  -- Concretely, this means that for every client, all guesses
-  -- within ⌊log₂ m ⌋ were wrong and there is still some
-  -- number (in the interval) that is consistent with all
-  -- the answers by the teacher
-  -- game-lower-bound : ∀ interval →
-  --                      ∃[ teacher ]
-  --                      ∀ c → ∃[ sec ]
-  --                        interval ⊧ sec
-  --                        × still-possible (teacher , c) ⌊log₂ (Interval.len interval) ⌋ sec 
-  -- game-lower-bound [ low ,+ len ] = {!!}
-  -- 
+  
   game-lower-bound : ∀ r (t : AT r) c →
                        ∃[ sec ]
                          (AT.interval t) ⊧ sec
@@ -268,4 +254,27 @@ module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
       query : F ((ℕ → Set) × C)
       query = ⟦F learner c ⟧
 
-
+-- Main Theorem: Lower bound for Nat learning:
+-- For every interval of length m, we can construct a teacher,
+-- such that no client can win the learning game
+-- within ⌊log₂ m ⌋ rounds.
+-- Concretely, we phrase this as: for every client, all guesses
+-- within ⌊log₂ m ⌋ were wrong and there is still some
+-- number (in the interval) that is consistent with all
+-- the answers by the teacher
+thm-adversarial-teacher : ∀ {ℓc : Level} interval →
+                     ∃[ teacher ]
+                       ∀ (C : Set ℓc) (learner : Learnerδ C) (q₀ : C) → ∃[ sec ] interval ⊧ sec
+                       × Game.still-possible ΣAT C δ-nat learner
+                         (teacher , q₀) ⌊log₂ (Interval.len interval) ⌋ sec 
+thm-adversarial-teacher iv =
+  (⌊log₂ iv.len ⌋ , t)
+  , λ C learner q₀ →
+    let
+        open Game ΣAT C δ-nat learner
+        open Properties C learner
+    in
+    game-lower-bound ⌊log₂ iv.len ⌋ t q₀
+  where
+    module iv = Interval iv
+    t = adv-teacher iv (2^⌊log₂n⌋≤1+n iv.len)

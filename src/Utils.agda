@@ -67,6 +67,10 @@ m≤n⇒m+k≡n (s≤s {m} {n} m≤n) with (m≤n⇒m+k≡n m≤n)
 2^⌊log₂n⌋≤n : ∀ n → .{{ _ : NonZero n }} → 2 ^ ⌊log₂ n ⌋ ≤ n
 2^⌊log₂n⌋≤n (ℕ.suc n) = 2^⌊log2n⌋-acc≤n n (<-wellFounded (ℕ.suc n))
 
+2^⌊log₂n⌋≤1+n : ∀ n → 2 ^ ⌊log₂ n ⌋ ≤ 1 + n
+2^⌊log₂n⌋≤1+n ℕ.zero = s≤s z≤n
+2^⌊log₂n⌋≤1+n (suc n) = ≤-trans (2^⌊log₂n⌋≤n (suc n)) (s≤s (m≤n+m n 1))
+
 n≤2^⌈log2n⌉-acc : ∀ n → (rs : Acc _<_ n) → n ≤ 2 ^ (⌈log2⌉ n rs)
 n≤2^⌈log2n⌉-acc ℕ.zero _ = z≤n
 n≤2^⌈log2n⌉-acc (ℕ.suc ℕ.zero) _ = s≤s z≤n
