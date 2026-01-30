@@ -1,6 +1,6 @@
 {-# OPTIONS --safe #-}
 
-open import Level
+open import Level hiding (suc)
 open import Data.Sum as ⊎
 open import Data.Nat
 open import Data.Nat.Properties
@@ -123,3 +123,49 @@ n≤2^⌈log₂n⌉ n = n≤2^⌈log2n⌉-acc n (<-wellFounded n)
   n               ∎
   where open ≤-Reasoning
 
+≤-suc-pred : ∀ {m} → m ≤ suc (pred m)
+≤-suc-pred {ℕ.zero} = z≤n
+≤-suc-pred {suc m} = ≤-reflexive refl
+
+>m-nonZero : ∀ {n} {m} → n > m → NonZero n
+>m-nonZero n>m = >-nonZero (≤-<-trans z≤n n>m)
+
+pred-≤ : ∀ {n} → pred n ≤ n
+pred-≤ {ℕ.zero} = z≤n
+pred-≤ {suc n} = help n
+  where
+    help : ∀ k → k ≤ suc k
+    help ℕ.zero = z≤n
+    help (suc k) = s≤s (help k)
+
+bisect-sum : ∀ {c} {m} {k} → 2 ^ (1 + c) ≤ m + k → k ≤ m → 2 ^ c ≤ m
+bisect-sum {c} {m} {k} 2^suc[c]≤m+k k≤m = *-cancelˡ-≤ 2 (begin
+      2 * 2 ^ c ≡⟨⟩
+      2 ^ (suc c) ≤⟨ 2^suc[c]≤m+k ⟩
+      m + k ≤⟨ +-monoʳ-≤ m k≤m ⟩
+      m + m ≡⟨ 2*n≡n+n m ⟨
+      2 * m
+      ∎)
+  where
+    open ≤-Reasoning
+
+2*n≤2*k+1⇒n≤k : ∀ n k → 2 * n ≤ 1 + 2 * k → n ≤ k
+2*n≤2*k+1⇒n≤k n k ineq = begin
+  n ≡⟨ n≡⌊n+n/2⌋ n ⟩
+  ⌊ n + n /2⌋ ≡⟨ cong ⌊_/2⌋ (2*n≡n+n n) ⟨
+  ⌊ 2 * n /2⌋ ≤⟨ ⌊n/2⌋-mono ineq ⟩
+  ⌊ 1 + 2 * k /2⌋ ≡⟨ cong ⌊_/2⌋ (+-comm 1 _) ⟩
+  ⌊ 2 * k + 1 /2⌋ ≡⟨ ⌊2*n+1/2⌋≡⌊2*n/2⌋ k ⟩
+  ⌊ 2 * k /2⌋ ≡⟨ cong ⌊_/2⌋ (2*n≡n+n k) ⟩
+  ⌊ k + k /2⌋ ≡⟨ n≡⌊n+n/2⌋ k ⟨
+  k
+  ∎
+  where
+    open ≤-Reasoning
+
+2^c≤1+k : ∀ c k → 2 ^ (suc c) ≤ 1 + 2 * k → 2 ^ c ≤ 1 + k
+2^c≤1+k c k ax = bisect-sum {c} {1 + k} {k + 0} ax k0≤k1 
+  where
+    open ≤-Reasoning
+    k0≤k1 : k + 0 ≤ 1 + k
+    k0≤k1 = ≤-trans (≤-reflexive (+-identityʳ k)) (m≤n+m k 1)

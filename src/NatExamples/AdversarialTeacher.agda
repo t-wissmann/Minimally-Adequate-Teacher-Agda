@@ -1,5 +1,6 @@
 {-# OPTIONS --safe #-}
-open import Level
+import Level as L
+open import Level using (Level)
 
 open import Data.Empty
 open import Data.Nat as ℕ hiding (_⊔_)
@@ -14,6 +15,7 @@ open import Data.Unit
 open import Function.Base
 open import Relation.Binary.PropositionalEquality
 open import Relation.Binary.Definitions
+open import Relation.Unary
 open import Relation.Nullary
 open import Utils
 
@@ -30,6 +32,8 @@ record Interval : Set where
   high : ℕ
   high = low + len
 
+⟦_⟧ : Interval → ℕ → Set
+⟦ [ low ,+ len ] ⟧ x = low ≤ x × x ≤ low + len
 
 -- _⊧_ : Interval → ℕ → Set
 -- [ low ,+ len ] ⊧ k = low ≤ k × k ≤ low + len
@@ -114,6 +118,125 @@ bisect-cases n m | tri> _ _ n>m = go-left n>m
 bisect-cases ℕ.zero _ | tri≈ _ refl _ = go-nowhere
 bisect-cases (ℕ.suc n) _ | tri≈ _ refl _ = go-either
 
+record AT (counter : ℕ) : Set where
+  -- the adversarial teacher that has some number
+  -- in the interval and can 'defend' for 'counter'
+  -- many rounds
+  constructor adv-teacher
+  field
+    interval : Interval
+  open Interval interval public
+  field
+    -- if the teacher wants to answer
+    -- 'wrong' for 'counter' many times,
+    -- then the interval must contain
+    -- at least 2 ^ counter many elements,
+    -- which is 1 + len
+    2^cnt≤len : 2 ^ counter ≤ 1 + len
+
+forget-AT : ∀ {cnt} → AT (suc cnt) → AT cnt
+forget-AT {cnt} (adv-teacher iv 2^suc[cnt]≤len) =
+  adv-teacher iv (≤-trans (^-monoʳ-≤ 2 (m≤n+m cnt 1)) 2^suc[cnt]≤len)
+
+record _⊆iv_ (iv' : Interval) (iv : Interval) : Set where
+  module iv = Interval iv
+  module iv' = Interval iv'
+  open Interval iv' public
+  field
+    low≤ : iv.low ≤ iv'.low
+    high≤ : iv'.high ≤ iv.high
+
+⊆iv-reflexive : ∀ {iv} → iv ⊆iv iv
+⊆iv-reflexive {iv} = record { low≤ = ≤-reflexive refl ; high≤ = ≤-reflexive refl }
+
+_⊆t_ : ∀ {k' k} → AT k' → AT k → Set
+_⊆t_ t' t = AT.interval t' ⊆iv AT.interval t
+
+mkTooLow : ∀ {iv : Interval} {hyp : ℕ} → hyp < Interval.low iv → ⟦ iv ⟧ ⊆ ⟦WrongNat too-low ⟧ hyp
+mkTooLow hyp<low {x} (low≤x , _) = ≤-trans hyp<low low≤x
+
+mkTooHigh : ∀ {iv : Interval} {hyp : ℕ} → hyp > Interval.high iv → ⟦ iv ⟧ ⊆ ⟦WrongNat too-high ⟧ hyp
+mkTooHigh hyp>high {x} (_ , x≤high) = ≤-trans (s≤s x≤high) hyp>high
+
+δ-prop : ∀ {cnt} → (t : AT (suc cnt)) → (hyp : ℕ) → Σ[ (wn , t') ∈ WrongNat × AT cnt ] (⟦ AT.interval t' ⟧ ⊆ ⟦WrongNat wn ⟧ hyp × t' ⊆t t)
+δ-prop {cnt} t@(adv-teacher [ low ,+ len ] 2^cnt≤len) hyp with (low +?≡ hyp)
+... | inj₂ hyp<low = (too-low , forget-AT t) , mkTooLow hyp<low , ⊆iv-reflexive
+... | inj₁ (m , refl) with (m +?≡ len)
+...   | inj₂ len<m = (too-high , forget-AT t) , mkTooHigh (+-monoʳ-< low len<m) , ⊆iv-reflexive
+...   | inj₁ (k , refl) with bisect-cases m k
+...      | go-nowhere = ⊥-elim (≤⇒≯ 2^cnt≤len (begin
+                          2 ≡⟨⟩
+                          2 * 1 ≤⟨ *-monoʳ-≤ 2 (m^n>0 2 cnt) ⟩
+                          2 * (2 ^ cnt) ≡⟨⟩
+                          2 ^ cnt + (2 ^ cnt + 0)
+                        ∎))
+                        where open ≤-Reasoning
+...      | go-left m>k =
+           let
+             instance
+               m-nz : NonZero m
+               m-nz = >m-nonZero m>k
+           in
+           (too-high , adv-teacher [ low ,+ pred m ] (begin
+                       2 ^ cnt ≤⟨ bisect-sum {cnt} (≤-trans 2^cnt≤len (≤-reflexive (sym (+-suc m k)))) m>k ⟩
+                       m ≡⟨ suc-pred m ⟨
+                       suc (pred m)
+                       ∎))
+           , mkTooHigh (begin
+                        suc (low + pred m) ≡⟨ +-suc low _ ⟨
+                        low + suc (pred m) ≡⟨ cong (low +_) (suc-pred m) ⟩
+                        low + m
+                        ∎)
+           , record
+             { low≤ = ≤-reflexive refl
+             ; high≤ = +-monoʳ-≤ low (≤-trans pred-≤ (m≤m+n m k))
+             }
+           where open ≤-Reasoning
+...      | go-right m<k =
+           let
+             instance
+               k-nz : NonZero k
+               k-nz = >m-nonZero m<k
+           in
+           (too-low , adv-teacher [ (low + (1 + m)) ,+ pred k ] (begin
+                       2 ^ cnt ≤⟨ bisect-sum {cnt} (≤-trans 2^cnt≤len (≤-reflexive (+-comm (suc m) k))) m<k ⟩
+                       k ≡⟨ suc-pred k ⟨
+                       suc (pred k)
+                       ∎))
+           , mkTooLow (≤-reflexive (sym (+-suc low m)))
+           , record
+             { low≤ = m≤m+n low _
+             ; high≤ = begin
+                     low + suc m + (k ∸ 1) ≡⟨ +-assoc low _ _ ⟩
+                     low + (suc m + (k ∸ 1)) ≡⟨ cong (low +_) (+-suc m _) ⟨
+                     low + (m + suc (k ∸ 1)) ≡⟨ cong (λ - → low + (m + -)) (suc-pred k) ⟩
+                     low + (m + k)
+                     ∎
+             }
+           where open ≤-Reasoning
+...      | go-either {m'} =
+           let
+             2m1m : ∀ {m} → 2+ (m + suc m) ≤ 1 + 2 * (suc m)
+             2m1m {m} = begin
+               1 + (suc (m + suc m)) ≡⟨⟩
+               1 + (suc m + suc m) ≡⟨ cong suc (2*n≡n+n (suc m)) ⟨
+               1 + 2 * suc m
+               ∎
+
+             tmp : 2 ^ (suc cnt) ≤ 1 + 2 * (suc m')
+             tmp = begin
+               2 ^ (suc cnt) ≤⟨ 2^cnt≤len ⟩ -- 2^cnt≤len ⟩
+               2+ (m' + suc m') ≤⟨ 2m1m ⟩
+               1 + 2 * (suc m')
+               ∎
+           in
+           (too-high , adv-teacher [ low ,+ pred m ] (2*n≤2*k+1⇒n≤k (2 ^ cnt) m (subst (λ - → 2 ^ (suc cnt) ≤ suc -) (sym (2*n≡n+n m)) 2^cnt≤len))) -- (2^c≤1+k cnt m tmp ))
+           , (mkTooHigh (≤-reflexive (sym (+-suc low m')))
+           , record
+             { low≤ = ≤-reflexive refl
+             ; high≤ = +-monoʳ-≤ low (≤-trans (m≤m+n m' m) pred-≤)
+             })
+           where open ≤-Reasoning
 
 δ-intval : ∀ {b} → (iv : Interval) → 2 ≤ b → b ≤len iv → (hyp : ℕ) → iv ⊧ hyp → WrongNat × Subinterval iv
 δ-intval [ low ,+ len ] 2≤b b≤l hyp (m , k , refl , refl) with bisect-cases m k
