@@ -53,6 +53,8 @@ record _⊧_ (iv : Interval) (h : ℕ) : Set where
     iv.low + iv.len
     ∎
     where open ≤-Reasoning
+  ⟦iv⟧ : ⟦ iv ⟧ h
+  ⟦iv⟧ = low≤h , h≤high
 
 mk⊧-≤ : ∀ {iv} {h} → Interval.low iv ≤ h → h ≤ Interval.high iv → iv ⊧ h
 mk⊧-≤ {iv} {h} low≤h h≤high =
@@ -248,22 +250,22 @@ module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
   --                        interval ⊧ sec
   --                        × still-possible (teacher , c) ⌊log₂ (Interval.len interval) ⌋ sec 
   -- game-lower-bound [ low ,+ len ] = {!!}
-
-  -- game-lower-bound : ∀ r (t : AT r) c →
-  --                      ∃[ sec ]
-  --                        (AT.interval t) ⊧ sec
-  --                        × still-possible ((r , t) , c) r sec 
-  -- game-lower-bound ℕ.zero (adv-teacher [ low ,+ len ] _) c =
-  --   low , (mk⊧ 0 len (+-identityʳ _) refl) , tt
-  -- game-lower-bound (ℕ.suc r) t c with (⟦F learner c ⟧)
-  -- ... | bisect hyp ret next with (δ-prop t hyp)
-  -- ... | (wn , t') , ⟦t'⟧⊆⟦wn⟧ , t'⊆t =
-  --   let
-  --     sec , t'⊧sec , still-poss = game-lower-bound r t' (proj₂ (next wn))
-  --   in
-  --   sec , ⊆iv-preserve-⊧ t'⊆t t'⊧sec , {! !} , still-poss
-  --   where
-  --     query : F ((ℕ → Set) × C)
-  --     query = ⟦F learner c ⟧
+  -- 
+  game-lower-bound : ∀ r (t : AT r) c →
+                       ∃[ sec ]
+                         (AT.interval t) ⊧ sec
+                         × still-possible ((r , t) , c) r sec 
+  game-lower-bound ℕ.zero (adv-teacher [ low ,+ len ] _) c =
+    low , (mk⊧ 0 len (+-identityʳ _) refl) , tt
+  game-lower-bound (ℕ.suc r) t c with (learner c)
+  ... | bisect hyp ret next with (δ-prop t hyp)
+  ... | (wn , t') , ⟦t'⟧⊆⟦wn⟧ , t'⊆t =
+    let
+      sec , t'⊧sec , still-poss = game-lower-bound r t' (next wn)
+    in
+    sec , ⊆iv-preserve-⊧ t'⊆t t'⊧sec , ⟦t'⟧⊆⟦wn⟧ {sec} (_⊧_.⟦iv⟧ t'⊧sec) , still-poss
+    where
+      query : F ((ℕ → Set) × C)
+      query = ⟦F learner c ⟧
 
 
