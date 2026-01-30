@@ -35,76 +35,40 @@ record Interval : Set where
 ⟦_⟧ : Interval → ℕ → Set
 ⟦ [ low ,+ len ] ⟧ x = low ≤ x × x ≤ low + len
 
--- _⊧_ : Interval → ℕ → Set
--- [ low ,+ len ] ⊧ k = low ≤ k × k ≤ low + len
-
--- _⊧_ : Interval → ℕ → Set
--- [ low ,+ len ] ⊧ h = ∃[ m ] ∃[ k ] (low + m ≡ h) × (m + k ≡ len)
-
 record _⊧_ (iv : Interval) (h : ℕ) : Set where
   constructor mk⊧
   module iv = Interval iv
   field
     m : ℕ
     k : ℕ
-    low≤h : iv.low + m ≡ h
-    h≤high : m + k ≡ iv.len
-
-record Subinterval (iv : Interval) : Set where
-  -- a section of a given interval that is at
-  -- least half the size of the parent interval
-  field
-    iv' : Interval
-  module iv = Interval iv
-  module iv' = Interval iv'
-  open Interval iv' public
-  field
-    low≤ : iv.low ≤ iv'.low
-    high≤ : iv'.high ≤ iv.high
-    1+2*len≥ : 1 + 2 * iv'.len ≥ iv.len
-
-  2*len+1≥ : 2 * iv'.len + 1 ≥ iv.len
-  2*len+1≥ = ≤-trans 1+2*len≥ (≤-reflexive (+-comm 1 (2 * iv'.len)))
-
-full-Subinterval : ∀ iv → Subinterval iv
-full-Subinterval [ low ,+ len ] =
-  record
-  { iv' = [ low ,+ len ]
-  ; low≤ = ≤-reflexive refl
-  ; high≤ = ≤-reflexive refl
-  ; 1+2*len≥ = begin
-    len ≤⟨ m≤n*m len 2 ⟩
-    2 * len ≤⟨ m≤n+m _ 1 ⟩
-    1 + 2 * len
+    low+m≡h : iv.low + m ≡ h
+    m+k≡len : m + k ≡ iv.len
+  low≤h : iv.low ≤ h
+  low≤h = ≤-trans (m≤m+n iv.low m) (≤-reflexive low+m≡h)
+  h≤high : h ≤ iv.high
+  h≤high = begin
+    h ≡⟨ low+m≡h ⟨
+    iv.low + m ≤⟨ +-monoʳ-≤ iv.low (m≤m+n m k) ⟩
+    iv.low + (m + k) ≡⟨ cong (iv.low +_) m+k≡len ⟩
+    iv.low + iv.len
     ∎
-  }
-  where open ≤-Reasoning
+    where open ≤-Reasoning
 
-_⊧'_ : ∀ {iv} → Subinterval iv → ℕ → Set
-_⊧'_ iv' k = Subinterval.iv' iv' ⊧ k 
-
-
-_≤len_ : ℕ → Interval → Set
-b ≤len [ _ ,+ len ] = b ≤ len 
-
-_≤len'_ : {iv : Interval} → ℕ → Subinterval iv → Set
-b ≤len' sub = b ≤len (Subinterval.iv' sub)
-
-record AdvTeacher (counter : ℕ) : Set where
-  -- the adversarial teacher that has some number
-  -- in the interval and can 'defend' for 'counter'
-  -- many rounds
-  constructor adv-teacher
-  field
-    interval : Interval
-  open Interval interval public
-  field
-    counter≤log : counter ≤ ⌊log₂ len ⌋ 
-
--- create an adversarial teacher with
--- a lower bound 'low' and 'options' many possible numbers
--- adv-teacher-+ : ℕ → ℕ → AdversarialTeacher
--- adv-teacher-+ low options = adv-teacher {low} {1 + low + options} (s≤s (m≤m+n _ _))
+mk⊧-≤ : ∀ {iv} {h} → Interval.low iv ≤ h → h ≤ Interval.high iv → iv ⊧ h
+mk⊧-≤ {iv} {h} low≤h h≤high =
+  let
+    m , low+m≡h = m≤n⇒m+k≡n low≤h
+    k , h+k≡low+len = m≤n⇒m+k≡n h≤high
+  in
+  mk⊧ m k low+m≡h (+-cancelˡ-≡ low (m + k) len (begin
+    low + (m + k) ≡⟨ +-assoc low m _ ⟨
+    (low + m) + k ≡⟨ cong (_+ k) low+m≡h ⟩
+    h + k ≡⟨ h+k≡low+len ⟩
+    low + len
+    ∎))
+  where
+    open Interval iv
+    open ≡-Reasoning
 
 _+?≡_ : ∀ n m → (∃[ k ] n + k ≡ m) ⊎ m < n
 _+?≡_ n m with (n ≤? m)
@@ -161,8 +125,11 @@ record _⊆iv_ (iv' : Interval) (iv : Interval) : Set where
 _⊆t_ : ∀ {k' k} → AT k' → AT k → Set
 _⊆t_ t' t = AT.interval t' ⊆iv AT.interval t
 
--- ⊆iv-preserve-⊧ : ∀ {iv} {iv'} → iv ⊆iv iv' → {k : ℕ} → iv ⊧ k → iv' ⊧ k
--- ⊆iv-preserve-⊧ = {!!}
+⊆iv-preserve-⊧ : ∀ {iv} {iv'} → iv ⊆iv iv' → {h : ℕ} → iv ⊧ h → iv' ⊧ h
+⊆iv-preserve-⊧ iv⊆iv' {h} iv⊧h = mk⊧-≤ (≤-trans iv⊆iv'.low≤ iv⊧h.low≤h) (≤-trans iv⊧h.h≤high iv⊆iv'.high≤)
+  where
+    module iv⊆iv' = _⊆iv_ iv⊆iv'
+    module iv⊧h = _⊧_ iv⊧h
 
 mkTooLow : ∀ {iv : Interval} {hyp : ℕ} → hyp < Interval.low iv → ⟦ iv ⟧ ⊆ ⟦WrongNat too-low ⟧ hyp
 mkTooLow hyp<low {x} (low≤x , _) = ≤-trans hyp<low low≤x
@@ -250,109 +217,8 @@ mkTooHigh hyp>high {x} (_ , x≤high) = ≤-trans (s≤s x≤high) hyp>high
              })
            where open ≤-Reasoning
 
-δ-intval : ∀ {b} → (iv : Interval) → 2 ≤ b → b ≤len iv → (hyp : ℕ) → iv ⊧ hyp → WrongNat × Subinterval iv
-δ-intval [ low ,+ len ] 2≤b b≤l hyp (mk⊧ m k refl refl) with bisect-cases m k
-...     | go-nowhere = ⊥-elim (case (≤-trans 2≤b b≤l) of λ ())
-...     | go-left m>k =
-             (too-high
-             , record
-               { iv' = [ low ,+ m ]
-               ; low≤ = ≤-reflexive refl
-               ; high≤ = +-monoʳ-≤ low (m≤m+n m k)
-               ; 1+2*len≥ = begin
-                 m + k <⟨ +-monoʳ-< m m>k ⟩
-                 m + m ≡⟨ cong (m +_) (+-identityʳ m) ⟨
-                 m + (m + 0) ≤⟨ m≤n+m _ 1 ⟩
-                 ℕ.suc (m + (m + 0))
-                 ∎
-               }
-             ) --  m , (0 , (refl , +-identityʳ m))) -- [ low ,+ m ] , ⌊ ≤-trans b≤l (+-monoʳ-≤ m (<⇒≤ m>k)) /2⌋-adj)
-        where open ≤-Reasoning
-...     | go-either =
-             (too-high
-             , record
-               { iv' = [ low ,+ m ]
-               ; low≤ = ≤-reflexive refl
-               ; high≤ = +-monoʳ-≤ low (m≤m+n m k)
-               ; 1+2*len≥ = begin
-                 m + k ≡⟨⟩
-                 m + m ≡⟨ cong (m +_) (+-identityʳ m) ⟨
-                 m + (m + 0) ≤⟨ m≤n+m _ 1 ⟩
-                 ℕ.suc (m + (m + 0))
-                 ∎
-               }
-             ) -- , m , (0 , (refl , +-identityʳ m))) -- [ low ,+ m ] , ⌊ ≤-trans b≤l (+-monoʳ-≤ m (<⇒≤ m>k)) /2⌋-adj)
-             -- [ low ,+ m ] , ⌊ b≤l /2⌋-adj)
-        where open ≤-Reasoning
-...     | go-right m<k = (too-low
-             , record
-               { iv' = [ (low + (1 + m)) ,+ k ∸ 1 ]
-               ; low≤ = m≤m+n low _
-               ; high≤ = begin
-                 low + ℕ.suc m + (k ∸ 1) ≡⟨ +-assoc low (ℕ.suc m) (k ∸ 1) ⟩
-                 low + ((ℕ.suc m) + (k ∸ 1)) ≡⟨ cong (low +_) (+-∸-assoc (1 + m) {k} {1} 1≤k) ⟨
-                 low + (((ℕ.suc m) + k) ∸ 1) ≡⟨⟩
-                 low + (m + k)
-                 ∎
-               ; 1+2*len≥ = begin
-                 m + k ≡⟨⟩
-                 m + ((1 + k) ∸ 1) ≡⟨ cong (m +_) (+-∸-assoc 1 {k} {1} 1≤k) ⟩
-                 m + (1 + (k ∸ 1)) ≡⟨ +-suc m (k ∸ 1) ⟩
-                 (1 + m) + (k ∸ 1) ≤⟨ +-monoˡ-≤ (k ∸ 1) m<k ⟩
-                 k + (k ∸ 1) ≡⟨ cong (_+ (k ∸ 1)) (+-∸-assoc 1 {k} {1} 1≤k) ⟩
-                 (1 + (k ∸ 1)) + (k ∸ 1) ≡⟨ cong (1 +_) (2*n≡n+n (k ∸ 1)) ⟨
-                 1 + 2 * (k ∸ 1)
-                 ∎
-               }
-             ) -- , {!!} -- {!!} , {!!} , {!!} , {!!}
-             -- [ (1 + m) + low ,+ k ] , ⌊ ≤-trans b≤l (+-monoˡ-≤ k (<⇒≤ m<k)) /2⌋-adj
-        where
-          1≤k : 1 ≤ k
-          1≤k = (≤-trans (m≤m+n 1 m) m<k)
-          open ≤-Reasoning
-
-
-δ-intval' : ∀ {b} → (iv : Interval) → 2 ≤ b → b ≤len iv → (hyp : ℕ) → WrongNat × Subinterval iv
-δ-intval' [ low ,+ len ] 2≤b b≤l hyp with (low +?≡ hyp)
-... | inj₂ hyp<low = (too-low , full-Subinterval _)
-... | inj₁ (m , refl) with (m +?≡ len)
-...   | inj₂ len<m = (too-high , full-Subinterval _)
-...   | inj₁ (k , refl) = δ-intval [ low ,+ m + k ] 2≤b b≤l hyp (mk⊧ m k refl refl)
-
 -- if we have a teacher who can defend for (ℕ.suc cnt) many rounds,
 -- this implies that the δ function is always 'just' and never 'nothing':
-δ : (cnt : ℕ) (t : AdvTeacher (ℕ.suc cnt)) (hyp : ℕ) → (WrongNat × AdvTeacher cnt)
-δ  cnt t hyp =
-    let
-      (wn , iv') = δ-intval' {2 ^ (1 + cnt)} interval (^-monoʳ-≤ 2 (m≤m+n 1 cnt)) 2^cnt≤intval hyp
-      module iv' = Subinterval iv'
-    in
-    wn , adv-teacher iv'.iv' (begin
-       cnt                          ≡⟨ ⌊log₂[2^n]⌋≡n cnt ⟨
-       ⌊log₂ 2 ^ cnt  ⌋                  ≡⟨ cong ⌊log₂_⌋ (n≡⌊n+n/2⌋ (2 ^ cnt)) ⟩
-       ⌊log₂ ⌊ 2 ^ cnt + 2 ^ cnt /2⌋ ⌋ ≡⟨ cong (λ - → ⌊log₂ ⌊ 2 ^ cnt + - /2⌋ ⌋) (+-identityʳ _)  ⟨
-       ⌊log₂ ⌊ 2 ^ cnt + (2 ^ cnt + ℕ.zero) /2⌋ ⌋ ≡⟨⟩
-       ⌊log₂ ⌊ (2 ^ (ℕ.suc cnt)) /2⌋ ⌋ ≤⟨ ⌊log₂⌋-mono-≤ (⌊n/2⌋-mono 2^cnt≤intval) ⟩
-       ⌊log₂ ⌊ len /2⌋ ⌋ ≤⟨ ⌊log₂⌋-mono-≤ (⌊_/2⌋-adj {len} {iv'.len}  iv'.2*len+1≥) ⟩
-       ⌊log₂ iv'.iv'.len ⌋
-       ∎)
-    where
-      open AdvTeacher t
-      open ≤-Reasoning
-      2^cnt≤intval : (2 ^ (1 + cnt)) ≤len interval
-      2^cnt≤intval with len with counter≤log
-      2^cnt≤intval | len@(ℕ.suc _) | c≤l =
-        begin
-        2 ^ (1 + cnt) ≤⟨ ^-monoʳ-≤ 2 c≤l ⟩
-        (2 ^ ⌊log₂ len ⌋) ≤⟨ 2^⌊log₂n⌋≤n len ⟩
-        len 
-        ∎
-
-ΣAdvTeacher : Set
-ΣAdvTeacher = (Σ[ cnt ∈ ℕ ] (AdvTeacher cnt))
-
-intval2teacher : (iv : Interval) → ΣAdvTeacher
-intval2teacher iv = ⌊log₂ (Interval.len iv) ⌋ , adv-teacher iv (≤-reflexive refl)
 
 ΣAT : Set
 ΣAT = (Σ[ cnt ∈ ℕ ] (AT cnt))
@@ -382,6 +248,7 @@ module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
   --                        interval ⊧ sec
   --                        × still-possible (teacher , c) ⌊log₂ (Interval.len interval) ⌋ sec 
   -- game-lower-bound [ low ,+ len ] = {!!}
+
   -- game-lower-bound : ∀ r (t : AT r) c →
   --                      ∃[ sec ]
   --                        (AT.interval t) ⊧ sec
@@ -394,16 +261,8 @@ module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
   --   let
   --     sec , t'⊧sec , still-poss = game-lower-bound r t' (proj₂ (next wn))
   --   in
-  --   sec , {!t'⊆t!} , {!!}
+  --   sec , ⊆iv-preserve-⊧ t'⊆t t'⊧sec , {! !} , still-poss
   --   where
-  --     
-  --     -- assert : δ-nat (bisect hyp ret next) (suc r , t) ≡ inj₂ ((r , t') , next wn) 
-  --     -- assert = {!inj₂ ((r , t') , next wn) !}
-  --     -- (wn , t') , ⟦t'⟧⊆⟦wn⟧ , t'⊆t : Σ[ (wn , t') ∈ WrongNat × AT cnt ] (⟦ AT.interval t' ⟧ ⊆ ⟦WrongNat wn ⟧ hyp × t' ⊆t t)
-  --     -- (wn , t') , ⟦t'⟧⊆⟦wn⟧ , t'⊆t = 
-  --     -- rrr = δ-prop t hyp
-  --     -- helper : δ-f (suc r , t) hyp ≡
-  --     -- helper = ?
   --     query : F ((ℕ → Set) × C)
   --     query = ⟦F learner c ⟧
 
