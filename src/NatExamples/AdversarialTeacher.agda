@@ -38,8 +38,17 @@ record Interval : Set where
 -- _⊧_ : Interval → ℕ → Set
 -- [ low ,+ len ] ⊧ k = low ≤ k × k ≤ low + len
 
-_⊧_ : Interval → ℕ → Set
-[ low ,+ len ] ⊧ h = ∃[ m ] ∃[ k ] (low + m ≡ h) × (m + k ≡ len)
+-- _⊧_ : Interval → ℕ → Set
+-- [ low ,+ len ] ⊧ h = ∃[ m ] ∃[ k ] (low + m ≡ h) × (m + k ≡ len)
+
+record _⊧_ (iv : Interval) (h : ℕ) : Set where
+  constructor mk⊧
+  module iv = Interval iv
+  field
+    m : ℕ
+    k : ℕ
+    low≤h : iv.low + m ≡ h
+    h≤high : m + k ≡ iv.len
 
 record Subinterval (iv : Interval) : Set where
   -- a section of a given interval that is at
@@ -152,6 +161,9 @@ record _⊆iv_ (iv' : Interval) (iv : Interval) : Set where
 _⊆t_ : ∀ {k' k} → AT k' → AT k → Set
 _⊆t_ t' t = AT.interval t' ⊆iv AT.interval t
 
+-- ⊆iv-preserve-⊧ : ∀ {iv} {iv'} → iv ⊆iv iv' → {k : ℕ} → iv ⊧ k → iv' ⊧ k
+-- ⊆iv-preserve-⊧ = {!!}
+
 mkTooLow : ∀ {iv : Interval} {hyp : ℕ} → hyp < Interval.low iv → ⟦ iv ⟧ ⊆ ⟦WrongNat too-low ⟧ hyp
 mkTooLow hyp<low {x} (low≤x , _) = ≤-trans hyp<low low≤x
 
@@ -239,7 +251,7 @@ mkTooHigh hyp>high {x} (_ , x≤high) = ≤-trans (s≤s x≤high) hyp>high
            where open ≤-Reasoning
 
 δ-intval : ∀ {b} → (iv : Interval) → 2 ≤ b → b ≤len iv → (hyp : ℕ) → iv ⊧ hyp → WrongNat × Subinterval iv
-δ-intval [ low ,+ len ] 2≤b b≤l hyp (m , k , refl , refl) with bisect-cases m k
+δ-intval [ low ,+ len ] 2≤b b≤l hyp (mk⊧ m k refl refl) with bisect-cases m k
 ...     | go-nowhere = ⊥-elim (case (≤-trans 2≤b b≤l) of λ ())
 ...     | go-left m>k =
              (too-high
@@ -305,7 +317,7 @@ mkTooHigh hyp>high {x} (_ , x≤high) = ≤-trans (s≤s x≤high) hyp>high
 ... | inj₂ hyp<low = (too-low , full-Subinterval _)
 ... | inj₁ (m , refl) with (m +?≡ len)
 ...   | inj₂ len<m = (too-high , full-Subinterval _)
-...   | inj₁ (k , refl) = δ-intval [ low ,+ m + k ] 2≤b b≤l hyp (m , k , (refl , refl))
+...   | inj₁ (k , refl) = δ-intval [ low ,+ m + k ] 2≤b b≤l hyp (mk⊧ m k refl refl)
 
 -- if we have a teacher who can defend for (ℕ.suc cnt) many rounds,
 -- this implies that the δ function is always 'just' and never 'nothing':
@@ -342,18 +354,20 @@ mkTooHigh hyp>high {x} (_ , x≤high) = ≤-trans (s≤s x≤high) hyp>high
 intval2teacher : (iv : Interval) → ΣAdvTeacher
 intval2teacher iv = ⌊log₂ (Interval.len iv) ⌋ , adv-teacher iv (≤-reflexive refl)
 
-δ-nat : Teacherδ ΣAdvTeacher
-δ-nat = mkTeacherδ λ
-  { (ℕ.zero , t) hyp → nothing
-  ; (ℕ.suc cnt-1 , t) hyp →
-    let
-      wn , t' = δ cnt-1 t hyp
-    in
-    just (wn , (cnt-1 , t'))
-  }
+ΣAT : Set
+ΣAT = (Σ[ cnt ∈ ℕ ] (AT cnt))
+
+δ-f : ΣAT → ℕ → Maybe (WrongNat × ΣAT)
+δ-f (zero , t) hyp = nothing
+δ-f (suc n , t) hyp = just
+    (proj₁ (proj₁ (δ-prop t hyp)) , (n , proj₂ (proj₁ (δ-prop t hyp))))
+
+δ-nat : Teacherδ ΣAT
+δ-nat (bisect hyp ret next) (zero , t) = inj₁ ret
+δ-nat (bisect hyp ret next) (suc r , t) = inj₂ ((r , proj₂ (proj₁ (δ-prop t hyp))) , next (proj₁ (proj₁ (δ-prop t hyp))))
 
 module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
-  open Game ΣAdvTeacher C δ-nat learner
+  open Game ΣAT C δ-nat learner
 
   -- for every interval of length m, we can construct a teacher,
   -- such that no client can win the learning game
@@ -368,15 +382,29 @@ module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
   --                        interval ⊧ sec
   --                        × still-possible (teacher , c) ⌊log₂ (Interval.len interval) ⌋ sec 
   -- game-lower-bound [ low ,+ len ] = {!!}
-  -- game-lower-bound : ∀ r (t : AdvTeacher r) c →
+  -- game-lower-bound : ∀ r (t : AT r) c →
   --                      ∃[ sec ]
-  --                        (AdvTeacher.interval t) ⊧ sec
+  --                        (AT.interval t) ⊧ sec
   --                        × still-possible ((r , t) , c) r sec 
   -- game-lower-bound ℕ.zero (adv-teacher [ low ,+ len ] _) c =
-  --   low
-  --   , (≤-reflexive refl , m≤m+n _ _)
-  --   , tt
-  -- game-lower-bound (ℕ.suc r) t c = {!!}
+  --   low , (mk⊧ 0 len (+-identityʳ _) refl) , tt
+  -- game-lower-bound (ℕ.suc r) t c with (⟦F learner c ⟧)
+  -- ... | bisect hyp ret next with (δ-prop t hyp)
+  -- ... | (wn , t') , ⟦t'⟧⊆⟦wn⟧ , t'⊆t =
+  --   let
+  --     sec , t'⊧sec , still-poss = game-lower-bound r t' (proj₂ (next wn))
+  --   in
+  --   sec , {!t'⊆t!} , {!!}
   --   where
-  --     sec , iv⊧sec , still-poss = game-lower-bound r t' c'
+  --     
+  --     -- assert : δ-nat (bisect hyp ret next) (suc r , t) ≡ inj₂ ((r , t') , next wn) 
+  --     -- assert = {!inj₂ ((r , t') , next wn) !}
+  --     -- (wn , t') , ⟦t'⟧⊆⟦wn⟧ , t'⊆t : Σ[ (wn , t') ∈ WrongNat × AT cnt ] (⟦ AT.interval t' ⟧ ⊆ ⟦WrongNat wn ⟧ hyp × t' ⊆t t)
+  --     -- (wn , t') , ⟦t'⟧⊆⟦wn⟧ , t'⊆t = 
+  --     -- rrr = δ-prop t hyp
+  --     -- helper : δ-f (suc r , t) hyp ≡
+  --     -- helper = ?
+  --     query : F ((ℕ → Set) × C)
+  --     query = ⟦F learner c ⟧
+
 
