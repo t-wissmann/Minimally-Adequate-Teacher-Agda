@@ -78,8 +78,9 @@ ticks [ b ,+2^ e at steps ] = steps + (steps ∸ e)
 -- in-time 2^ k < (suc sec) (s≤s 2^k≤n) = +-monoʳ-≤ 1 (begin
 --   ticks (2^ k <)    ≡⟨⟩
 --   k + 1             ≡⟨ +-comm k 1 ⟩
---   1 + k             ≤⟨ +-monoʳ-≤ 1 {!2^⇒⌊log₂n⌋ _ _ 2^k≤n !} ⟩
---   1 + ⌊log₂ suc sec ⌋ ≤⟨ {!+-monoʳ-≤ 1  !} ⟩
+--   1 + k             ≤⟨ +-monoʳ-≤ 1 (2^⇒⌊log₂n⌋ k (sec) 2^k≤n ) ⟩
+--   1 + ⌊log₂ sec ⌋ ≤⟨ +-monoʳ-≤ 1 (⌊log₂⌋-mono-≤ (m≤n+m sec 1)) ⟩
+--   1 + ⌊log₂ suc sec ⌋ ≤⟨ +-monoʳ-≤ 1 (m≤n*m _ 2) ⟩
 --   1 + 2 * ⌊log₂ suc sec ⌋
 --   ∎)
 --   where
@@ -88,9 +89,16 @@ ticks [ b ,+2^ e at steps ] = steps + (steps ∸ e)
 --       sec-nonzero : NonZero sec
 --       sec-nonzero = >m-nonZero (2^k≤m⇒0<m {k} {_} 2^k≤n)
 -- 
--- in-time [ b ,+2^ e at steps ] sec (b≤sec , sec<b+2^e) = +-monoʳ-≤ 1 (begin
---   ticks [ b ,+2^ e at steps ] ≡⟨⟩
---   steps + (steps ∸ e)  ≤⟨ {!!} ⟩
+-- in-time [ b ,+2^ 0 at steps ] sec (b≤sec , sec<b+2^e) = +-monoʳ-≤ 1 (begin
+--   steps + (steps ∸ 0)  ≡⟨⟩
+--   steps + steps  ≡⟨ 2*n≡n+n steps ⟨
+--   2 * steps  ≤⟨ {!!} ⟩
+--   1 + 2 * ⌊log₂ sec ⌋
+--   ∎)
+--   where open ≤-Reasoning
+-- in-time [ b ,+2^ (suc e) at steps ] sec (b≤sec , sec<b+2^e) = +-monoʳ-≤ 1 (begin
+--   ticks [ b ,+2^ (suc e) at steps ] ≡⟨⟩
+--   steps + (steps ∸ (suc e))  ≤⟨ {!!} ⟩
 --   1 + 2 * ⌊log₂ sec ⌋
 --   ∎)
 --   where open ≤-Reasoning
