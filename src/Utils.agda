@@ -173,3 +173,7 @@ bisect-sum {c} {m} {k} 2^suc[c]≤m+k k≤m = *-cancelˡ-≤ 2 (begin
     open ≤-Reasoning
     k0≤k1 : k + 0 ≤ 1 + k
     k0≤k1 = ≤-trans (≤-reflexive (+-identityʳ k)) (m≤n+m k 1)
+
+2^k≤m⇒0<m : ∀ {k} {m} → 2 ^ k ≤ m → 0 < m
+2^k≤m⇒0<m {ℕ.zero} {m} ineq = ineq
+2^k≤m⇒0<m {suc k} {m} ineq = 2^k≤m⇒0<m {k} {m} (≤-trans (^-monoʳ-≤ 2 (m≤n+m k 1)) ineq)
