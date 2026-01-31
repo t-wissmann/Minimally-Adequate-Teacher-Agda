@@ -150,15 +150,11 @@ in-time [ b ,+2^ e , _ ] sec (b≤sec , sec<b+2^e) = +-monoʳ-≤ 3 (begin
   }
   where open ≤-Reasoning
 
--- linearLearnCorrect : Learner-Correct δ q₀ (λ n → 1 + n)
--- linearLearnCorrect =
---   record
---   { ticks = LinearLearner.lower-bound
---   ; allows = P
---   ; q₀-correct = λ n → z≤n
---   ; ticks-below-bound = λ { (lower-bound b) n b≤n → s≤s b≤n }
---   ; preserve = λ
---     { {lower-bound b} b≤n too-high b>n → ⊥-elim (ℕ.<⇒≱ b>n b≤n)
---     ; {lower-bound b} b≤n too-low b<n → b<n , s≤s (ℕ.≤-reflexive refl)
---     }
---   }
+logLearnCorrect : Learner-Correct δ q₀ bound
+logLearnCorrect = record
+  { ticks = ticks
+  ; allows = _⊧_
+  ; q₀-correct = λ sec → tt
+  ; ticks-below-bound = in-time
+  ; preserve = δ-preserves-⊧
+  }
