@@ -19,7 +19,7 @@ module NatExamples.LogLearner where
 -- A learner that guesses a secret k within 2 + 2 * log(k) steps.
 
 bound : ℕ → ℕ
-bound sec = 2 + 2 * ⌊log₂ sec ⌋
+bound sec = 3 + ⌊log₂ sec ⌋ + ⌊log₂ sec ⌋
 
 data LogLearner : Set where
   0≤ : LogLearner
@@ -53,7 +53,7 @@ q₀ = 0≤
   { too-high → [ (2 ^ k) ,+2^ k , ≤-reflexive (sym (⌊log₂[2^n]⌋≡n k)) ]
   ; too-low → 2^ (suc k) <
   }
-δ [ b ,+2^ 0 , ineq ] =
+δ [ b ,+2^ 0 , _ ] =
   -- the secret is greater/equal b but must be < b + 2^0.
   -- So it is necessarily b and the 'next' state does
   -- not matter, because it can't be reached anyway.
@@ -72,18 +72,17 @@ q₀ = 0≤
 
 ticks : LogLearner → ℕ
 ticks 0≤ = 0
-ticks 2^ k < = k + 1
-ticks [ b ,+2^ e , _ ] = 1 + ⌊log₂ b ⌋ + (⌊log₂ b ⌋ ∸ e)
+ticks 2^ k < = 1 + k
+ticks [ b ,+2^ e , _ ] = 2 + ⌊log₂ b ⌋ + (⌊log₂ b ⌋ ∸ e)
 
 in-time : ∀ q sec → q ⊧ sec → ticks q < bound sec
 in-time 0≤ sec tt = s≤s z≤n
-in-time 2^ k < (suc sec) (s≤s 2^k≤n) = +-monoʳ-≤ 1 (begin
-  ticks (2^ k <)    ≡⟨⟩
-  k + 1             ≡⟨ +-comm k 1 ⟩
-  1 + k             ≤⟨ +-monoʳ-≤ 1 (2^⇒⌊log₂n⌋ k (sec) 2^k≤n ) ⟩
-  1 + ⌊log₂ sec ⌋ ≤⟨ +-monoʳ-≤ 1 (⌊log₂⌋-mono-≤ (m≤n+m sec 1)) ⟩
-  1 + ⌊log₂ suc sec ⌋ ≤⟨ +-monoʳ-≤ 1 (m≤n*m _ 2) ⟩
-  1 + 2 * ⌊log₂ suc sec ⌋
+in-time 2^ k < (suc sec) (s≤s 2^k≤n) = (begin -- +-monoʳ-≤ 1 
+  1 + ticks (2^ k <)    ≡⟨⟩
+  2 + k             ≤⟨ +-monoʳ-≤ 2 (2^⇒⌊log₂n⌋ k (sec) 2^k≤n ) ⟩
+  2 + ⌊log₂ sec ⌋ ≤⟨ +-monoʳ-≤ 2 (⌊log₂⌋-mono-≤ (m≤n+m sec 1)) ⟩
+  2 + ⌊log₂ suc sec ⌋ ≤⟨ +-monoʳ-≤ 2 (m≤n+m _ (1 + ⌊log₂ suc sec ⌋)) ⟩
+  3 + ⌊log₂ suc sec ⌋ + ⌊log₂ suc sec ⌋
   ∎)
   where
     open ≤-Reasoning
@@ -91,12 +90,64 @@ in-time 2^ k < (suc sec) (s≤s 2^k≤n) = +-monoʳ-≤ 1 (begin
       sec-nonzero : NonZero sec
       sec-nonzero = >m-nonZero (2^k≤m⇒0<m {k} {_} 2^k≤n)
 
-in-time [ b ,+2^ e , _ ] sec (b≤sec , sec<b+2^e) = +-monoʳ-≤ 1 (begin
-  1 + ⌊log₂ b ⌋ + (⌊log₂ b ⌋ ∸ e)  ≤⟨ +-monoʳ-≤ (1 + ⌊log₂ b ⌋) (m∸n≤m _ e) ⟩
-  1 + ⌊log₂ b ⌋ + ⌊log₂ b ⌋  ≡⟨ cong (1 +_) (2*n≡n+n ⌊log₂ b ⌋) ⟨
-  1 + 2 * ⌊log₂ b ⌋ ≤⟨ +-monoʳ-≤ 1 (*-monoʳ-≤ 2 (⌊log₂⌋-mono-≤ b≤sec)) ⟩
-  1 + 2 * ⌊log₂ sec ⌋
+in-time [ b ,+2^ e , _ ] sec (b≤sec , sec<b+2^e) = +-monoʳ-≤ 3 (begin
+  ⌊log₂ b ⌋ + (⌊log₂ b ⌋ ∸ e)  ≤⟨ +-monoʳ-≤ ⌊log₂ b ⌋ (m∸n≤m _ e) ⟩
+  ⌊log₂ b ⌋ + ⌊log₂ b ⌋  ≤⟨ +-mono-≤ (⌊log₂⌋-mono-≤ b≤sec) (⌊log₂⌋-mono-≤ b≤sec) ⟩
+  ⌊log₂ sec ⌋ + ⌊log₂ sec ⌋
   ∎)
+  where open ≤-Reasoning
+
+δ-preserves-⊧ : ∀ {q} {sec} → q ⊧ sec → ⟦F δ q ⟧ ⊧F∀ λ {(_∈resp , q') → sec ∈resp → q' ⊧ sec × ticks q < ticks q'}
+δ-preserves-⊧ {0≤} {sec} 0≤sec = λ
+  { too-high sec<1 → (z≤n , sec<1) , s≤s z≤n
+  ; too-low 1<sec → 1<sec , s≤s z≤n
+  }
+δ-preserves-⊧ {2^ k <} {sec} 2^k<sec = λ
+  { too-high sec<2^suc[k] →
+             (<⇒≤ 2^k<sec , subst (sec <_) (2*n≡n+n (2 ^ k)) sec<2^suc[k])
+             , s≤s (s≤s (begin
+               k ≡⟨ ⌊log₂[2^n]⌋≡n k ⟨
+               ⌊log₂ 2 ^ k ⌋ ≤⟨ m≤m+n ⌊log₂ 2 ^ k ⌋ _ ⟩
+               ⌊log₂ 2 ^ k ⌋ + (⌊log₂ 2 ^ k ⌋ ∸ k)
+               ∎))
+  ; too-low 2^suc[k]<sec → 2^suc[k]<sec , s≤s (s≤s ≤-refl)
+  }
+  where open ≤-Reasoning
+
+δ-preserves-⊧ {[ b ,+2^ zero , x ]} {sec} (b≤sec , sec<b+1) =
+  let
+    b≡sec : b ≡ sec
+    b≡sec = ≤-antisym b≤sec (≤-pred (subst (_<_ sec) (+-comm b 1) sec<b+1))
+  in
+  λ
+  { too-high b>sec → ⊥-elim (<⇒≢ b>sec (sym b≡sec))
+  ; too-low b<sec → ⊥-elim (<⇒≢ b<sec b≡sec)
+  }
+δ-preserves-⊧ {[ b ,+2^ suc e , ineq-1+e≤⌊log₂b⌋ ]} {sec} (b≤sec , sec<2^suc[e]) =
+  let
+    tick-decreases = begin
+      suc (2 + ⌊log₂ b ⌋ + (⌊log₂ b ⌋ ∸ suc e)) ≡⟨⟩
+      (3 + ⌊log₂ b ⌋ + (⌊log₂ b ⌋ ∸ suc e)) ≡⟨ cong (2 +_) (+-suc _ _) ⟨
+      (2 + ⌊log₂ b ⌋ + suc (⌊log₂ b ⌋ ∸ suc e)) ≤⟨ +-monoʳ-≤ (2 + ⌊log₂ b ⌋) (∸-monoʳ-< (≤-reflexive refl) ineq-1+e≤⌊log₂b⌋) ⟩
+      -- ^--- this is the only argument in the entire file where we use the inequality ineq-1+e≤⌊log₂b⌋
+      2 + ⌊log₂ b ⌋ + (⌊log₂ b ⌋ ∸ e)
+      ∎
+  in
+  λ
+  { too-high sec<b+2^e → (b≤sec , sec<b+2^e)
+    , tick-decreases
+  ; too-low b+2^e<sec → (<⇒≤ b+2^e<sec , (begin
+        suc sec ≤⟨ sec<2^suc[e] ⟩
+        b + 2 ^ (1 + e)  ≡⟨ cong (b +_) (2*n≡n+n (2 ^ e)) ⟩
+        b + (2 ^ e + 2 ^ e) ≡⟨ +-assoc b _ _ ⟨
+        (b + 2 ^ e) + 2 ^ e
+        ∎)
+    ) , (begin
+      suc (2 + ⌊log₂ b ⌋ + (⌊log₂ b ⌋ ∸ suc e)) ≤⟨ tick-decreases ⟩
+      2 + ⌊log₂ b ⌋ + (⌊log₂ b ⌋ ∸ e) ≤⟨ +-monoʳ-≤ 2 (+-mono-≤ (⌊log₂⌋-mono-≤ (m≤m+n b _)) (∸-monoˡ-≤ e (⌊log₂⌋-mono-≤ (m≤m+n b _)))) ⟩
+      2 + ⌊log₂ b + 2 ^ e ⌋ + (⌊log₂ b + 2 ^ e ⌋ ∸ e)
+      ∎)
+  }
   where open ≤-Reasoning
 
 -- linearLearnCorrect : Learner-Correct δ q₀ (λ n → 1 + n)
