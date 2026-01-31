@@ -23,7 +23,7 @@ P (lower-bound b) = b ≤_
 
 δ : LinearLearner → F LinearLearner 
 δ (lower-bound b) =
-  bisect b b λ
+  guess b b λ
   { too-high → lower-bound b -- contradiction! so anything is OK
   ; too-low → lower-bound (ℕ.suc b) -- increase lower bound by 1
   }

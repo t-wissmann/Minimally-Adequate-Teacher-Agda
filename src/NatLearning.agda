@@ -34,7 +34,7 @@ data WrongNat : Set where
 -- With this type, we can define the interface 
 data F {ℓ : Level} (X : Set ℓ) : Set (ℓ ⊔ ℓr) where
   -- there is only one kind of query: guessing a number
-  bisect : (hyp : ℕ) → (ret : R) → (next : WrongNat → X) → F X
+  guess : (hyp : ℕ) → (ret : R) → (next : WrongNat → X) → F X
 
 -- We can define the semantics of such a query by first defining the
 -- semantics of WrongNat:
@@ -47,28 +47,28 @@ data F {ℓ : Level} (X : Set ℓ) : Set (ℓ ⊔ ℓr) where
 -- This means that in the respective successor state after a query, we can assume
 -- that the hidden number satisfies the predicate.
 ⟦F_⟧ : {ℓ : Level} {X : Set ℓ} → F X → F ((ℕ → Set) × X)
-⟦F_⟧ (bisect hyp ret next) = bisect hyp ret λ wn → ⟦WrongNat wn ⟧ hyp , next wn
+⟦F_⟧ (guess hyp ret next) = guess hyp ret λ wn → ⟦WrongNat wn ⟧ hyp , next wn
 
 -- The datatype F allows the map operations of functors:
 F-map : {ℓ ℓ'  : Level} {X : Set ℓ} {Y : Set ℓ'} → (f : X → Y) → F X → F Y
-F-map f (bisect hyp ret next) = bisect hyp ret (λ r → f (next r))
+F-map f (guess hyp ret next) = guess hyp ret (λ r → f (next r))
 
 -- If we project away the predicate of the semantics, we obtain the original query:
 proj₂∘⟦F⟧ : ∀ {ℓ : Level} {X : Set ℓ} {query : F X} → F-map proj₂ (⟦F query ⟧) ≡ query
-proj₂∘⟦F⟧ {query = bisect hyp ret next} = refl
+proj₂∘⟦F⟧ {query = guess hyp ret next} = refl
 
 -- The following is a property stating every successor state in a query satisfies the
 -- predicate P:
 _⊧F∀_ : {ℓ ℓ' : Level} {X : Set ℓ} → F X → (P : X → Set ℓ') → Set ℓ'
-_⊧F∀_ (bisect hyp ret next) P = ∀ resp → P (next resp)
+_⊧F∀_ (guess hyp ret next) P = ∀ resp → P (next resp)
 
 -- If every successor state satisfies P, then we can pull this predicate into the query:
 F∀-elim : {ℓ ℓ' : Level} {X : Set ℓ} → (query : F X) → {P : X → Set ℓ'} → query ⊧F∀ P → F (Σ X P)
-F∀-elim (bisect hyp ret next) prop = bisect hyp ret (λ resp → next resp , prop resp)
+F∀-elim (guess hyp ret next) prop = guess hyp ret (λ resp → next resp , prop resp)
 
 -- And if we project the predicate away, we again obtain the original query:
 proj₁∘F∀elim : {ℓ ℓ' : Level} {X : Set ℓ} → {query : F X} → {P : X → Set ℓ'} → (res : query ⊧F∀ P) → F-map proj₁ (F∀-elim query res) ≡ query
-proj₁∘F∀elim {query = bisect hyp ret next} _ = refl
+proj₁∘F∀elim {query = guess hyp ret next} _ = refl
 
 
 -- A student/learner with internal state set C is an F-coalgebra:
@@ -100,7 +100,7 @@ Teacherδ T = ∀ {ℓ : Level} {X : Set ℓ} → F X → M T X
 -- from internal state and hypothesis to either 'nothing' if the hypothesis
 -- is correct or a pair of a new successor state and the answer of type WrongNat.
 mkTeacherδ : ∀ {ℓt : Level} {T : Set ℓt} → (T → ℕ → Maybe (WrongNat × T) ) → Teacherδ T
-mkTeacherδ f (bisect hyp ret next) st =
+mkTeacherδ f (guess hyp ret next) st =
   case (f st hyp) of λ
   { nothing → inj₁ ret
   ; (just (wrong , st')) → inj₂ (st' , next wrong)

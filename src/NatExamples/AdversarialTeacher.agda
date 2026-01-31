@@ -231,8 +231,8 @@ mkTooHigh hyp>high {x} (_ , x≤high) = ≤-trans (s≤s x≤high) hyp>high
     (proj₁ (proj₁ (δ-prop t hyp)) , (n , proj₂ (proj₁ (δ-prop t hyp))))
 
 δ-nat : Teacherδ ΣAT
-δ-nat (bisect hyp ret next) (zero , t) = inj₁ ret
-δ-nat (bisect hyp ret next) (suc r , t) = inj₂ ((r , proj₂ (proj₁ (δ-prop t hyp))) , next (proj₁ (proj₁ (δ-prop t hyp))))
+δ-nat (guess hyp ret next) (zero , t) = inj₁ ret
+δ-nat (guess hyp ret next) (suc r , t) = inj₂ ((r , proj₂ (proj₁ (δ-prop t hyp))) , next (proj₁ (proj₁ (δ-prop t hyp))))
 
 module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
   open Game ΣAT C δ-nat learner
@@ -244,7 +244,7 @@ module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
   game-lower-bound ℕ.zero (adv-teacher [ low ,+ len ] _) c =
     low , (mk⊧ 0 len (+-identityʳ _) refl) , tt
   game-lower-bound (ℕ.suc r) t c with (learner c)
-  ... | bisect hyp ret next with (δ-prop t hyp)
+  ... | guess hyp ret next with (δ-prop t hyp)
   ... | (wn , t') , ⟦t'⟧⊆⟦wn⟧ , t'⊆t =
     let
       sec , t'⊧sec , still-poss = game-lower-bound r t' (next wn)

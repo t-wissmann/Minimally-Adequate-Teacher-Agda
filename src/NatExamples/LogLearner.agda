@@ -43,11 +43,11 @@ q₀ : LogLearner
 q₀ = 0≤
 
 δ : LogLearner → F LogLearner 
-δ 0≤ = bisect 1 1 λ
+δ 0≤ = guess 1 1 λ
   { too-high → [ 0 ,+2^ 0 , z≤n ] -- the secret must be 0, i.e. < 0 + 2^0
   ; too-low → 2^ 0 < -- the secret is greater than 1=2^0
   }
-δ 2^ k < = bisect (2 ^ suc k) (2 ^ suc k) λ
+δ 2^ k < = guess (2 ^ suc k) (2 ^ suc k) λ
   -- if 2 ^ (1 + k) is too high, then the secret is within
   --  [1 + 2 ^ k , 2 ^ (k + 1) - 1]
   { too-high → [ (2 ^ k) ,+2^ k , ≤-reflexive (sym (⌊log₂[2^n]⌋≡n k)) ]
@@ -57,10 +57,10 @@ q₀ = 0≤
   -- the secret is greater/equal b but must be < b + 2^0.
   -- So it is necessarily b and the 'next' state does
   -- not matter, because it can't be reached anyway.
-  bisect b b (λ _ → q₀)
+  guess b b (λ _ → q₀)
 δ [ b ,+2^ suc e , ineq ] =
   -- divide the interval [ b , b + 2^(1+e) ) by two:
-  bisect (b + 2 ^ e) (b + 2 ^ e) λ
+  guess (b + 2 ^ e) (b + 2 ^ e) λ
   -- and in the next state, enter either the left
   -- or the right half
   { too-high → [ b ,+2^ e , e≤⌊log₂b⌋ ]
