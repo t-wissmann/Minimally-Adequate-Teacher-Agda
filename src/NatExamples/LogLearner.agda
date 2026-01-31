@@ -75,33 +75,29 @@ ticks 0≤ = 0
 ticks 2^ k < = k + 1
 ticks [ b ,+2^ e , _ ] = 1 + ⌊log₂ b ⌋ + (⌊log₂ b ⌋ ∸ e)
 
--- in-time : ∀ q sec → q ⊧ sec → ticks q < bound sec
--- in-time 0≤ sec tt = s≤s z≤n
--- in-time 2^ k < (suc sec) (s≤s 2^k≤n) = +-monoʳ-≤ 1 (begin
---   ticks (2^ k <)    ≡⟨⟩
---   k + 1             ≡⟨ +-comm k 1 ⟩
---   1 + k             ≤⟨ +-monoʳ-≤ 1 (2^⇒⌊log₂n⌋ k (sec) 2^k≤n ) ⟩
---   1 + ⌊log₂ sec ⌋ ≤⟨ +-monoʳ-≤ 1 (⌊log₂⌋-mono-≤ (m≤n+m sec 1)) ⟩
---   1 + ⌊log₂ suc sec ⌋ ≤⟨ +-monoʳ-≤ 1 (m≤n*m _ 2) ⟩
---   1 + 2 * ⌊log₂ suc sec ⌋
---   ∎)
---   where
---     open ≤-Reasoning
---     instance
---       sec-nonzero : NonZero sec
---       sec-nonzero = >m-nonZero (2^k≤m⇒0<m {k} {_} 2^k≤n)
--- 
--- in-time [ b ,+2^ 0 ] sec (b≤sec , sec<b+2^e) = +-monoʳ-≤ 1 (begin
---   {!!}  ≤⟨ {!!} ⟩
---   1 + 2 * ⌊log₂ sec ⌋
---   ∎)
---   where open ≤-Reasoning
--- in-time [ b ,+2^ (suc e) ] sec (b≤sec , sec<b+2^e) = +-monoʳ-≤ 1 (begin
---   ticks [ b ,+2^ (suc e) ] ≤⟨ {!!} ⟩
---   -- b + (b ∸ (suc e))  ≤⟨ {!!} ⟩
---   1 + 2 * ⌊log₂ sec ⌋
---   ∎)
---   where open ≤-Reasoning
+in-time : ∀ q sec → q ⊧ sec → ticks q < bound sec
+in-time 0≤ sec tt = s≤s z≤n
+in-time 2^ k < (suc sec) (s≤s 2^k≤n) = +-monoʳ-≤ 1 (begin
+  ticks (2^ k <)    ≡⟨⟩
+  k + 1             ≡⟨ +-comm k 1 ⟩
+  1 + k             ≤⟨ +-monoʳ-≤ 1 (2^⇒⌊log₂n⌋ k (sec) 2^k≤n ) ⟩
+  1 + ⌊log₂ sec ⌋ ≤⟨ +-monoʳ-≤ 1 (⌊log₂⌋-mono-≤ (m≤n+m sec 1)) ⟩
+  1 + ⌊log₂ suc sec ⌋ ≤⟨ +-monoʳ-≤ 1 (m≤n*m _ 2) ⟩
+  1 + 2 * ⌊log₂ suc sec ⌋
+  ∎)
+  where
+    open ≤-Reasoning
+    instance
+      sec-nonzero : NonZero sec
+      sec-nonzero = >m-nonZero (2^k≤m⇒0<m {k} {_} 2^k≤n)
+
+in-time [ b ,+2^ e , _ ] sec (b≤sec , sec<b+2^e) = +-monoʳ-≤ 1 (begin
+  1 + ⌊log₂ b ⌋ + (⌊log₂ b ⌋ ∸ e)  ≤⟨ +-monoʳ-≤ (1 + ⌊log₂ b ⌋) (m∸n≤m _ e) ⟩
+  1 + ⌊log₂ b ⌋ + ⌊log₂ b ⌋  ≡⟨ cong (1 +_) (2*n≡n+n ⌊log₂ b ⌋) ⟨
+  1 + 2 * ⌊log₂ b ⌋ ≤⟨ +-monoʳ-≤ 1 (*-monoʳ-≤ 2 (⌊log₂⌋-mono-≤ b≤sec)) ⟩
+  1 + 2 * ⌊log₂ sec ⌋
+  ∎)
+  where open ≤-Reasoning
 
 -- linearLearnCorrect : Learner-Correct δ q₀ (λ n → 1 + n)
 -- linearLearnCorrect =
