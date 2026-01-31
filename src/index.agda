@@ -18,6 +18,7 @@ import NatLearnerCorrectness
 import NatExamples.LinearLearner
 import NatExamples.LogLearner
 import NatExamples.AdversarialTeacher
+import NatExamples.SimpleTeacher
 
 import Learner.Enumerator
 import Learner.Observer
