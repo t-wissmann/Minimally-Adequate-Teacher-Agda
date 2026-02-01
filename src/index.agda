@@ -21,6 +21,9 @@ import NatExamples.AdversarialTeacher
 import NatExamples.SimpleTeacher
 import NatExamples.GuessingLearner
 
+-- generalizing the definition of games
+import GameType
+
 import Learner.Enumerator
 import Learner.Observer
 import Learner.L-Star
