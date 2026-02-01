@@ -129,6 +129,11 @@ TeacherIsNatural : ∀ {ℓt : Level} {T : Set ℓt} → Teacherδ T → Setω
 TeacherIsNatural {_} {T} δ = ∀ {ℓ1 ℓ2 : Level} → {X : Set ℓ1} → {Y : Set ℓ2}
               → (f : X → Y) → TeacherIsNaturalFor δ f
 
+mkTeacherδ-IsNatural : ∀ {ℓt : Level} {T : Set ℓt} → (f : T → ℕ → Maybe (WrongNat × T) ) → TeacherIsNatural (mkTeacherδ f)
+mkTeacherδ-IsNatural δ f (guess hyp ret next) st with (δ st hyp)
+... | just x = refl
+... | nothing = refl
+
 record Teacher-on {ℓ} (T : Set ℓ) : Setω where
   field
     q₀ : T
@@ -220,8 +225,8 @@ _learns_from_within_rounds learner secret teacher r =
     module learner = Learner learner
     open Game teacher.T learner.C teacher.δ learner.δ
 
-_can't-learn_of_within_rounds : ∀ {ℓ} {ℓ'} → Learner ℓ → ℕ → Teacher ℓ' → ℕ → Set
-_can't-learn_of_within_rounds learner secret teacher r =
+_can't-learn_from_within_rounds : ∀ {ℓ} {ℓ'} → Learner ℓ → ℕ → Teacher ℓ' → ℕ → Set
+_can't-learn_from_within_rounds learner secret teacher r =
   still-possible (teacher.q₀ , learner.q₀) secret r
   where
     module teacher = Teacher teacher

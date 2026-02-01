@@ -232,6 +232,9 @@ mkTooHigh hyp>high {x} (_ , x≤high) = ≤-trans (s≤s x≤high) hyp>high
 
 δ-nat : Teacherδ ΣAT
 δ-nat = mkTeacherδ δ-f
+
+δ-is-nat : TeacherIsNatural δ-nat
+δ-is-nat = λ f q x → {!!}
 -- Explicit definition:
 -- δ-nat (guess hyp ret next) (zero , t) = inj₁ ret
 -- δ-nat (guess hyp ret next) (suc r , t) = inj₂ ((r , proj₂ (proj₁ (δ-prop t hyp))) , next (proj₁ (proj₁ (δ-prop t hyp))))
@@ -280,3 +283,15 @@ thm-adversarial-teacher iv =
   where
     module iv = Interval iv
     t = adv-teacher iv (2^⌊log₂n⌋≤1+n iv.len)
+
+TeacherOnInterval : Interval → Teacher L.0ℓ
+TeacherOnInterval iv = record
+  { T = ΣAT
+  ; teacher-on = record
+    { q₀ = loglen , adv-teacher iv (2^⌊log₂n⌋≤1+n (Interval.len iv))
+    ; δ = δ-nat
+    ; natural = mkTeacherδ-IsNatural δ-f
+    } }
+  where
+    loglen = ⌊log₂ Interval.len iv ⌋
+
