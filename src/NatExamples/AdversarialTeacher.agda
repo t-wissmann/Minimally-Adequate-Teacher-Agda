@@ -232,12 +232,12 @@ mkTooHigh hyp>high {x} (_ , x≤high) = ≤-trans (s≤s x≤high) hyp>high
 
 δ-nat : Teacherδ ΣAT
 δ-nat = mkTeacherδ δ-f
-
-δ-is-nat : TeacherIsNatural δ-nat
-δ-is-nat = λ f q x → {!!}
 -- Explicit definition:
 -- δ-nat (guess hyp ret next) (zero , t) = inj₁ ret
 -- δ-nat (guess hyp ret next) (suc r , t) = inj₂ ((r , proj₂ (proj₁ (δ-prop t hyp))) , next (proj₁ (proj₁ (δ-prop t hyp))))
+
+δ-is-nat : TeacherIsNatural δ-nat
+δ-is-nat = mkTeacherδ-IsNatural δ-f
 
 module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
   open Game ΣAT C δ-nat learner
