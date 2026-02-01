@@ -83,6 +83,12 @@ record Learner-on {ℓ} (C : Set ℓ) : Set (ℓr ⊔ ℓ) where
     q₀ : C
     δ : Learnerδ C
 
+record Learner (ℓ : Level) : Setω where
+  field
+    C : Set ℓ
+    learner-on : Learner-on C
+  open Learner-on learner-on public
+
 -- When modelling the teacher, we allow the teacher to have the following side-effects:
 -- (1) The teacher may have an internal state T
 -- (2) The teacher can surrender by throwing an exception of type R
@@ -115,10 +121,13 @@ mkTeacherδ f (guess hyp ret next) st =
 -- The teacher may not interact with X, which means, that δ is natural in X,
 -- so the teacher is a natural transformation from F to M T.
 -- Naturality is almost enforced by X being an entirely opaque type.
+
+TeacherIsNaturalFor : ∀ {ℓt : Level} {T : Set ℓt} → Teacherδ T → {ℓ1 ℓ2 : Level} → {X : Set ℓ1} → {Y : Set ℓ2} → (f : X → Y) → Set _
+TeacherIsNaturalFor {_} {T} δ {X = X} f = ∀ (q : F X) → M-map f (δ q) ≗ δ (F-map f q)
+
 TeacherIsNatural : ∀ {ℓt : Level} {T : Set ℓt} → Teacherδ T → Setω
 TeacherIsNatural {_} {T} δ = ∀ {ℓ1 ℓ2 : Level} → {X : Set ℓ1} → {Y : Set ℓ2}
-              → (f : X → Y) → (q : F X)
-              → M-map f (δ q) ≗ δ (F-map f q)
+              → (f : X → Y) → TeacherIsNaturalFor δ f
 
 record Teacher-on {ℓ} (T : Set ℓ) : Setω where
   field
@@ -126,6 +135,12 @@ record Teacher-on {ℓ} (T : Set ℓ) : Setω where
     δ : Teacherδ T
     -- the teacher may not interact with X, which means, that δ is natural in X:
     natural : TeacherIsNatural δ
+
+record Teacher (ℓ : Level) : Setω where
+  field
+    T : Set ℓ
+    teacher-on : Teacher-on T
+  open Teacher-on teacher-on public
 
 
 module Game {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Teacherδ T) (learner : Learnerδ C) where
@@ -196,3 +211,19 @@ module Game {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Teacher
     where
       open ≡-Reasoning
 
+-- The property that a learner finds a given natural number of a teacher within
+_learns_from_within_rounds : ∀ {ℓ} {ℓ'} → Learner ℓ → ℕ → Teacher ℓ' → ℕ → Set
+_learns_from_within_rounds learner secret teacher r =
+  learner (teacher.q₀ , learner.q₀) guesses secret within r rounds
+  where
+    module teacher = Teacher teacher
+    module learner = Learner learner
+    open Game teacher.T learner.C teacher.δ learner.δ
+
+_can't-learn_of_within_rounds : ∀ {ℓ} {ℓ'} → Learner ℓ → ℕ → Teacher ℓ' → ℕ → Set
+_can't-learn_of_within_rounds learner secret teacher r =
+  still-possible (teacher.q₀ , learner.q₀) secret r
+  where
+    module teacher = Teacher teacher
+    module learner = Learner learner
+    open Game teacher.T learner.C teacher.δ learner.δ
