@@ -15,11 +15,12 @@ open import Relation.Binary.Definitions
 open import Relation.Binary.PropositionalEquality
 open import Relation.Nullary.Negation
 
-
 open import Utils
 open import ByForgetful
 
 module NatLearning {ℓr : Level} (R : Set ℓr) where
+open import GameType R ℕ using (GameType)
+
 -- A simple learning interface for the game of guessing natural numbers.
 -- Here, there is only one query: the learner guesses a number.
 -- Together with the hypothesis, the learner provides a value of type 'R'
@@ -70,6 +71,17 @@ F∀-elim (guess hyp ret next) prop = guess hyp ret (λ resp → next resp , pro
 proj₁∘F∀elim : {ℓ ℓ' : Level} {X : Set ℓ} → {query : F X} → {P : X → Set ℓ'} → (res : query ⊧F∀ P) → F-map proj₁ (F∀-elim query res) ≡ query
 proj₁∘F∀elim {query = guess hyp ret next} _ = refl
 
+-- Above learning game is an instance of the general definition
+-- of a type of learning game:
+NatLearning-GameType : GameType F
+NatLearning-GameType = record
+  { ⟦F_⟧ = ⟦F_⟧
+  ; F-map = F-map
+  ; proj₂∘⟦F⟧ = proj₂∘⟦F⟧
+  ; _⊧F∀_ = _⊧F∀_
+  ; F∀-elim = F∀-elim
+  ; proj₁∘F∀elim = proj₁∘F∀elim
+  }
 
 -- A student/learner with internal state set C is an F-coalgebra:
 -- in each state q in C it determines some query 'F C' with successor

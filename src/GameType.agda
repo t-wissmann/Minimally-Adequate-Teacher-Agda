@@ -33,3 +33,4 @@ record GameType (F : {ℓ : Level} → Set ℓ → Set (ℓ ⊔ ℓr)) : Setω w
 
     -- And if we project the predicate away, we again obtain the original query:
     proj₁∘F∀elim : {ℓ ℓ' : Level} {X : Set ℓ} → {query : F X} → {P : X → Set ℓ'} → (res : query ⊧F∀ P) → F-map proj₁ (F∀-elim query res) ≡ query
+
