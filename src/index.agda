@@ -21,8 +21,6 @@ import Learner-Correctness
 
 -- the learning types and algorithms for the number guessing game:
 import NatLearning
--- sufficient criteria for learner correctness:
-import NatLearnerCorrectness
 import NatExamples.LinearLearner
 import NatExamples.LogLearner
 import NatExamples.AdversarialTeacher

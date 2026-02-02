@@ -7,7 +7,7 @@ import Data.Nat.Properties as ℕ
 open import Relation.Binary.PropositionalEquality.Core
 
 open import NatLearning
-open import NatLearnerCorrectness
+open import Learner-Correctness ℕ F NatLearning-Semantics
 
 module NatExamples.LinearLearner where
 
