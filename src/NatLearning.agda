@@ -19,7 +19,7 @@ open import Utils
 open import ByForgetful
 
 module NatLearning {ℓr : Level} (R : Set ℓr) where
-open import GameType R ℕ using (GameType)
+open import Game-Definitions R ℕ using (GameType ; GameSemantics)
 
 -- A simple learning interface for the game of guessing natural numbers.
 -- Here, there is only one query: the learner guesses a number.
@@ -73,8 +73,8 @@ proj₁∘F∀elim {query = guess hyp ret next} _ = refl
 
 -- Above learning game is an instance of the general definition
 -- of a type of learning game:
-NatLearning-GameType : GameType F
-NatLearning-GameType = record
+NatLearning-Semantics : GameSemantics F
+NatLearning-Semantics = record
   { ⟦F_⟧ = ⟦F_⟧
   ; F-map = F-map
   ; proj₂∘⟦F⟧ = proj₂∘⟦F⟧
