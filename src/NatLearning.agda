@@ -110,6 +110,18 @@ M T X = T → (R ⊎ (T × X))
 M-map : ∀ {ℓt ℓ : Level} {T : Set ℓt} → {X : Set ℓ} → {ℓ' : Level} → {Y : Set ℓ'} → (X → Y) → (M T X → M T Y)
 M-map f MTX t = ⊎.map₂ (Σ.map₂ f) (MTX t)
 
+-- The explicit definition of a teacher with internal states T:
+NatTeacher-on : ∀ {ℓt : Level} (T : Set ℓt) → Set ℓt
+NatTeacher-on T = (T → ℕ → Maybe (WrongNat × T))
+
+-- The explicit definition of a teacher for the nat learning game:
+record NatTeacher (ℓt : Level) : Set (Level.suc ℓt) where
+  field
+    -- 1. an internal set of states
+    T : Set ℓt
+    -- 2. a map that answers the only type of query available:
+    δ : NatTeacher-on T
+
 -- A teacher with the internal state T:
 Teacherδ : ∀ {ℓt : Level} (T : Set ℓt) → Setω
 Teacherδ T = ∀ {ℓ : Level} {X : Set ℓ} → F X → M T X
