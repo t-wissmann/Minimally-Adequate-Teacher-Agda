@@ -287,6 +287,19 @@ thm-adversarial-teacher iv =
     st₀ : ΣAT
     st₀ = ⌊log₂ iv.len ⌋ , t
 
+-- Steve Ballmer describes the following job interview question:
+-- "I'm thinking of a number between 1 and 100. You can guess. After each guess, I
+-- will tell you wether you're 'high' or 'low'."
+-- see: https://youtu.be/svCYbkS0Sjk
+-- In above video, it takes 7 question for the interviewer to guess the number correct.
+-- And indeed, we can show, that the teacher can enforce it that the learner is not possible
+-- to guess the number correctly within 6 guesses:
+example-adversarial-100 : ∀ {ℓc : Level} →
+   ∃[ teacher ] ∀ (learner : Learner ℓc)
+    → ∃[ sec ] [ 1 ,+ 99 ] ⊧ sec
+      × learner can't-learn sec from teacher within 6 rounds
+example-adversarial-100 = thm-adversarial-teacher [ 1 ,+ 99 ]
+
 TeacherOnInterval : Interval → Teacher L.0ℓ
 TeacherOnInterval iv = record
   { T = ΣAT
