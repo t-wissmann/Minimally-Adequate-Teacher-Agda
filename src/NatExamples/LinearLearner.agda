@@ -6,10 +6,15 @@ open import Data.Nat as ℕ hiding (_⊔_)
 import Data.Nat.Properties as ℕ
 open import Relation.Binary.PropositionalEquality.Core
 
-open import NatLearning ℕ
-open import NatLearnerCorrectness ℕ
+open import NatLearning
+open import NatLearnerCorrectness
 
 module NatExamples.LinearLearner where
+
+-- we simply output the learned secret as the outcome of
+-- the learning game
+R : Set
+R = ℕ
 
 record LinearLearner : Set where
   constructor lower-bound
@@ -21,7 +26,7 @@ record LinearLearner : Set where
 P : LinearLearner → ℕ → Set
 P (lower-bound b) = b ≤_
 
-δ : LinearLearner → F LinearLearner 
+δ : LinearLearner → F R LinearLearner 
 δ (lower-bound b) =
   guess b b λ
   { too-high → lower-bound b -- contradiction! so anything is OK

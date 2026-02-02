@@ -25,7 +25,9 @@ open import Relation.Nullary
 open import Utils
 
 module NatExamples.SimpleTeacher {ℓr : Level} (R : Set ℓr) where
-open import NatLearning R
+open import NatLearning
+open import Game-Definitions ℕ F
+open TeacherNaturality F-map
 
 δ-nat : ℕ → Teacherδ ⊤
 δ-nat secret = mkTeacherδ λ { tt hyp →

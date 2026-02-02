@@ -11,6 +11,9 @@ import Utils
 import Mealy
 import Moore
 
+-- General definitions of a learning game, learners, and teachers:
+import Game-Definitions
+
 -- the learning types and algorithms for the number guessing game:
 import NatLearning
 -- sufficient criteria for learner correctness:
@@ -22,7 +25,6 @@ import NatExamples.SimpleTeacher
 import NatExamples.GuessingLearner
 
 -- generalizing the definition of games
-import GameType
 
 import Learner.Enumerator
 import Learner.Observer

@@ -20,14 +20,16 @@ open import Relation.Nullary
 open import Utils
 
 module NatExamples.GuessingLearner {ℓr : Level} (R : Set ℓr) (ret : ℕ → R) where
-open import NatLearning R
+open import NatLearning
+open import Game-Definitions ℕ F
+open TeacherNaturality F-map
 
 
-learner : Learnerδ ℕ
+learner : Learnerδ R ℕ
 learner n = guess n (ret n) λ _ → n
 
 module StatelessTeacher (teacher : Teacherδ ⊤) where
-    open Game ⊤ ℕ teacher learner
+    -- open Game teacher learner
     -- Theorem: if there is a single query for which
     -- the teacher answers something different than 'too-low',
     -- then there is a learner that immediately guesses

@@ -10,11 +10,13 @@ open import Data.Sum as ⊎
 open import Data.Unit
 open import Relation.Binary.PropositionalEquality
 
-module NatLearnerCorrectness {ℓr : Level} (R : Set ℓr) where
+module NatLearnerCorrectness where
 
-open import NatLearning R
+open import NatLearning
+open import Game-Definitions ℕ F
+open import Game-Basics
 
-record Learner-Correct {ℓc : Level} {C : Set ℓc} (c : Learnerδ C) (q₀ : C) (bound : ℕ → ℕ): Set (Level.suc ℓc ⊔ ℓr) where
+record Learner-Correct {ℓr : Level} {R : Set ℓr} {ℓc : Level} {C : Set ℓc} (c : Learnerδ R C) (q₀ : C) (bound : ℕ → ℕ): Set (Level.suc ℓc ⊔ ℓr) where
   -- Sufficient criteria for the correctness of a learning algorithm.
   field
     -- the 'bound n' provides the number of queries required by the learner to correctly
@@ -60,15 +62,17 @@ record Learner-Correct {ℓc : Level} {C : Set ℓc} (c : Learnerδ C) (q₀ : C
   field
     preserve : ∀ {q} {n} → allows q n → ⟦F c q ⟧ ⊧F∀ q'-correct n (ticks q)
 
+open TeacherNaturality F-map
 
-
-module Correctness {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : Teacher-on T) (learner : Learner-on C) where
+module Correctness {ℓt ℓc ℓr : Level} {T : Set ℓt} {R : Set ℓr} {C : Set ℓc}
+                   (teacher : Teacher-on T) (learner : Learner-on R C)
+                   where
   private
     module teacher = Teacher-on teacher
     module learner = Learner-on learner
 
   -- import above Game module for learner's and teacher's transition functions
-  open Game T C teacher.δ learner.δ
+  open Game NatLearning-Semantics teacher.δ learner.δ
 
   module learner-correct-proof-details
          (bound : ℕ → ℕ)
@@ -77,7 +81,7 @@ module Correctness {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : 
          where
     open Learner-Correct correct
 
-    game-step-prop' : (l : C) → allows l n → M T (Σ ((ℕ → Set) × C) (q'-correct n (ticks l)))
+    game-step-prop' : (l : C) → allows l n → M R T (Σ ((ℕ → Set) × C) (q'-correct n (ticks l)))
     game-step-prop' l n∈l = teacher.δ (F∀-elim ⟦F learner.δ l ⟧ (preserve n∈l))
 
     proj₁∘game-step-prop' : (l : C) → (n∈l : allows l n) → (t : T) → game-step-prop (t , l) ≡ M-map proj₁ (game-step-prop' l n∈l) t
@@ -118,9 +122,9 @@ module Correctness {ℓt ℓc : Level} (T : Set ℓt) (C : Set ℓc) (teacher : 
   -- number n.
   learner-correct : (bound : ℕ → ℕ)
                    → Learner-Correct learner.δ learner.q₀ bound
-                   → ∀ n → learner (teacher.q₀ , learner.q₀) guesses n within (bound n) rounds
-  learner-correct bound learner-correct n =
-    main-induction (bound n) teacher.q₀ learner.q₀ (q₀-correct n) (m≤m+n (bound n) _)
+                   → ∀ st₀ n → learner (st₀ , learner.q₀) guesses n within (bound n) rounds
+  learner-correct bound learner-correct st₀ n =
+    main-induction (bound n) st₀ learner.q₀ (q₀-correct n) (m≤m+n (bound n) _)
     where
       open Learner-Correct learner-correct
       open learner-correct-proof-details bound learner-correct n

@@ -19,8 +19,10 @@ open import Relation.Unary
 open import Relation.Nullary
 open import Utils
 
-module NatExamples.AdversarialTeacher {ℓr : Level} (R : Set ℓr) where
-open import NatLearning R
+module NatExamples.AdversarialTeacher where
+open import NatLearning
+open import Game-Definitions ℕ F
+open TeacherNaturality F-map
 
 record Interval : Set where
   -- closed intervals on natural numbers.
@@ -239,8 +241,8 @@ mkTooHigh hyp>high {x} (_ , x≤high) = ≤-trans (s≤s x≤high) hyp>high
 δ-is-nat : TeacherIsNatural δ-nat
 δ-is-nat = mkTeacherδ-IsNatural δ-f
 
-module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
-  open Game ΣAT C δ-nat learner
+module Properties {ℓr : Level} (R : Set ℓr)  {ℓc : Level} (C : Set ℓc) (learner : Learnerδ R C) where
+  open Game NatLearning-Semantics δ-nat learner
   
   game-lower-bound : ∀ r (t : AT r) c →
                        ∃[ sec ]
@@ -256,7 +258,7 @@ module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
     in
     sec , ⊆iv-preserve-⊧ t'⊆t t'⊧sec , ⟦t'⟧⊆⟦wn⟧ {sec} (_⊧_.⟦iv⟧ t'⊧sec) , still-poss
     where
-      query : F ((ℕ → Set) × C)
+      query : F R ((ℕ → Set) × C)
       query = ⟦F learner c ⟧
 
 -- Main Theorem: Lower bound for Nat learning:
@@ -268,28 +270,29 @@ module Properties {ℓc : Level} (C : Set ℓc) (learner : Learnerδ C) where
 -- number (in the interval) that is consistent with all
 -- the answers by the teacher
 thm-adversarial-teacher : ∀ {ℓc : Level} interval →
-                     ∃[ teacher ]
-                       ∀ (C : Set ℓc) (learner : Learnerδ C) (q₀ : C) → ∃[ sec ] interval ⊧ sec
-                       × Game.still-possible ΣAT C δ-nat learner
-                         (teacher , q₀) ⌊log₂ (Interval.len interval) ⌋ sec 
+   ∃[ teacher ] ∀ (learner : Learner ℓc)
+    → ∃[ sec ] interval ⊧ sec
+      × learner can't-learn sec from teacher within ⌊log₂ (Interval.len interval) ⌋ rounds
 thm-adversarial-teacher iv =
-  (⌊log₂ iv.len ⌋ , t)
-  , λ C learner q₀ →
+  record { T = ΣAT ; st₀ = st₀ ; δ = δ-f }
+  , λ learner →
     let
-        open Game ΣAT C δ-nat learner
-        open Properties C learner
+        module learner = Learner learner
+        open Properties learner.R learner.C learner.δ
     in
-    game-lower-bound ⌊log₂ iv.len ⌋ t q₀
+    game-lower-bound ⌊log₂ iv.len ⌋ t learner.q₀
   where
     module iv = Interval iv
     t = adv-teacher iv (2^⌊log₂n⌋≤1+n iv.len)
+    st₀ : ΣAT
+    st₀ = ⌊log₂ iv.len ⌋ , t
 
 TeacherOnInterval : Interval → Teacher L.0ℓ
 TeacherOnInterval iv = record
   { T = ΣAT
+  ; q₀ = loglen , adv-teacher iv (2^⌊log₂n⌋≤1+n (Interval.len iv))
   ; teacher-on = record
-    { q₀ = loglen , adv-teacher iv (2^⌊log₂n⌋≤1+n (Interval.len iv))
-    ; δ = δ-nat
+    { δ = δ-nat
     ; natural = mkTeacherδ-IsNatural δ-f
     } }
   where

@@ -9,8 +9,8 @@ open import Data.Nat.Logarithm
 import Data.Nat.Properties as ℕ
 open import Relation.Binary.PropositionalEquality.Core
 
-open import NatLearning ℕ
-open import NatLearnerCorrectness ℕ
+open import NatLearning
+open import NatLearnerCorrectness
 
 open import Utils
 
@@ -42,7 +42,7 @@ _⊧_ [ b ,+2^ e , _ ] sec = b ≤ sec × sec < b + 2 ^ e
 q₀ : LogLearner
 q₀ = 0≤
 
-δ : LogLearner → F LogLearner 
+δ : LogLearner → F ℕ LogLearner 
 δ 0≤ = guess 1 1 λ
   { too-high → [ 0 ,+2^ 0 , z≤n ] -- the secret must be 0, i.e. < 0 + 2^0
   ; too-low → 2^ 0 < -- the secret is greater than 1=2^0
