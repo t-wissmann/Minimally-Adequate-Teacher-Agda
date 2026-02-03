@@ -10,6 +10,7 @@ import Utils
 
 import Mealy
 import Moore
+import DFA
 
 -- General definitions of a learning game, learners, and teachers:
 import Game-Basics
@@ -26,6 +27,8 @@ import NatExamples.LogLearner
 import NatExamples.AdversarialTeacher
 import NatExamples.SimpleTeacher
 import NatExamples.GuessingLearner
+
+import DFALearning
 
 -- generalizing the definition of games
 
