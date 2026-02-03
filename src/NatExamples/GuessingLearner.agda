@@ -85,13 +85,9 @@ module StatelessTeacher {ℓt} (teacher : NatTeacher ℓt) (singleton : IsSingle
     ... | just (too-high , st'') rewrite (singleton st st') = case-too-high n st' (st'' , eq')
     ... | just (too-low , st'') = suc n , case-<> n st (st' , st'' , eq , eq')
 
-    -- Theorem: if there is a single query for which
-    -- the teacher answers something different than 'too-low',
-    -- then there is a learner that immediately guesses
-    -- the secret right away.
-    thm : ∃[ query ] Maybe.map proj₁ (teacher.δ teacher.st₀ query) ≢ just too-low
+    thm-in-module : ∃[ query ] Maybe.map proj₁ (teacher.δ teacher.st₀ query) ≢ just too-low
           → ∃[ learner ] (∃[ secret ] learner learns secret from teacher within 2 rounds)
-    thm (n , δ[n]≢too-low) with (teacher.δ teacher.st₀ n) in eq
+    thm-in-module (n , δ[n]≢too-low) with (teacher.δ teacher.st₀ n) in eq
     ... | just (too-low , _) = ⊥-elim (δ[n]≢too-low refl)
     ... | nothing = lucky-first-guess n , n , (case-nothing n teacher.st₀ eq)
     ... | just (too-high , st') =
@@ -99,4 +95,18 @@ module StatelessTeacher {ℓt} (teacher : NatTeacher ℓt) (singleton : IsSingle
           m , learner-guesses-m = case-too-high n teacher.st₀ (st' , eq)
         in
         lucky-first-guess m , m , learner-guesses-m
+
+
+-- for every teacher:
+module _ {ℓt} (teacher : NatTeacher ℓt) where
+  -- Theorem: if there is a single query for which
+  -- the teacher answers something different than 'too-low',
+  -- then there is a learner that immediately guesses
+  -- the secret right away.
+  module teacher = NatTeacher teacher
+  stateless-teacher-loses-within-2-rounds :
+    IsSingleton (NatTeacher.T teacher)
+    → ∃[ query ] Maybe.map proj₁ (teacher.δ teacher.st₀ query) ≢ just too-low
+    → ∃[ learner ] (∃[ secret ] learner learns secret from teacher within 2 rounds)
+  stateless-teacher-loses-within-2-rounds singl query = StatelessTeacher.thm-in-module teacher singl query
 
