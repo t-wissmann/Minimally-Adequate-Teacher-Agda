@@ -138,6 +138,10 @@ _learns_from_within_rounds learner secret teacher r =
     module learner = Learner learner
     open Game NatLearning-Semantics teacher-on.δ learner.δ
 
+_defeats_with-bound_ : ∀ {ℓ} {ℓ'} → Learner ℓ → NatTeacher ℓ' → (ℕ → ℕ) → Set
+_defeats_with-bound_ learner teacher bound =
+  ∀ secret → learner learns secret from teacher within bound (secret) rounds 
+
 _can't-learn_from_within_rounds : ∀ {ℓ} {ℓ'} → Learner ℓ → ℕ → NatTeacher ℓ' → ℕ → Set
 _can't-learn_from_within_rounds learner secret teacher r =
   still-possible (teacher.st₀ , learner.q₀) r secret

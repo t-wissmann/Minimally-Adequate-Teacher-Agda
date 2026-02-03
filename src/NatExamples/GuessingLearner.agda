@@ -53,8 +53,8 @@ module StatelessTeacher {ℓt} (teacher : NatTeacher ℓt) (singleton : IsSingle
 
     -- If the teacher answers 'nothing', the learner wins:
     case-nothing : (n : ℕ) (st : teacher.T) → teacher.δ st n ≡ nothing
-          → (learner (st , lift n) guesses n within 2 rounds)
-    case-nothing n st eq rewrite eq = tt
+          → (∀ sec → learner (st , lift n) guesses sec within 2 rounds)
+    case-nothing n st eq sec rewrite eq = tt
 
 
     -- Some special cases where the teacher
@@ -62,8 +62,8 @@ module StatelessTeacher {ℓt} (teacher : NatTeacher ℓt) (singleton : IsSingle
     -- The number 0 can't be too high:
     case-zero-too-high : (st : teacher.T)
                          → ∃[ st' ] teacher.δ st 0 ≡ just (too-high , st')
-                         → learner (st , lift 0) guesses 0 within 2 rounds
-    case-zero-too-high st (st' , eq) rewrite eq =
+                         → ∀ sec → learner (st , lift 0) guesses sec within 2 rounds
+    case-zero-too-high st (st' , eq) sec rewrite eq =
       λ 1≤0 → case 1≤0 of λ ()
 
     -- If there is a number that is too high and its predecessor is too low,
@@ -71,42 +71,42 @@ module StatelessTeacher {ℓt} (teacher : NatTeacher ℓt) (singleton : IsSingle
     case-<> : (n : ℕ) (st : teacher.T)
             → ∃[ st' ] ∃[ st'' ] teacher.δ st (suc n) ≡ just (too-high , st')
                              × teacher.δ st' n ≡ just (too-low , st'')
-            → learner (st , lift (suc n)) guesses (suc n) within 2 rounds
-    case-<> n st (st' , st'' , eq1 , eq2) rewrite eq1 rewrite eq2 =
-        λ { (s≤s 1+n≤n) _ → <-irrefl refl 1+n≤n }
-        -- for 0 instead of suc n, the proof is:
-        --  1≤suc[n] → λ suc[n]≤0 → case suc[n]≤0 of λ ()
+            → ∀ sec → learner (st , lift (suc n)) guesses sec within 2 rounds
+    case-<> n st (st' , st'' , eq1 , eq2) rewrite eq1 rewrite eq2 = λ
+       { ℕ.zero 1≤suc[n] suc[n]≤0 → case suc[n]≤0 of λ ()
+       ; (suc sec) (s≤s 1+sec≤n) (s≤s n≤sec) → <-irrefl refl (≤-trans 1+sec≤n n≤sec)
+       }
 
     case-too-high : (n : ℕ) (st : teacher.T) → (∃[ st' ] teacher.δ st n ≡ just (too-high , st'))
-          → ∃[ m ] (learner (st , lift m) guesses m within 2 rounds)
+          → ∃[ q₀ ] ∀ sec → (learner (st , lift q₀) guesses sec within 2 rounds)
     case-too-high ℕ.zero st (st' , eq) = 0 , case-zero-too-high st (st' , eq)
     case-too-high (suc n) st (st' , eq) with (teacher.δ st' n) in eq'
-    ... | nothing rewrite (singleton st st') = n , case-nothing n st' eq'
+    ... | nothing rewrite (singleton st st') = n , (case-nothing n st' eq')
     ... | just (too-high , st'') rewrite (singleton st st') = case-too-high n st' (st'' , eq')
     ... | just (too-low , st'') = suc n , case-<> n st (st' , st'' , eq , eq')
 
     thm-in-module : ∃[ query ] Maybe.map proj₁ (teacher.δ teacher.st₀ query) ≢ just too-low
-          → ∃[ learner ] (∃[ secret ] learner learns secret from teacher within 2 rounds)
+          → ∃[ learner ] (∀ secret → learner learns secret from teacher within 2 rounds)
     thm-in-module (n , δ[n]≢too-low) with (teacher.δ teacher.st₀ n) in eq
     ... | just (too-low , _) = ⊥-elim (δ[n]≢too-low refl)
-    ... | nothing = lucky-first-guess n , n , (case-nothing n teacher.st₀ eq)
+    ... | nothing = lucky-first-guess n , case-nothing n teacher.st₀ eq
     ... | just (too-high , st') =
         let
           m , learner-guesses-m = case-too-high n teacher.st₀ (st' , eq)
         in
-        lucky-first-guess m , m , learner-guesses-m
+        lucky-first-guess m , learner-guesses-m
 
 
--- for every teacher:
+-- -- for every teacher:
 module _ {ℓt} (teacher : NatTeacher ℓt) where
   -- Theorem: if there is a single query for which
   -- the teacher answers something different than 'too-low',
-  -- then there is a learner that immediately guesses
-  -- the secret right away.
+  -- then there is a learner that wins agains the teacher
+  -- within 2 queries, no matter what the secret was.
   module teacher = NatTeacher teacher
   stateless-teacher-loses-within-2-rounds :
     IsSingleton (NatTeacher.T teacher)
     → ∃[ query ] Maybe.map proj₁ (teacher.δ teacher.st₀ query) ≢ just too-low
-    → ∃[ learner ] (∃[ secret ] learner learns secret from teacher within 2 rounds)
+    → ∃[ learner ] learner defeats teacher with-bound (λ secret → 2)
   stateless-teacher-loses-within-2-rounds singl query = StatelessTeacher.thm-in-module teacher singl query
 
