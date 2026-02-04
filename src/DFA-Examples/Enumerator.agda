@@ -36,7 +36,7 @@ enumerator = record
     }
   }
 
--- This learner is correct given that ⟨_⟩ is surjective:
+-- This learner is correct given that dfa[_] is surjective:
 module enumerator-correct (surjective : ∀ (M : DFA) → ∃[ n ] M ≈ dfa[ n ]) where
   -- the index of a dfa in the sequence:
   idx : DFA → ℕ
@@ -68,7 +68,7 @@ module enumerator-correct (surjective : ∀ (M : DFA) → ∃[ n ] M ≈ dfa[ n 
      }
      where open ≡-Reasoning
 
-  -- this learner wins against every teacher:
+  -- This learner wins against every teacher:
   thm : ∀ {ℓt} (teacher : DFATeacher ℓt)
       → enumerator defeats teacher with-bound bound
   thm teacher =
