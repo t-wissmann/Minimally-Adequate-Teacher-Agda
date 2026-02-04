@@ -78,6 +78,7 @@ open TeacherNaturality F-map
 
 module Correctness {ℓt ℓc ℓr : Level} {T : Set ℓt} {R : Set ℓr} {C : Set ℓc}
                    (teacher : Teacher-on T) (learner : Learner-on R C)
+                   (q₀ : C)
                    where
   private
     module teacher = Teacher-on teacher
@@ -87,7 +88,7 @@ module Correctness {ℓt ℓc ℓr : Level} {T : Set ℓt} {R : Set ℓr} {C : S
 
   module learner-correct-proof-details
          (bound : 𝔻 → ℕ)
-         (correct : Learner-Correct learner.δ learner.q₀ bound)
+         (correct : Learner-Correct learner.δ q₀ bound)
          (n : 𝔻) -- the number of interest
          where
     open Learner-Correct correct
@@ -132,10 +133,10 @@ module Correctness {ℓt ℓc ℓr : Level} {T : Set ℓt} {R : Set ℓr} {C : S
   -- are sufficient for the learner to 'win' every learning game for every hidden
   -- number n.
   learner-correct : (bound : 𝔻 → ℕ)
-                   → Learner-Correct learner.δ learner.q₀ bound
-                   → ∀ st₀ n → learner (st₀ , learner.q₀) guesses n within (bound n) rounds
+                   → Learner-Correct learner.δ q₀ bound
+                   → ∀ st₀ n → learner (st₀ , q₀) guesses n within (bound n) rounds
   learner-correct bound learner-correct st₀ n =
-    main-induction (bound n) st₀ learner.q₀ (q₀-correct n) (m≤m+n (bound n) _)
+    main-induction (bound n) st₀ q₀ (q₀-correct n) (m≤m+n (bound n) _)
     where
       open Learner-Correct learner-correct
       open learner-correct-proof-details bound learner-correct n

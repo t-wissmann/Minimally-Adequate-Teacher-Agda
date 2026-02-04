@@ -54,13 +54,13 @@ Learnerδ R C = C → F R C
 record Learner-on {ℓr : Level} (R : Set ℓr) {ℓ} (C : Set ℓ) : Set (ℓr Level.⊔ ℓ) where
   -- The 'Learner-on' structure additionally has an initial state q₀
   field
-    q₀ : C
     δ : Learnerδ R C
 
 record Learner (ℓ : Level) : Set (Level.suc ℓ) where
   field
     C : Set ℓ
     R : Set ℓ
+    q₀ : C
     learner-on : Learner-on R C
   open Learner-on learner-on public
 

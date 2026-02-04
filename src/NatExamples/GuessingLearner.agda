@@ -35,9 +35,9 @@ lucky-first-guess : ℕ → Learner ℓr
 lucky-first-guess init = record
   { C = Lift ℓr ℕ
   ; R = R
+  ; q₀ = lift init
   ; learner-on = record
-    { q₀ = lift init
-    ; δ = learnerδ
+    { δ = learnerδ
     }
   }
 
