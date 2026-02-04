@@ -52,7 +52,6 @@ Learnerδ R C = C → F R C
 
 
 record Learner-on {ℓr : Level} (R : Set ℓr) {ℓ} (C : Set ℓ) : Set (ℓr Level.⊔ ℓ) where
-  -- The 'Learner-on' structure additionally has an initial state q₀
   field
     δ : Learnerδ R C
 
