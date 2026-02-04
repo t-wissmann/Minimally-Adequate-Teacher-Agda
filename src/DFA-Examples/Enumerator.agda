@@ -67,3 +67,13 @@ module enumerator-correct (surjective : ∀ (M : DFA) → ∃[ n ] M ≈ dfa[ n 
                 }
      }
      where open ≡-Reasoning
+
+  -- this learner wins against every teacher:
+  thm : ∀ {ℓt} (teacher : DFATeacher ℓt)
+      → enumerator defeats teacher with-bound bound
+  thm teacher =
+    Correctness.learner-correct
+      (Teacher.teacher-on (DFATeacher⇒Teacher teacher))
+      (record { δ = δ }) 0 bound enumeratorCorrect (DFATeacher.st₀ teacher)
+    where
+      open TeacherNaturality F-map
