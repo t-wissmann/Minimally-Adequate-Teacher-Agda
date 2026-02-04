@@ -7,7 +7,7 @@ import Partial-Map
 import ListBisect
 import Utils
 
--- Some automata models:
+-- Automata models:
 import Mealy
 import Moore
 import DFA
