@@ -53,6 +53,8 @@ record Mealy-Machine-on {qℓ} (Q : Set qℓ) : Set (qℓ ⊔ ℓ) where
   ⟦ q / (x V.∷ w) ⟧ⁿ =
     (out q x) V.∷ ⟦ q / w ⟧ⁿ
 
+  -- The semantics of a mealy machine is equivalent
+  -- to a map from non-empty input sequences to output symbols.
   ⟦_⟧+ : List⁺ I → O
   ⟦_⟧+ w with snocView w
   ... | (v ∷ʳ′ i) = out (δ* q₀ v) i
@@ -93,6 +95,8 @@ module Equiv {a b c : Level}  (_≈_ : O → O → Set c) {Q₁ : Set a} {Q₂ :
       ∎
       where open ≡-Reasoning
 
+    -- a proof that a morphism between Mealy machines
+    -- preserves the semantics:
     equivalent-semantics : Mealy-Equivalent
     equivalent-semantics w with snocView w
     ... | (v ∷ʳ′ i) rewrite (sym preserves-q₀)

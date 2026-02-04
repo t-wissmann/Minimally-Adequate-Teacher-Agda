@@ -5,9 +5,9 @@ import Auxiliary-Definitions
 import Finite
 import Partial-Map
 import ListBisect
-import Teacher-Implementation
 import Utils
 
+-- Some automata models:
 import Mealy
 import Moore
 import DFA
@@ -37,11 +37,4 @@ import NatExamples.GuessingLearner
 import DFALearning
 -- Mealy machines:
 import MealyLearning
-
--- generalizing the definition of games
-import Learner.Enumerator
-import Learner.Observer
-import Learner.L-Star
--- import Learner.L-Sharp -- does not compile at the moment
-import ByForgetful
 
