@@ -145,3 +145,5 @@ Teacher⇒MealyTeacher teacher =
   }
   where
     open Teacher teacher
+
+open ExplicitWinningConditions MealyLearning-Semantics F-map MealyTeacher MealyTeacher⇒Teacher public

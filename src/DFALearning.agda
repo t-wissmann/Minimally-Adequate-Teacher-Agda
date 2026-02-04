@@ -147,3 +147,5 @@ Teacher⇒DFATeacher teacher =
   }
   where
     open Teacher teacher
+
+open ExplicitWinningConditions DFALearning-Semantics F-map DFATeacher DFATeacher⇒Teacher public
