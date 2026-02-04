@@ -35,6 +35,7 @@ import NatExamples.GuessingLearner
 -- ------------------------------------
 -- Deterministic finite automata:
 import DFALearning
+import DFA-Examples.Enumerator
 -- Mealy machines:
 import MealyLearning
 
