@@ -99,6 +99,11 @@ record NatTeacher (ℓt : Level) : Set (Level.suc ℓt) where
     -- 2. a map that answers the only type of query available:
     δ : NatTeacher-on T
 
+NatLearner : (ℓ : Level) → Set (Level.suc ℓ)
+-- A learner for the natural number learning game
+-- is literally a set C with a map C → F R C
+-- for above F:
+NatLearner = Learner
 
 open TeacherNaturality F-map
 
