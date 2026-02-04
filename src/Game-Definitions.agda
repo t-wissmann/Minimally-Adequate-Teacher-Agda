@@ -169,3 +169,33 @@ module Game (sem : GameSemantics) {ℓr : Level} {R : Set ℓr} {ℓ} {C : Set �
     ∎
     where
       open ≡-Reasoning
+
+module ExplicitWinningConditions
+       (sem : GameSemantics)       
+       (F-map : {ℓr : Level} {R : Set ℓr} {ℓ ℓ'  : Level} {X : Set ℓ} {Y : Set ℓ'} → (f : X → Y) → F R X → F R Y)
+       (ExplicitTeacher : (ℓt : Level) → Set (Level.suc ℓt))
+       (mkTeacher : ∀ {ℓt : Level} → ExplicitTeacher ℓt → TeacherNaturality.Teacher F-map ℓt)
+       where
+  open TeacherNaturality F-map
+
+  -- The property that a learner finds a given secret number of a teacher within
+  -- n rounds:
+  _learns_from_within_rounds : ∀ {ℓ} {ℓ'} → Learner ℓ → 𝔻 → ExplicitTeacher ℓ' → ℕ → Set
+  _learns_from_within_rounds learner secret teacher r =
+    learner teacher.q₀ , learner.q₀ guesses secret within r rounds
+    where
+      module teacher = Teacher (mkTeacher (teacher))
+      module learner = Learner learner
+      open Game sem teacher.δ learner.δ
+
+  _defeats_with-bound_ : ∀ {ℓ} {ℓ'} → Learner ℓ → ExplicitTeacher ℓ' → (𝔻 → ℕ) → Set ℓd
+  _defeats_with-bound_ learner teacher bound =
+    ∀ secret → learner learns secret from teacher within bound (secret) rounds 
+
+  _can't-learn_from_within_rounds : ∀ {ℓ} {ℓ'} → Learner ℓ → 𝔻 → ExplicitTeacher ℓ' → ℕ → Set
+  _can't-learn_from_within_rounds learner secret teacher r =
+    still-possible (teacher.q₀ , learner.q₀) r secret
+    where
+      module teacher = Teacher (mkTeacher teacher)
+      module learner = Learner learner
+      open Game sem teacher.δ learner.δ

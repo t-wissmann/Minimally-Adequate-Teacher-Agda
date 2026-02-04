@@ -125,33 +125,16 @@ mkTeacherδ-IsNatural δ f (guess hyp ret next) st with (δ st hyp)
 mkTeacher-on : ∀ {ℓt : Level} {T : Set ℓt} → NatTeacher-on T → Teacher-on T
 mkTeacher-on f = record { δ = mkTeacherδ f ; natural = mkTeacherδ-IsNatural f }
 
+mkTeacher : ∀ {ℓt : Level} → NatTeacher ℓt → Teacher ℓt
+mkTeacher teacher =
+    record { T = T ; q₀ = st₀ ; teacher-on = mkTeacher-on δ }
+    where open NatTeacher teacher
+
 GenericTeacher-on-⇒-NatTeacher-on : ∀ {ℓt : Level} {T : Set ℓt} → Teacher-on T → NatTeacher-on T
 GenericTeacher-on-⇒-NatTeacher-on teacher st hyp with (Teacher-on.δ teacher (guess hyp tt id) st)
 ... | inj₁ tt = nothing
 ... | inj₂ (st' , wn) = just (wn , st')
 
 
+open ExplicitWinningConditions NatLearning-Semantics F-map NatTeacher mkTeacher public
 
-
--- The property that a learner finds a given natural number of a teacher within
-_learns_from_within_rounds : ∀ {ℓ} {ℓ'} → Learner ℓ → ℕ → NatTeacher ℓ' → ℕ → Set
-_learns_from_within_rounds learner secret teacher r =
-  learner teacher.st₀ , learner.q₀ guesses secret within r rounds
-  where
-    module teacher = NatTeacher teacher
-    module teacher-on = Teacher-on (mkTeacher-on teacher.δ)
-    module learner = Learner learner
-    open Game NatLearning-Semantics teacher-on.δ learner.δ
-
-_defeats_with-bound_ : ∀ {ℓ} {ℓ'} → Learner ℓ → NatTeacher ℓ' → (ℕ → ℕ) → Set
-_defeats_with-bound_ learner teacher bound =
-  ∀ secret → learner learns secret from teacher within bound (secret) rounds 
-
-_can't-learn_from_within_rounds : ∀ {ℓ} {ℓ'} → Learner ℓ → ℕ → NatTeacher ℓ' → ℕ → Set
-_can't-learn_from_within_rounds learner secret teacher r =
-  still-possible (teacher.st₀ , learner.q₀) r secret
-  where
-    module teacher = NatTeacher teacher
-    module teacher-on = Teacher-on (mkTeacher-on teacher.δ)
-    module learner = Learner learner
-    open Game NatLearning-Semantics teacher-on.δ learner.δ
