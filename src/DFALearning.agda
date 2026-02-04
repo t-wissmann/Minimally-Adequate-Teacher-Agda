@@ -128,7 +128,7 @@ Teacherδ⇒equivalence teacher st hyp =
 DFATeacher⇒Teacher : ∀ {ℓt} → DFATeacher ℓt → Teacher ℓt
 DFATeacher⇒Teacher teacher = record
   { T = T
-  ; q₀ = st₀
+  ; st₀ = st₀
   ; teacher-on = record
     { δ = mkTeacherδ answer-member answer-equiv
     ; natural = mkTeacherδ-natural
@@ -141,7 +141,7 @@ Teacher⇒DFATeacher : ∀ {ℓt} → Teacher ℓt → DFATeacher ℓt
 Teacher⇒DFATeacher teacher =
   record
   { T = T
-  ; st₀ = q₀
+  ; st₀ = st₀
   ; answer-member = Teacherδ⇒membership δ
   ; answer-equiv = Teacherδ⇒equivalence δ
   }

@@ -94,7 +94,7 @@ module TeacherNaturality (F-map : {ℓr : Level} {R : Set ℓr} {ℓ ℓ'  : Lev
    record Teacher (ℓ : Level) : Setω where
      field
        T : Set ℓ
-       q₀ : T
+       st₀ : T
        teacher-on : Teacher-on T
      open Teacher-on teacher-on public
    
@@ -182,7 +182,7 @@ module ExplicitWinningConditions
   -- n rounds:
   _learns_from_within_rounds : ∀ {ℓ} {ℓ'} → Learner ℓ → 𝔻 → ExplicitTeacher ℓ' → ℕ → Set
   _learns_from_within_rounds learner secret teacher r =
-    learner teacher.q₀ , learner.q₀ guesses secret within r rounds
+    learner teacher.st₀ , learner.q₀ guesses secret within r rounds
     where
       module teacher = Teacher (mkTeacher (teacher))
       module learner = Learner learner
@@ -194,7 +194,7 @@ module ExplicitWinningConditions
 
   _can't-learn_from_within_rounds : ∀ {ℓ} {ℓ'} → Learner ℓ → 𝔻 → ExplicitTeacher ℓ' → ℕ → Set
   _can't-learn_from_within_rounds learner secret teacher r =
-    still-possible (teacher.q₀ , learner.q₀) r secret
+    still-possible (teacher.st₀ , learner.q₀) r secret
     where
       module teacher = Teacher (mkTeacher teacher)
       module learner = Learner learner

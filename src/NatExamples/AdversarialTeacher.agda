@@ -300,14 +300,3 @@ example-adversarial-100 : ∀ {ℓc : Level} →
       × learner can't-learn sec from teacher within 6 rounds
 example-adversarial-100 = thm-adversarial-teacher [ 1 ,+ 99 ]
 
-TeacherOnInterval : Interval → Teacher L.0ℓ
-TeacherOnInterval iv = record
-  { T = ΣAT
-  ; q₀ = loglen , adv-teacher iv (2^⌊log₂n⌋≤1+n (Interval.len iv))
-  ; teacher-on = record
-    { δ = δ-nat
-    ; natural = mkTeacherδ-IsNatural δ-f
-    } }
-  where
-    loglen = ⌊log₂ Interval.len iv ⌋
-

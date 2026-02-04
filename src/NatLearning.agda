@@ -127,7 +127,7 @@ mkTeacher-on f = record { δ = mkTeacherδ f ; natural = mkTeacherδ-IsNatural f
 
 mkTeacher : ∀ {ℓt : Level} → NatTeacher ℓt → Teacher ℓt
 mkTeacher teacher =
-    record { T = T ; q₀ = st₀ ; teacher-on = mkTeacher-on δ }
+    record { T = T ; st₀ = st₀ ; teacher-on = mkTeacher-on δ }
     where open NatTeacher teacher
 
 GenericTeacher-on-⇒-NatTeacher-on : ∀ {ℓt : Level} {T : Set ℓt} → Teacher-on T → NatTeacher-on T
