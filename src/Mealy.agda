@@ -5,6 +5,8 @@ open import Data.Nat using (ℕ)
 open import Data.Maybe
 open import Data.Sum
 open import Data.List
+open import Data.Vec using (Vec)
+import Data.Vec as V
 open import Data.Fin
 open import Data.List.NonEmpty using (List⁺; snocView; _∷ʳ′_)
 open import Relation.Binary.PropositionalEquality -- using (_≡_; sym; refl)
@@ -46,12 +48,20 @@ record Mealy-Machine-on {qℓ} (Q : Set qℓ) : Set (qℓ ⊔ ℓ) where
   ⟦ q / (x ∷ w) ⟧* =
     (out q x) ∷ ⟦ δ q x / w ⟧*
 
+  ⟦_/_⟧ⁿ : Q → ∀ {n} → Vec I n → Vec O n
+  ⟦ q / V.[] ⟧ⁿ = V.[]
+  ⟦ q / (x V.∷ w) ⟧ⁿ =
+    (out q x) V.∷ ⟦ q / w ⟧ⁿ
+
   ⟦_⟧+ : List⁺ I → O
   ⟦_⟧+ w with snocView w
   ... | (v ∷ʳ′ i) = out (δ* q₀ v) i
 
   ⟦_⟧* : List I → List O
   ⟦_⟧* w = ⟦ q₀ / w ⟧*
+
+  ⟦_⟧ⁿ : ∀ {n} → Vec I n → Vec O n
+  ⟦_⟧ⁿ w = ⟦ q₀ / w ⟧ⁿ
 
   reindex : ∀ {a : Level} {P : Set a} → (Q → P) → (P → Q) → Mealy-Machine-on P
   reindex f f⁻¹ =
@@ -114,33 +124,11 @@ module Reindex {a b : Level} {Q₁ : Set a} {Q₂ : Set b}
       M (M.reindex f g) (reindex-morphism splitting)
 
 
-record Mealy-Machine-Fin : Set ℓ where
+record Mealy-Machine : Set ℓ where
   field
-    state-count : ℕ
-    structure : Mealy-Machine-on (Fin state-count)
+    n : ℕ
+  Q = Fin n
+  field
+    structure : Mealy-Machine-on Q
 
   open Mealy-Machine-on structure public
-
-record Mealy-Machine (a : Level) : Set (Level.suc a ⊔ ℓ) where
-  field
-    states : Set a
-    finite-states : FiniteType states
-    structure : Mealy-Machine-on states
-
-  open Mealy-Machine-on structure public
-  module finite-states = FiniteType finite-states
-
-  to-Mealy-Machine-Fin : Mealy-Machine-Fin
-  to-Mealy-Machine-Fin =
-    record
-    { state-count = length (FiniteType.elements finite-states)
-    ; structure = reindex finite-states.to-index finite-states.from-index
-    }
-  module to-Mealy-Machine-Fin = Mealy-Machine-Fin to-Mealy-Machine-Fin
-
-  equivalent-Fin : Equiv.Mealy-Equivalent _≡_ structure to-Mealy-Machine-Fin.structure
-  equivalent-Fin = Reindex.reindex-correct
-                     structure
-                     finite-states.to-index
-                     finite-states.from-index
-                     finite-states.to-index-split

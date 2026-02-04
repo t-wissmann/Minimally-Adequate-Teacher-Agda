@@ -15,6 +15,13 @@ module Game-Basics where
 Game-Type : Setω
 Game-Type = {ℓr : Level} (R : Set ℓr) {ℓ : Level} → Set ℓ → Set (ℓ ⊔ ℓr)
 
+-- We require that the game type is functorial in this sense:
+Functorial : Game-Type → Setω
+Functorial F =
+  ∀ {ℓr : Level} {R : Set ℓr}
+  {ℓ ℓ'  : Level} {X : Set ℓ} {Y : Set ℓ'}
+  → (f : X → Y) → F R X → F R Y
+
 
 -- When modelling the teacher, we allow the teacher to have the following side-effects:
 -- (1) The teacher may have an internal state T

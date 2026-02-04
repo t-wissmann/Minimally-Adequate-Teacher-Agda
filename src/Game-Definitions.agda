@@ -21,7 +21,7 @@ module Game-Definitions {ℓd : Level} (𝔻 : Set ℓd) (F : Game-Type) where
 record GameSemantics : Setω where
   field
     -- The datatype F allows the map operations of functors:
-    F-map : {ℓr : Level} {R : Set ℓr} {ℓ ℓ'  : Level} {X : Set ℓ} {Y : Set ℓ'} → (f : X → Y) → F R X → F R Y
+    F-map : Functorial F
 
     -- The semantics of a query 'F X' annotates each successor state in X
     -- with a predicate on ℕ reporting the information obtained from the query.
@@ -77,7 +77,7 @@ Teacherδ T = ∀ {ℓr : Level} {R : Set ℓr} {ℓ : Level} {X : Set ℓ} → 
 -- so the teacher is a natural transformation from F to M T.
 -- Naturality is almost enforced by X being an entirely opaque type.
 
-module TeacherNaturality (F-map : {ℓr : Level} {R : Set ℓr} {ℓ ℓ'  : Level} {X : Set ℓ} {Y : Set ℓ'} → (f : X → Y) → F R X → F R Y) where
+module TeacherNaturality (F-map : Functorial F) where
    TeacherIsNaturalFor : ∀ {ℓr : Level} {R : Set ℓr} {ℓt : Level} {T : Set ℓt} → Teacherδ T → {ℓ1 ℓ2 : Level} → {X : Set ℓ1} → {Y : Set ℓ2} → (f : X → Y) → Set _
    TeacherIsNaturalFor {R = R} {T = T} δ {X = X} f = ∀ (q : F R X) → M-map f (δ q) ≗ δ (F-map f q)
    
@@ -172,7 +172,7 @@ module Game (sem : GameSemantics) {ℓr : Level} {R : Set ℓr} {ℓ} {C : Set �
 
 module ExplicitWinningConditions
        (sem : GameSemantics)       
-       (F-map : {ℓr : Level} {R : Set ℓr} {ℓ ℓ'  : Level} {X : Set ℓ} {Y : Set ℓ'} → (f : X → Y) → F R X → F R Y)
+       (F-map : Functorial F)
        (ExplicitTeacher : (ℓt : Level) → Set (Level.suc ℓt))
        (mkTeacher : ∀ {ℓt : Level} → ExplicitTeacher ℓt → TeacherNaturality.Teacher F-map ℓt)
        where
