@@ -57,3 +57,30 @@ a:target {
     margin: -3px;
     padding: 2px;
 }
+
+body {
+    padding: 0px;
+    margin: 0px;
+}
+
+pre.Agda {
+    margin: 8px;
+}
+
+.toolbar {
+    background-color: #dedede;
+    padding: 8px 12px;
+    border-bottom: 1px solid #898989;
+}
+.toolbar a {
+    text-decoration: none;
+    color: #111188;
+}
+.toolbar a:hover {
+    text-decoration: underline;
+}
+
+.toolbar .title {
+    font-family: monospace;
+    font-size: 1.3em;
+}
