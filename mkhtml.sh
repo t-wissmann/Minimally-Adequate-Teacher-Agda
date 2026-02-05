@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-target="_html/"
+target="${1:-_html/}"
 cp custom-agda.css "$target"
 agda --html --html-highlight=code --highlight-occurrences --css=custom-agda.css --html-dir="$target" src/index.agda
 
