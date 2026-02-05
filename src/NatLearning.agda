@@ -130,11 +130,17 @@ mkTeacher teacher =
     record { T = T ; st₀ = st₀ ; teacher-on = mkTeacher-on δ }
     where open NatTeacher teacher
 
-GenericTeacher-on-⇒-NatTeacher-on : ∀ {ℓt : Level} {T : Set ℓt} → Teacher-on T → NatTeacher-on T
-GenericTeacher-on-⇒-NatTeacher-on teacher st hyp with (Teacher-on.δ teacher (guess hyp tt id) st)
+mkTeacher-on⁻¹ : ∀ {ℓt : Level} {T : Set ℓt} → Teacher-on T → NatTeacher-on T
+mkTeacher-on⁻¹ teacher st hyp with (Teacher-on.δ teacher (guess hyp tt id) st)
 ... | inj₁ tt = nothing
 ... | inj₂ (st' , wn) = just (wn , st')
 
+mkTeacher⁻¹ : ∀ {ℓt : Level} → Teacher ℓt → NatTeacher ℓt
+mkTeacher⁻¹ teacher = record { T = T ; st₀ = st₀ ; δ = mkTeacher-on⁻¹ teacher-on }
+  where
+    open Teacher teacher
+
 
 open ExplicitWinningConditions NatLearning-Semantics F-map NatTeacher mkTeacher public
+
 
