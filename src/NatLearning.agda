@@ -36,7 +36,7 @@ data F {ℓr : Level} (R : Set ℓr) {ℓ : Level} (X : Set ℓ) : Set (ℓ ⊔ 
   -- there is only one kind of query: guessing a number
   guess : (hyp : ℕ) → (ret : R) → (next : WrongNat → X) → F R X
 
-open import Game-Definitions ℕ F
+open import Game-Definitions ℕ F public
 
 -- We can define the semantics of such a query by first defining the
 -- semantics of WrongNat:
@@ -105,7 +105,7 @@ NatLearner : (ℓ : Level) → Set (Level.suc ℓ)
 -- for above F:
 NatLearner = Learner
 
-open TeacherNaturality F-map
+open TeacherNaturality F-map public
 
 -- In the simple example of NatLearning, a teacher is essentially a map
 -- from internal state and hypothesis to either 'nothing' if the hypothesis

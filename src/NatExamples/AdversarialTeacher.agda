@@ -21,8 +21,6 @@ open import Utils
 
 module NatExamples.AdversarialTeacher where
 open import NatLearning
-open import Game-Definitions ℕ F
-open TeacherNaturality F-map
 
 record Interval : Set where
   -- closed intervals on natural numbers.

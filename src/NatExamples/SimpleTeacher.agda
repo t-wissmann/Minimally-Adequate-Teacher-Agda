@@ -26,11 +26,9 @@ open import Utils
 
 module NatExamples.SimpleTeacher {ℓr : Level} (R : Set ℓr) where
 open import NatLearning
-open import Game-Definitions ℕ F
-open TeacherNaturality F-map
 
-δ-nat : ℕ → Teacherδ ⊤
-δ-nat secret = mkTeacherδ λ { tt hyp →
+simple-teacher : ℕ → Teacherδ ⊤
+simple-teacher secret = mkTeacherδ λ { tt hyp →
       case (<-cmp secret hyp) of λ
       { (tri≈ _ secret≡hyp _) → nothing
       ; (tri< secret<hyp _ _) → just (too-high , tt)

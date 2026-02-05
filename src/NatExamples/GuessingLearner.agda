@@ -21,8 +21,6 @@ open import Utils
 
 module NatExamples.GuessingLearner {ℓr : Level} (R : Set ℓr) (ret : ℕ → R) where
 open import NatLearning
-open import Game-Definitions ℕ F
-open TeacherNaturality F-map
 
 
 learnerδ : Learnerδ R (Lift ℓr ℕ)
