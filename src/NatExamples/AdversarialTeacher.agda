@@ -259,6 +259,15 @@ module Properties {ℓr : Level} (R : Set ℓr)  {ℓc : Level} (C : Set ℓc) (
       query : F R ((ℕ → Set) × C)
       query = ⟦F learner c ⟧
 
+adversarial-teacher : Interval → NatTeacher L.0ℓ
+adversarial-teacher iv = record
+  { T = ΣAT
+  ; st₀ = ⌊log₂ iv.len ⌋ , adv-teacher iv (2^⌊log₂n⌋≤1+n iv.len)
+  ; δ = δ-f
+  }
+  where
+    module iv = Interval iv
+
 -- Main Theorem: Lower bound for Nat learning:
 -- For every interval of length m, we can construct a teacher,
 -- such that no client can win the learning game
