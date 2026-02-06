@@ -96,15 +96,21 @@ module StatelessTeacher {ℓt} (teacher : NatTeacher ℓt) (singleton : IsSingle
 
 
 -- -- for every teacher:
-module _ {ℓt} (teacher : NatTeacher ℓt) where
+module theorems {ℓt} (teacher : NatTeacher ℓt) where
   -- Theorem: if there is a single query for which
   -- the teacher answers something different than 'too-low',
   -- then there is a learner that wins agains the teacher
   -- within 2 queries, no matter what the secret was.
   module teacher = NatTeacher teacher
-  stateless-teacher-loses-within-2-rounds :
+  teacher-defeated-within-2-rounds :
     IsSingleton (NatTeacher.T teacher)
     → ∃[ query ] Maybe.map proj₁ (teacher.δ teacher.st₀ query) ≢ just too-low
     → ∃[ learner ] learner defeats teacher with-bound (λ secret → 2)
-  stateless-teacher-loses-within-2-rounds singl query = StatelessTeacher.thm-in-module teacher singl query
+  teacher-defeated-within-2-rounds singl query = StatelessTeacher.thm-in-module teacher singl query
+
+  learner-finds-every-secret :
+    IsSingleton (NatTeacher.T teacher)
+    → ∃[ query ] Maybe.map proj₁ (teacher.δ teacher.st₀ query) ≢ just too-low
+    → ∃[ learner ] ∀ secret → learner learns secret from teacher within 2 rounds
+  learner-finds-every-secret singl query = StatelessTeacher.thm-in-module teacher singl query
 
