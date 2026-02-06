@@ -28,7 +28,7 @@ module Learner-Correctness {ℓd : Level}
 open import Game-Definitions 𝔻 F
 open GameSemantics Sem
 
-record Learner-Correct {ℓr : Level} {R : Set ℓr} {ℓc : Level} {C : Set ℓc} (c : Learnerδ R C) (q₀ : C) (bound : 𝔻 → ℕ): Set (Level.suc ℓd ⊔ Level.suc ℓc ⊔ ℓr) where
+record Learner-Stepping {ℓr : Level} {R : Set ℓr} {ℓc : Level} {C : Set ℓc} (c : Learnerδ R C) (q₀ : C) (bound : 𝔻 → ℕ): Set (Level.suc ℓd ⊔ Level.suc ℓc ⊔ ℓr) where
   -- Sufficient criteria for the correctness of a learning algorithm.
   field
     -- the 'bound n' provides the number of queries required by the learner to correctly
@@ -88,10 +88,10 @@ module Correctness {ℓt ℓc ℓr : Level} {T : Set ℓt} {R : Set ℓr} {C : S
 
   module learner-correct-proof-details
          (bound : 𝔻 → ℕ)
-         (correct : Learner-Correct learner.δ q₀ bound)
+         (correct : Learner-Stepping learner.δ q₀ bound)
          (n : 𝔻) -- the number of interest
          where
-    open Learner-Correct correct
+    open Learner-Stepping correct
 
     game-step-prop' : (l : C) → allows l n → M R T (Σ ((𝔻 → Set) × C) (q'-correct n (ticks l)))
     game-step-prop' l n∈l = teacher.δ (F∀-elim ⟦F learner.δ l ⟧ (preserve n∈l))
@@ -133,10 +133,10 @@ module Correctness {ℓt ℓc ℓr : Level} {T : Set ℓt} {R : Set ℓr} {C : S
   -- are sufficient for the learner to 'win' every learning game for every hidden
   -- number n.
   learner-correct : (bound : 𝔻 → ℕ)
-                   → Learner-Correct learner.δ q₀ bound
+                   → Learner-Stepping learner.δ q₀ bound
                    → ∀ st₀ n → learner (st₀ , q₀) finds n within (bound n) rounds
   learner-correct bound learner-correct st₀ n =
     main-induction (bound n) st₀ q₀ (q₀-correct n) (m≤m+n (bound n) _)
     where
-      open Learner-Correct learner-correct
+      open Learner-Stepping learner-correct
       open learner-correct-proof-details bound learner-correct n

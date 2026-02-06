@@ -46,7 +46,7 @@ module enumerator-correct (surjective : ∀ (M : DFA) → ∃[ n ] M ≈ dfa[ n 
   bound : DFA → ℕ
   bound M = 1 + idx M
 
-  enumeratorCorrect : Learner-Correct δ 0 bound
+  enumeratorCorrect : Learner-Stepping δ 0 bound
   enumeratorCorrect =
     record
      { ticks = id

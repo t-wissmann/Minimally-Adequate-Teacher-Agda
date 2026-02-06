@@ -150,7 +150,7 @@ in-time [ b ,+2^ e , _ ] sec (b≤sec , sec<b+2^e) = +-monoʳ-≤ 3 (begin
   }
   where open ≤-Reasoning
 
-logLearnCorrect : Learner-Correct δ q₀ bound
+logLearnCorrect : Learner-Stepping δ q₀ bound
 logLearnCorrect = record
   { ticks = ticks
   ; allows = _⊧_

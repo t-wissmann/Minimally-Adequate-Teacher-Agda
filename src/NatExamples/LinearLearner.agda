@@ -40,7 +40,7 @@ q₀ = lower-bound 0
 linear-learner : Learner 0ℓ
 linear-learner = record { C = LinearLearner ; R =  ℕ ; q₀ = q₀ ; learner-on = record { δ = δ } }
 
-linearLearnCorrect : Learner-Correct δ q₀ (λ n → 1 + n)
+linearLearnCorrect : Learner-Stepping δ q₀ (λ n → 1 + n)
 linearLearnCorrect =
   record
   { ticks = LinearLearner.lower-bound
