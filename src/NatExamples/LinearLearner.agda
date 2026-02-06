@@ -1,5 +1,6 @@
 {-# OPTIONS --safe #-}
 
+open import Level using (0ℓ)
 open import Data.Empty
 open import Data.Product
 open import Data.Nat as ℕ hiding (_⊔_)
@@ -36,6 +37,9 @@ P (lower-bound b) = b ≤_
 q₀ : LinearLearner
 q₀ = lower-bound 0
 
+linear-learner : Learner 0ℓ
+linear-learner = record { C = LinearLearner ; R =  ℕ ; q₀ = q₀ ; learner-on = record { δ = δ } }
+
 linearLearnCorrect : Learner-Correct δ q₀ (λ n → 1 + n)
 linearLearnCorrect =
   record
@@ -48,3 +52,12 @@ linearLearnCorrect =
     ; {lower-bound b} b≤n too-low b<n → b<n , s≤s (ℕ.≤-reflexive refl)
     }
   }
+
+linear-learner-bound : ∀ {ℓt} (teacher : NatTeacher ℓt)
+                       → linear-learner defeats teacher with-bound (1 +_)
+linear-learner-bound teacher =
+  Correctness.learner-correct
+    (Teacher.teacher-on (mkTeacher teacher))
+    (Learner.learner-on linear-learner)
+    (Learner.q₀ linear-learner) (1 +_) linearLearnCorrect (NatTeacher.st₀ teacher)
+
