@@ -31,8 +31,8 @@ open GameSemantics Sem
 record Learner-Stepping {ℓr : Level} {R : Set ℓr} {ℓc : Level} {C : Set ℓc} (c : Learnerδ R C) (q₀ : C) (bound : 𝔻 → ℕ): Set (Level.suc ℓd ⊔ Level.suc ℓc ⊔ ℓr) where
   -- Sufficient criteria for the correctness of a learning algorithm.
   field
-    -- the 'bound n' provides the number of queries required by the learner to correctly
-    -- guess the number n. So the 'bound n' also counts the final accepting
+    -- the 'bound d' provides the number of queries required by the learner to correctly
+    -- guess the secret d. So the 'bound d' also counts the final accepting
     -- query to the teacher. E.g.
     -- For example, when playing the number guessing game
     -- on the domain [1,2,3], then the valid bounds for the usual bisecting
@@ -52,27 +52,27 @@ record Learner-Stepping {ℓr : Level} {R : Set ℓr} {ℓc : Level} {C : Set �
     -- the state keep track of the time that has passed, that is, the number
     -- of queries performed by the learner so far.
     ticks : C → ℕ
-    -- in a state, we only allow some hidden numbers; the other hidden
-    -- numbers have been excluded already by the previous queries
+    -- in a state, we only allow some secrets; the others
+    -- have been excluded already by the previous queries
     allows : C → (𝔻 → Set ℓc)
-    q₀-correct : ∀ n → allows q₀ n -- the initial state did not exclude any numbers yet
+    q₀-correct : ∀ sec → allows q₀ sec -- the initial state did not exclude any secrets yet
 
-    -- if a hidden number n is still possible in state q, then the clock is
+    -- if a secret is still possible in state q, then the clock is
     -- properly below the claimed time bound. It is a proper '<' because even if
-    -- the learner knows that 'n' is correct, it takes one more query to correctly guess it
-    ticks-below-bound : ∀ q n → allows q n → ticks q < bound n
+    -- the learner knows that 'd' is correct, it takes one more query to correctly guess it
+    ticks-below-bound : ∀ q sec → allows q sec → ticks q < bound sec
 
-  -- if a learner state allows the hidden number n,
-  -- and if the teacher's response still allows n,
-  -- then the successor q' of q must still allow n
+  -- if a learner state allows a secret d,
+  -- and if the teacher's response still allows d,
+  -- then the successor q' of q must still allowdn
   -- and must have an increased tick counter.
   -- we describe it by the followong property
 
   q'-correct : 𝔻 → ℕ → (𝔻 → Set) × C → Set ℓc
-  q'-correct n ticks-q (_∈response , q') = n ∈response → allows q' n × ticks-q < ticks q'
+  q'-correct d ticks-q (_∈response , q') = d ∈response → allows q' d × ticks-q < ticks q'
   
   field
-    preserve : ∀ {q} {n} → allows q n → ⟦F c q ⟧ ⊧F∀ q'-correct n (ticks q)
+    preserve : ∀ {q} {d} → allows q d → ⟦F c q ⟧ ⊧F∀ q'-correct d (ticks q)
 
 open TeacherNaturality F-map
 
