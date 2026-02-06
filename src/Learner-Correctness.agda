@@ -109,7 +109,7 @@ module Correctness {ℓt ℓc ℓr : Level} {T : Set ℓt} {R : Set ℓr} {C : S
     main-induction : (steps-remaining : ℕ) (t : T) (l : C)
                      → (allows l n)
                      → bound n ≤ steps-remaining + ticks l -- ticks may grow faster than 1 per query
-                     → learner (t , l) guesses n within steps-remaining rounds
+                     → learner (t , l) finds n within steps-remaining rounds
     main-induction ℕ.zero t l n∈l bound≤tick = ⊥-elim (ℕ.<⇒≱ (ticks-below-bound l n n∈l) bound≤tick)
     main-induction (ℕ.suc s) t l n∈l bound≤tick rewrite (proj₁∘game-step-prop' l n∈l t) with (teacher.δ (F∀-elim ⟦F learner.δ l ⟧ (preserve n∈l)) t)
     ... | (inj₁ _) = tt -- teacher surrenders
@@ -134,7 +134,7 @@ module Correctness {ℓt ℓc ℓr : Level} {T : Set ℓt} {R : Set ℓr} {C : S
   -- number n.
   learner-correct : (bound : 𝔻 → ℕ)
                    → Learner-Correct learner.δ q₀ bound
-                   → ∀ st₀ n → learner (st₀ , q₀) guesses n within (bound n) rounds
+                   → ∀ st₀ n → learner (st₀ , q₀) finds n within (bound n) rounds
   learner-correct bound learner-correct st₀ n =
     main-induction (bound n) st₀ q₀ (q₀-correct n) (m≤m+n (bound n) _)
     where

@@ -134,26 +134,26 @@ module Game (sem : GameSemantics) {ℓr : Level} {R : Set ℓr} {ℓ} {C : Set �
   -- The following property states that in the state q of the game (i.e. teacher
   -- and learner state), the learner within the next r rounds, if the hidden
   -- number was 'cand'.
-  learner_guesses_within_rounds : T × C → 𝔻 → ℕ → Set
-  learner q guesses secret within ℕ.zero rounds = ⊥ -- learner didn't guess n
-  learner q guesses secret within ℕ.suc r rounds =
+  learner_finds_within_rounds : T × C → 𝔻 → ℕ → Set
+  learner q finds secret within ℕ.zero rounds = ⊥ -- learner didn't guess n
+  learner q finds secret within ℕ.suc r rounds =
     case game-step-prop q of λ
     { (inj₁ _) → ⊤ -- learner either guessed correctly or teacher surrendered
     ; (inj₂ (t' , _∈response , l')) →
        -- if the teacher's response did not yet refute 'secret'
        secret ∈response
        -- then the learner will guess it within the next r rounds:
-       → learner (t' , l') guesses secret within r rounds
+       → learner (t' , l') finds secret within r rounds
     }
 
   -- when running the game from state q for r rounds,
   -- if the number x is still possible, it indeed means that the learner has not
   -- yet guessed it:
-  still-possible⇒¬guess : ∀ q r x → still-possible q r x → ¬ (learner q guesses x within r rounds)
-  still-possible⇒¬guess q ℕ.zero x still-poss = λ ()
-  still-possible⇒¬guess q (ℕ.suc r) x still-poss with (game-step-prop q)
-  still-possible⇒¬guess q (ℕ.suc r) x (x∈resp , x-still-poss) | inj₂ (t' , _∈response , l') =
-    λ x∈resp⇒learner-guess → still-possible⇒¬guess (t' , l') r x x-still-poss (x∈resp⇒learner-guess x∈resp)
+  still-possible⇒¬finds : ∀ q r x → still-possible q r x → ¬ (learner q finds x within r rounds)
+  still-possible⇒¬finds q ℕ.zero x still-poss = λ ()
+  still-possible⇒¬finds q (ℕ.suc r) x still-poss with (game-step-prop q)
+  still-possible⇒¬finds q (ℕ.suc r) x (x∈resp , x-still-poss) | inj₂ (t' , _∈response , l') =
+    λ x∈resp⇒learner-guess → still-possible⇒¬finds (t' , l') r x x-still-poss (x∈resp⇒learner-guess x∈resp)
 
   open TeacherNaturality F-map
   -- only a sanity check: if the teacher is natural, then game-step-prop yields same data
@@ -182,7 +182,7 @@ module ExplicitWinningConditions
   -- n rounds:
   _learns_from_within_rounds : ∀ {ℓ} {ℓ'} → Learner ℓ → 𝔻 → ExplicitTeacher ℓ' → ℕ → Set
   _learns_from_within_rounds learner secret teacher r =
-    learner teacher.st₀ , learner.q₀ guesses secret within r rounds
+    learner teacher.st₀ , learner.q₀ finds secret within r rounds
     where
       module teacher = Teacher (mkTeacher (teacher))
       module learner = Learner learner

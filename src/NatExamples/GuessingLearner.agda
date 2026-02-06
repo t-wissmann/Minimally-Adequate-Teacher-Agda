@@ -51,7 +51,7 @@ module StatelessTeacher {ℓt} (teacher : NatTeacher ℓt) (singleton : IsSingle
 
     -- If the teacher answers 'nothing', the learner wins:
     case-nothing : (n : ℕ) (st : teacher.T) → teacher.δ st n ≡ nothing
-          → (∀ sec → learner (st , lift n) guesses sec within 2 rounds)
+          → (∀ sec → learner (st , lift n) finds sec within 2 rounds)
     case-nothing n st eq sec rewrite eq = tt
 
 
@@ -60,7 +60,7 @@ module StatelessTeacher {ℓt} (teacher : NatTeacher ℓt) (singleton : IsSingle
     -- The number 0 can't be too high:
     case-zero-too-high : (st : teacher.T)
                          → ∃[ st' ] teacher.δ st 0 ≡ just (too-high , st')
-                         → ∀ sec → learner (st , lift 0) guesses sec within 2 rounds
+                         → ∀ sec → learner (st , lift 0) finds sec within 2 rounds
     case-zero-too-high st (st' , eq) sec rewrite eq =
       λ 1≤0 → case 1≤0 of λ ()
 
@@ -69,14 +69,14 @@ module StatelessTeacher {ℓt} (teacher : NatTeacher ℓt) (singleton : IsSingle
     case-<> : (n : ℕ) (st : teacher.T)
             → ∃[ st' ] ∃[ st'' ] teacher.δ st (suc n) ≡ just (too-high , st')
                              × teacher.δ st' n ≡ just (too-low , st'')
-            → ∀ sec → learner (st , lift (suc n)) guesses sec within 2 rounds
+            → ∀ sec → learner (st , lift (suc n)) finds sec within 2 rounds
     case-<> n st (st' , st'' , eq1 , eq2) rewrite eq1 rewrite eq2 = λ
        { ℕ.zero 1≤suc[n] suc[n]≤0 → case suc[n]≤0 of λ ()
        ; (suc sec) (s≤s 1+sec≤n) (s≤s n≤sec) → <-irrefl refl (≤-trans 1+sec≤n n≤sec)
        }
 
     case-too-high : (n : ℕ) (st : teacher.T) → (∃[ st' ] teacher.δ st n ≡ just (too-high , st'))
-          → ∃[ q₀ ] ∀ sec → (learner (st , lift q₀) guesses sec within 2 rounds)
+          → ∃[ q₀ ] ∀ sec → (learner (st , lift q₀) finds sec within 2 rounds)
     case-too-high ℕ.zero st (st' , eq) = 0 , case-zero-too-high st (st' , eq)
     case-too-high (suc n) st (st' , eq) with (teacher.δ st' n) in eq'
     ... | nothing rewrite (singleton st st') = n , (case-nothing n st' eq')
