@@ -30,5 +30,5 @@ record Moore-Automaton : Set ℓ where
   ⟦ q / (x ∷ w) ⟧ =
     ⟦ q / w ⟧
 
-  ⟦_⟧₀ : List I → O
-  ⟦_⟧₀ w = ⟦ initial / w ⟧
+  L[_] : List I → O
+  L[_] w = ⟦ initial / w ⟧
