@@ -37,7 +37,7 @@ data F {ℓr : Level} (R : Set ℓr) {ℓ : Level} (X : Set ℓ) : Set (ℓ ⊔ 
 
 open import Game-Definitions DFA F
 
-module _ {ℓr : Level} {R : Set ℓr} where
+module DFASem {ℓr : Level} {R : Set ℓr} where
   -- The semantics of a query 'F X' annotates each successor state in X
   -- with a predicate on DFAs reporting the information obtained from the query.
   -- This means that in the respective successor state after a query, we can assume
@@ -76,6 +76,8 @@ module _ {ℓr : Level} {R : Set ℓr} where
   proj₁∘F∀elim : {ℓ ℓ' : Level} {X : Set ℓ} → {query : F R X} → {P : X → Set ℓ'} → (res : query ⊧F∀ P) → F-map proj₁ (F∀-elim query res) ≡ query
   proj₁∘F∀elim {query = membership w next} _ = refl
   proj₁∘F∀elim {query = equivalence x ret next} _ = refl
+
+open DFASem public
 
 open TeacherNaturality F-map
 

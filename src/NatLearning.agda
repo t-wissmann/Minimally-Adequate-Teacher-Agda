@@ -44,7 +44,7 @@ open import Game-Definitions ℕ F public
 ⟦WrongNat_⟧ too-low hyp truth = hyp < truth
 ⟦WrongNat_⟧ too-high hyp truth = hyp > truth
 
-module _ {ℓr : Level} {R : Set ℓr} where
+module NatSem {ℓr : Level} {R : Set ℓr} where
   -- The semantics of a query 'F X' annotates each successor state in X
   -- with a predicate on ℕ reporting the information obtained from the query.
   -- This means that in the respective successor state after a query, we can assume
@@ -73,6 +73,7 @@ module _ {ℓr : Level} {R : Set ℓr} where
   proj₁∘F∀elim : {ℓ ℓ' : Level} {X : Set ℓ} → {query : F R X} → {P : X → Set ℓ'} → (res : query ⊧F∀ P) → F-map proj₁ (F∀-elim query res) ≡ query
   proj₁∘F∀elim {query = guess hyp ret next} _ = refl
 
+open NatSem public
 
 -- Above learning game is an instance of the general definition
 -- of a type of learning game:
