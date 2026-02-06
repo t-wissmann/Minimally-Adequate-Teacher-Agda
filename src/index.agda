@@ -28,7 +28,7 @@ import NatExamples.LinearLearner
 import NatExamples.SimpleLogLearner
 import NatExamples.LogLearner
 import NatExamples.AdversarialTeacher
-import NatExamples.SimpleTeacher
+import NatExamples.HonestTeacher
 import NatExamples.GuessingLearner
 
 -- ------------------------------------
