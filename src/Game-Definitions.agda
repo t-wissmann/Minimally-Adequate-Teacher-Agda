@@ -34,7 +34,9 @@ record GameSemantics : Setω where
 
     -- The following is a property stating every successor state in a query satisfies the
     -- predicate P. In other words, _⊧F∀_ lifts the predicate from 'successors' of type X
-    -- to 'queries' of type F X:
+    -- to 'queries' of type F X.
+    -- One could define it for generic game types F but we require F to implement it explicitly
+    -- because then working with it in examples becomes more instructive.
     _⊧F∀_ : {ℓr : Level} {R : Set ℓr} {ℓ ℓ' : Level} {X : Set ℓ} → F R X → (P : X → Set ℓ') → Set ℓ'
 
     -- If every successor state satisfies P, then we can pull this predicate into the query:
