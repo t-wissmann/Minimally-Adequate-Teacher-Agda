@@ -7,6 +7,14 @@ Dependencies:
 
 ## Compilation:
 
+After having installed the dependencies, one can build the
+formalized proofs via:
+
 ```
 agda src/index.agda
+```
+To re-build the HTML-documentation, run:
+```
+mkdir -p _html
+agda --html --html-dir="_html/" src/index.agda
 ```

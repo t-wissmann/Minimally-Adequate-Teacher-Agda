@@ -1,4 +1,4 @@
-name: learning-complexity
+name: run-time-active-learning
 depend:
   standard-library-2.3
   -- agda-categories
