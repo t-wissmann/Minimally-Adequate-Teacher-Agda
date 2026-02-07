@@ -14,7 +14,7 @@
           devShells.default = pkgs.mkShell {
             buildInputs =
               [
-                (pkgs.agda.withPackages (p : [ p.standard-library p.agda-categories ]))
+                (pkgs.agda.withPackages (p : [ p.standard-library ]))
               ];
           };
         }
