@@ -1,7 +1,7 @@
 name: learning-complexity
 depend:
   standard-library-2.3
-  agda-categories
+  -- agda-categories
 include:
   src
 -- flags: --guardedness -WnoUnsupportedIndexedMatch
