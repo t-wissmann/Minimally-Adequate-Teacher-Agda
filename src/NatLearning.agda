@@ -16,7 +16,6 @@ open import Relation.Binary.PropositionalEquality
 open import Relation.Nullary.Negation
 
 open import Utils
-open import ByForgetful
 
 module NatLearning where
 

@@ -12,19 +12,8 @@ open import Data.Product
 open import Data.Maybe
 open import Data.Sum
 open import Data.Unit
--- open import Data.Nat.Properties as ℕ
--- open import Data.Product
--- open import Data.Maybe
--- open import Data.Product.Base as Σ
--- open import Data.Sum as ⊎
--- open import Data.Unit
 open import Function.Base using (case_of_; id)
--- open import Relation.Binary.Definitions
 open import Relation.Binary.PropositionalEquality
--- open import Relation.Nullary.Negation
--- 
--- open import Utils
--- open import ByForgetful
 
 module DFA-Restricted-Learning (A : Set Level.0ℓ)  where
 open import DFA A
