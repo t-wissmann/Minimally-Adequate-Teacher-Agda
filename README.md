@@ -9,8 +9,8 @@ Installation instructions can be found on the Agda website:
 
     https://agda.readthedocs.io/en/latest/getting-started/installation.html
 
-Alternative installation: users of the nix package manager (available on many
-distributions) can run
+Alternative installation method: users of the nix package manager (available on
+many distributions) can run
 ```
 nix develop
 ```
