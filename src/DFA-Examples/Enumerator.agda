@@ -37,17 +37,17 @@ enumerator = record
   }
 
 -- This learner is correct given that dfa[_] is surjective:
-module enumerator-correct (surjective : ∀ (M : DFA) → ∃[ n ] M ≈ dfa[ n ]) where
+module enumerator-correct (b : DFA → ℕ) (surjective : ∀ (M : DFA) → M ≈ dfa[ b M ]) where
   -- the index of a dfa in the sequence:
   idx : DFA → ℕ
-  idx M = proj₁ (surjective M)
+  idx M = b M
 
   -- for a dfa with index k, it takes k + 1 queries to learn it
   bound : DFA → ℕ
   bound M = 1 + idx M
 
-  enumeratorCorrect : Learner-Stepping δ 0 bound
-  enumeratorCorrect =
+  enumerator-step-bounded : Learner-Stepping δ 0 bound
+  enumerator-step-bounded =
     record
      { ticks = id
      ; allows = λ n M → n ≤ idx M 
@@ -60,7 +60,7 @@ module enumerator-correct (surjective : ∀ (M : DFA) → ∃[ n ] M ≈ dfa[ n 
                   -- a contradiction, because M⟦w⟧≢dfa[n]⟦w⟧ refutes
                   -- the most recent conjecture dfa[ n ]:
                   ⊥-elim (M⟦w⟧≢dfa[n]⟦w⟧ (begin
-                    ⟦DFA M ⟧ w ≡⟨ proj₂ (surjective M) w ⟩
+                    ⟦DFA M ⟧ w ≡⟨ (surjective M) w ⟩
                     ⟦DFA dfa[ idx M ] ⟧ w ≡⟨ cong (λ - → ⟦DFA dfa[ - ] ⟧ w) n≡idx[M] ⟨
                     ⟦DFA dfa[ n ] ⟧ w
                   ∎))
@@ -74,6 +74,6 @@ module enumerator-correct (surjective : ∀ (M : DFA) → ∃[ n ] M ≈ dfa[ n 
   thm teacher =
     Correctness.learner-correct
       (Teacher.teacher-on (DFATeacher⇒Teacher teacher))
-      (record { δ = δ }) 0 bound enumeratorCorrect (DFATeacher.st₀ teacher)
+      (record { δ = δ }) 0 bound enumerator-step-bounded (DFATeacher.st₀ teacher)
     where
       open TeacherNaturality F-map
