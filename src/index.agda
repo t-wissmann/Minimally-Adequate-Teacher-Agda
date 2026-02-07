@@ -34,7 +34,7 @@ import NatExamples.GuessingLearner
 -- ------------------------------------
 -- Game definitions for other types of automata:
 -- ------------------------------------
--- Deterministic finite automata:
+-- Deterministic Finite Automata:
 import DFALearning
 import DFA-Examples.Enumerator
 import DFA-CE-Size-Learning

@@ -12,17 +12,10 @@ open import Data.Unit
 open import Data.Vec using (Vec)
 import Data.Vec as V
 open import Function.Base using (case_of_; id)
--- open import Relation.Binary.Definitions
 open import Relation.Binary.PropositionalEquality
--- open import Relation.Nullary.Negation
 -- 
--- open import Utils
--- open import ByForgetful
-
 module MealyLearning (I : Set Level.0ℓ) (O : Set Level.0ℓ)  where
 open import Mealy I O
-
--- ⟦DFA_⟧ = DFA.⟦DFA⟧₀
 
 data F {ℓr : Level} (R : Set ℓr) {ℓ : Level} (X : Set ℓ) : Set (ℓ ⊔ ℓr) where
   -- the membership query sends an input word w and an output word of the same
