@@ -1,5 +1,13 @@
 {-# OPTIONS --safe #-}
 
+-- ----------------------------------------
+-- Formalized Run-Time Analysis of Active Learning -- Coalgebraically in Agda
+-- Anonymous Author(s)
+-- ----------------------------------------
+-- The source tarball can be downloaded via:
+--
+-- https://mat.nfshost.com/icalp-agda-sub/run-time-active-learning-agda.tar.gz
+
 import Apartness
 import Auxiliary-Definitions
 import Finite
