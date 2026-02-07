@@ -107,14 +107,14 @@ record DFATeacher (ℓt : Level) : Set (Level.suc ℓt) where
     answer-member : T → List A → Bool × T
     answer-equiv : T → DFA → Maybe T
 
-mkTeacherδ : ∀ {ℓt} {T : Set ℓt} → (T → List A → Bool × T) → (T → DFA → Maybe (List A × T)) → Teacherδ T
+mkTeacherδ : ∀ {ℓt} {T : Set ℓt} → (T → List A → Bool × T) → (T → DFA → Maybe T) → Teacherδ T
 mkTeacherδ member equiv (membership w next) st with (member st w)
 ... | b , st' = inj₂ (st' , next b)
 mkTeacherδ member equiv (equivalence hyp ret next) st with (equiv st hyp)
-... | just (w , st') = inj₂ (st' , next)
+... | just st' = inj₂ (st' , next)
 ... | nothing = inj₁ ret
 
-mkTeacherδ-natural : ∀ {ℓt} {T : Set ℓt} → {mq : T → List A → Bool × T} → {eq : T → DFA → Maybe (List A × T)} → TeacherIsNatural (mkTeacherδ mq eq)
+mkTeacherδ-natural : ∀ {ℓt} {T : Set ℓt} → {mq : T → List A → Bool × T} → {eq : T → DFA → Maybe T} → TeacherIsNatural (mkTeacherδ mq eq)
 mkTeacherδ-natural f (membership w next) st = refl
 mkTeacherδ-natural {eq = eq} f (equivalence hyp ret next) st with (eq st hyp)
 ... | just _ = refl
@@ -125,11 +125,11 @@ Teacherδ⇒membership teacher st w =
   case teacher {R = ⊥} (membership w id) st  of λ
   { (inj₂ (st' , b)) → b , st' }
 
-Teacherδ⇒equivalence : ∀ {ℓt} {T : Set ℓt} → Teacherδ T → (T → DFA → Maybe (List A × T))
+Teacherδ⇒equivalence : ∀ {ℓt} {T : Set ℓt} → Teacherδ T → (T → DFA → Maybe T)
 Teacherδ⇒equivalence teacher st hyp =
-  case teacher {R = ⊤} (equivalence hyp tt id) st of λ
+  case teacher {R = ⊤} {X = ⊤} (equivalence hyp tt tt) st of λ
   { (inj₁ tt) → nothing
-  ; (inj₂ (st' , w)) → just (w , st)
+  ; (inj₂ st') → just st
   }
 
 DFATeacher⇒Teacher : ∀ {ℓt} → DFATeacher ℓt → Teacher ℓt
