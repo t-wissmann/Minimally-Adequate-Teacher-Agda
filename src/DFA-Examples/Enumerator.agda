@@ -37,20 +37,22 @@ enumerator = record
   }
 
 -- This learner is correct given that dfa[_] is surjective:
-module enumerator-correct (b : DFA → ℕ) (surjective : ∀ (M : DFA) → M ≈ dfa[ b M ]) where
-  -- the index of a dfa in the sequence:
-  idx : DFA → ℕ
-  idx M = b M
+module enumerator-correct
+       -- the index of a dfa in the sequence:
+       (b : DFA → ℕ)
+       -- so that dfa[ b M ] accepts the same language as M:
+       (surjective : ∀ (M : DFA) → M ≈ dfa[ b M ])
+       where
 
   -- for a dfa with index k, it takes k + 1 queries to learn it
   bound : DFA → ℕ
-  bound M = 1 + idx M
+  bound M = 1 + b M
 
   enumerator-step-bounded : Learner-Stepping δ 0 bound
   enumerator-step-bounded =
     record
      { ticks = id
-     ; allows = λ n M → n ≤ idx M 
+     ; allows = λ n M → n ≤ b M 
      ; q₀-correct = λ _ → z≤n
      ; ticks-below-bound = λ _ _ q≤idx → s≤s q≤idx
      ; preserve = λ {n} {M} n≤idx[M] w M⟦w⟧≢dfa[n]⟦w⟧ →
@@ -61,7 +63,7 @@ module enumerator-correct (b : DFA → ℕ) (surjective : ∀ (M : DFA) → M �
                   -- the most recent conjecture dfa[ n ]:
                   ⊥-elim (M⟦w⟧≢dfa[n]⟦w⟧ (begin
                     ⟦DFA M ⟧ w ≡⟨ (surjective M) w ⟩
-                    ⟦DFA dfa[ idx M ] ⟧ w ≡⟨ cong (λ - → ⟦DFA dfa[ - ] ⟧ w) n≡idx[M] ⟨
+                    ⟦DFA dfa[ b M ] ⟧ w ≡⟨ cong (λ - → ⟦DFA dfa[ - ] ⟧ w) n≡idx[M] ⟨
                     ⟦DFA dfa[ n ] ⟧ w
                   ∎))
                 }
@@ -70,7 +72,7 @@ module enumerator-correct (b : DFA → ℕ) (surjective : ∀ (M : DFA) → M �
 
   -- This learner wins against every teacher:
   thm : ∀ {ℓt} (teacher : DFATeacher ℓt)
-      → enumerator defeats teacher with-bound bound
+      → enumerator defeats teacher with-bound (λ - → 1 + b -)
   thm teacher =
     Correctness.learner-correct
       (Teacher.teacher-on (DFATeacher⇒Teacher teacher))
