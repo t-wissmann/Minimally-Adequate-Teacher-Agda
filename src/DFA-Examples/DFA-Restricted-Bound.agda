@@ -35,3 +35,5 @@ poly-example1 x = refl
 poly-example2 : ∀ x → ⟦poly (5 , 2) ∷ (3 , 2) ∷ (4 , 0) ∷ [] ⟧[ x ] ≡ 5 * x ^ 2 + (3 * x ^ 2 + 4)
 poly-example2 x = refl
 
+-- exponential-faster : ∀ (p : Polynomial) → ∃[ n ] k ^ n > ⟦poly p ⟧[ n ]
+-- exponential-faster = {!!}
