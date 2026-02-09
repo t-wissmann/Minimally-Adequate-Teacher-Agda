@@ -10,6 +10,7 @@ open import Data.List
 open import Data.Vec as V using (Vec)
 import Data.Vec.Properties as V
 open import Data.List as L
+import Data.List.Properties as L
 import Data.Nat.Properties as ℕ
 open import Data.Product
 open import Function.Base
@@ -18,6 +19,7 @@ open import Data.List.Relation.Unary.Any using (Any)
 open import Relation.Nullary.Decidable
 
 open import Data.List.Membership.Propositional
+open import Data.List.Membership.Propositional.Properties as L
 
 module Fin-Pigeonhole-Principle  where
 
@@ -26,8 +28,23 @@ private
     ℓ : Level
     A : Set ℓ
 
+∷⁻¹ : {k : ℕ} → Vec A (suc k) → A × Vec A k
+∷⁻¹ (x V.∷ xs) = x , xs
+
 VΣ : { k : ℕ } → (A → ℕ) →  Vec A k → ℕ
 VΣ A→ℕ vec = V.sum (V.map A→ℕ vec)
+
+-- Pigeonhole principle for sums: if the sum of k natural numbers is smaller than
+-- k * n, then at least one of the numbers must have been smaller than n.
+VΣ-php : { k : ℕ } → {f : A → ℕ} → (vec : Vec A k) → ∀ n → VΣ f vec < k * n → ∃[ i ] f (V.lookup vec i) < n
+VΣ-php {k = ℕ.suc k} {f = f} (x V.∷ vec) n Σx∷vec<suc[k]*n with (ℕ.<-≤-connex (f x) n)
+... | inj₁ f[x]<n = Fin.zero , f[x]<n
+... | inj₂ n≤f[x] = (Fin.suc (VΣ-php' .proj₁)) , VΣ-php' .proj₂
+  where
+    Σvec<k*n : VΣ f vec < k * n
+    Σvec<k*n = ℕ.+-cancelˡ-< (f x) _ (k * n) (ℕ.<-≤-trans Σx∷vec<suc[k]*n (ℕ.+-monoˡ-≤ (k * n) n≤f[x]))
+    VΣ-php' : ∃[ j ] f (V.lookup vec j) < n
+    VΣ-php' = VΣ-php vec n Σvec<k*n
 
 VΣ-suc : { k : ℕ } → (f : A → ℕ) → (cons : A → A) → (cons+1 : ∀ {a} → f (cons a) ≡ suc (f a)) → (list : Vec A k) (i : Fin k) → VΣ f (list V.[ i ]%= cons) ≡ suc (VΣ f list)
 VΣ-suc f cons cons+1 (x V.∷ list) (Fin.zero) = cong₂ _+_ cons+1 refl
@@ -66,7 +83,36 @@ split-buckets-length {k = k} {list = (hd , tl) ∷ xs} =
   where
     open ≡-Reasoning
 
--- find-missing : {k n : ℕ} → (list : List (Vec (Fin k) n)) → length list < k ^ n → ∃[ w ] w ∉ list
--- find-missing {n = zero} [] len<k^n = V.[] , λ ()
--- find-missing {n = zero} (x ∷ xs) (s≤s ())
--- find-missing {n = suc n} xs len<k^n = {!!}
+-- for an alphabet of size k, a list of fewer than k ^ n words can't contain all words of length n:
+find-missing : {k n : ℕ} → (list : List (Vec (Fin k) n)) → length list < k ^ n → ∃[ w ] w ∉ list
+find-missing {n = zero} [] len<k^n = V.[] , λ ()
+find-missing {n = zero} (x ∷ xs) (s≤s ())
+find-missing {k} {n = suc n} list len<k*k^n =
+  (i V.∷ w) , λ iw∈list →
+    proj₂ small-bucket-lacks ((w ∈ bucket[ i ]) ∋
+          split-buckets-∈ _ (L.∈-map⁺ V.uncons iw∈list))
+  where
+    unconsed : List (Fin k × Vec (Fin k) n)
+    unconsed = L.map V.uncons list 
+    buckets : Vec (List (Vec (Fin k) n)) k
+    buckets = split-buckets unconsed
+
+    bucket[_] : Fin k → List (Vec (Fin k) n)
+    bucket[_] = V.lookup buckets
+
+    Σlen-buckets≡len-list : VΣ L.length buckets ≡ L.length list
+    Σlen-buckets≡len-list = begin
+      VΣ length buckets ≡⟨ split-buckets-length {k = k} {unconsed} ⟩
+      length unconsed ≡⟨ L.length-map V.uncons list ⟩
+      length list
+      ∎
+      where open ≡-Reasoning
+    ∃small-bucket : ∃[ i ] L.length bucket[ i ] < k ^ n
+    ∃small-bucket = VΣ-php {f = length} buckets (k ^ n)
+      (subst (_< k * k ^ n) (sym Σlen-buckets≡len-list) len<k*k^n)
+    i = proj₁ ∃small-bucket
+    small-bucket-lacks : ∃[ w ] w ∉ bucket[ i ]
+    small-bucket-lacks = find-missing bucket[ i ] (proj₂ ∃small-bucket)
+    w : Vec (Fin k) n
+    w = proj₁ small-bucket-lacks
+    
