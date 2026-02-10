@@ -173,30 +173,22 @@ password-dfa-δ {ℕ.suc n} (a V.∷ w) Fin.zero i =
   ; (no _) → fromℕ (ℕ.suc n) -- sink state
   }
 
--- password-dfa : ∀ {n} → Vec A n → DFA
--- password-dfa {n} w = record
---   -- states: 0 is the accepting
---   -- state suc k accepts 'take k w'
---   -- state suc suc k accepts 'take k w'
---   --
---   --  -> n -> n-1 -> ... -> 2 → 1
---   --  with sink state 0
---   { states = ℕ.suc (ℕ.suc n)
---   ; q₀ = fromℕ (ℕ.suc n)
---   ; δ = λ
---     { Fin.zero a → Fin.zero
---     ; (Fin.suc Fin.zero) a → Fin.zero
---     ; (Fin.suc (Fin.suc q)) a →
---             case (a Fin.≟ V.lookup w {!!}) of
---             {! Fin._-_ (fromℕ n) !}
---     }
---   ; accepts = λ
---     { Fin.zero → false
---     ; (Fin.suc Fin.zero) → true
---     ; (Fin.suc (Fin.suc x)) → false
---     }
---   }
-    
+password-dfa : ∀ {n} → Vec A n → DFA
+password-dfa {n} w = record
+   --  states = elements of Fin (2 + n):
+   -- 0 -> 1 -> ... -> n → 1+n
+   { states = ℕ.suc (ℕ.suc n)
+   ; q₀ = Fin.zero
+   ; δ = λ q a → Fin.suc (password-dfa-δ w q a)
+   ; accepts = accepting
+   }
+
+-- password-dfa-acc-w : ∀ {n} → (w : Vec A n) → ⟦DFA password-dfa w ⟧ (V.toList w) ≡ true
+-- password-dfa-acc-w {ℕ.zero} V.[] = refl
+-- password-dfa-acc-w {ℕ.suc n} (a V.∷ w) with (a Fin.≟ a)
+-- ... | (no contra) = ⊥-elim (contra refl)
+-- ... | (yes _) = {!!}
+
 module for-bound (bound : ℕ → ℕ) (n : ℕ) (bound-small : bound n < k ^ n) where
   open AT
 
