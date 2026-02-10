@@ -10,6 +10,7 @@ open import Data.List
 import Data.Nat.Properties as ℕ
 open import Data.Product
 open import Function.Base
+open import Data.Nat.Logarithm
 open import Relation.Binary.PropositionalEquality
 open import Utils
 
@@ -49,9 +50,59 @@ n<2^n (2+ n) = begin
   ∎
   where open ℕ.≤-Reasoning
 
--- exponential-faster : ∀ (b : ℕ) → ∃[ n ] ∀ m → (n + m) ^ b < k ^ (n + m)
--- exponential-faster ℕ.zero = 1 , λ m  → {!!} -- 1 , ℕ.≤-trans k≥2 (ℕ.≤-reflexive (sym (ℕ.^-identityʳ k)))
--- exponential-faster (ℕ.suc b) = {!!}
+n<k^n : ∀ n → n < k ^ n
+n<k^n n = ℕ.<-≤-trans (n<2^n n) (ℕ.^-monoˡ-≤ n k≥2)
+
+2^n-faster : ∀ (b : ℕ) → ∃[ n ] n ^ b < 2 ^ n
+2^n-faster ℕ.zero = 1 , s≤s (s≤s z≤n)
+2^n-faster b@(suc _ ) = n , (begin
+  ℕ.suc (n ^ b) ≡⟨⟩
+  ℕ.suc (n ^ b) ≤⟨ ℕ.^-monoˡ-< b n<2^2m ⟩
+  (2 ^ (2 * m)) ^ b ≡⟨ ℕ.^-*-assoc 2 (2 * m) b ⟩
+  2 ^ (2 * m * b) ≡⟨  cong (2 ^_) n≡2mb ⟨
+  2 ^ (2 * b * m) ≡⟨⟩
+  2 ^ n
+  ∎)
+  where
+    m : ℕ
+    m = ⌈log₂ 2 * b ⌉
+    n : ℕ
+    n = 2 * b * m
+
+    n≡2mb : n ≡ 2 * m * b
+    n≡2mb = begin
+      2 * b * m ≡⟨ ℕ.*-assoc 2 b m ⟩
+      2 * (b * m) ≡⟨ cong (2 *_) (ℕ.*-comm b m) ⟩
+      2 * (m * b) ≡⟨ ℕ.*-assoc 2 m b ⟨
+      2 * m * b
+      ∎
+      where open ≡-Reasoning
+
+    open ℕ.≤-Reasoning
+
+    2b<2^m : 2 * b ≤ 2 ^ m
+    2b<2^m = n≤2^⌈log₂n⌉ (2 * b)
+
+    m<2^m : m < 2 ^ m
+    m<2^m = n<2^n m
+    -- Reasoning under the b'th root:
+    n<2^2m : n < 2 ^ (2 * m)
+    n<2^2m = begin
+      ℕ.suc n ≡⟨⟩
+      ℕ.suc (2 * b * m) ≤⟨ ℕ.*-monoʳ-< (2 * b) m<2^m ⟩
+      (2 * b) * 2 ^ m ≤⟨ ℕ.*-monoˡ-≤ (2 ^ m) 2b<2^m ⟩
+      2 ^ m * 2 ^ m ≡⟨ ℕ.^-distribˡ-+-* 2 m m ⟨
+      2 ^ (m + m) ≡⟨ cong (2 ^_) (2*n≡n+n m) ⟨
+      2 ^ (2 * m)
+      ∎
+
+k^n-faster : ∀ (b : ℕ) → ∃[ n ] n ^ b < k ^ n
+k^n-faster b =
+  let
+    n , n^b<2^n = 2^n-faster b
+  in
+  n , ℕ.<-≤-trans (n^b<2^n) (ℕ.^-monoˡ-≤ n k≥2)
+
 --   -- let
 --   --   n , k^n>n^b = exponential-faster b
 --   -- in
