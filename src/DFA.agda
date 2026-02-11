@@ -25,9 +25,17 @@ record DFA : Set ℓ where
     δ : Q → A → Q
     accepts : Q → Bool
 
+  δ* : Q → List A → Q
+  δ* q [] = q
+  δ* q (x ∷ w) = δ* (δ q x) w
+
   ⟦Q_⟧ : Q → List A → Bool
   ⟦Q q ⟧ [] = accepts q
   ⟦Q q ⟧ (a ∷ w) = ⟦Q δ q a ⟧ w
+
+  ⟦Q⟧-δ* : ∀ q w → ⟦Q q ⟧ w ≡ accepts (δ* q w)
+  ⟦Q⟧-δ* q [] = refl
+  ⟦Q⟧-δ* q (x ∷ w) = ⟦Q⟧-δ* (δ q x) w
 
   ⟦DFA⟧₀ : List A → Bool
   ⟦DFA⟧₀ = ⟦Q q₀ ⟧

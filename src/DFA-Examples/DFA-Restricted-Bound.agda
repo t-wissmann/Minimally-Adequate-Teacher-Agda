@@ -153,10 +153,12 @@ record AT (n : ℕ) : Set where
 _⊧_ : ∀ {n} → AT n → DFA → Set
 _⊧_ t dfa = All (λ w → ⟦DFA dfa ⟧ (V.toList w) ≡ false) (t .AT.words)
 
+sink : ∀ {n} → Fin (2 + n)
+sink {n} = (fromℕ (ℕ.suc n))
 -- The transition function of a password dfa
 --   states:
 --   0 is the first state
---   1+n is the sink state
+--   1+n (Fin.suc (fromℕ (ℕ.suc n))) is the sink state
 accepting : ∀ {n} → Fin (2 + n) → Bool
 accepting {ℕ.zero} Fin.zero = true
 accepting {ℕ.zero} (Fin.suc Fin.zero) = false
@@ -170,8 +172,14 @@ password-dfa-δ {ℕ.suc n} (a V.∷ w) (Fin.suc x) i =
 password-dfa-δ {ℕ.suc n} (a V.∷ w) Fin.zero i =
   case (a Fin.≟ i) of λ
   { (yes _) → Fin.zero
-  ; (no _) → fromℕ (ℕ.suc n) -- sink state
+  ; (no _) → sink -- fromℕ (ℕ.suc n) -- sink state
   }
+
+password-dfa-δ-suc : ∀ {n} → (a : A) → (w : Vec A n) → ∀ q i
+                   → password-dfa-δ (a V.∷ w) (Fin.suc q) i ≡ Fin.suc (password-dfa-δ w q i)
+password-dfa-δ-suc a V.[] q i = refl
+password-dfa-δ-suc a (x V.∷ w) (Fin.suc q) i = refl
+password-dfa-δ-suc a (x V.∷ w) Fin.zero i = refl
 
 password-dfa : ∀ {n} → Vec A n → DFA
 password-dfa {n} w = record
@@ -183,11 +191,55 @@ password-dfa {n} w = record
    ; accepts = accepting
    }
 
--- password-dfa-acc-w : ∀ {n} → (w : Vec A n) → ⟦DFA password-dfa w ⟧ (V.toList w) ≡ true
--- password-dfa-acc-w {ℕ.zero} V.[] = refl
--- password-dfa-acc-w {ℕ.suc n} (a V.∷ w) with (a Fin.≟ a)
--- ... | (no contra) = ⊥-elim (contra refl)
--- ... | (yes _) = {!!}
+open DFA using (δ*; accepts) renaming (⟦Q_⟧ to L[_/_])
+
+password-dfa-∷-δ* : ∀ {n} → (a : A) → (w : Vec A n) → ∀ q v
+               → δ* (password-dfa (a V.∷ w)) (Fin.suc q) v ≡ Fin.suc (δ* (password-dfa w) q v)
+password-dfa-∷-δ* a w _ [] = refl
+password-dfa-∷-δ* a w q (i ∷ v) rewrite (password-dfa-δ-suc a w q i) = password-dfa-∷-δ* a w q' v
+  where q' = Fin.suc (password-dfa-δ w q i)
+
+L[password-dfa-∷] : ∀ {n} → (a : A) → (w : Vec A n) → ∀ q
+               → L[ password-dfa (a V.∷ w) / (Fin.suc q) ] ≗ L[ password-dfa w / q ]
+L[password-dfa-∷] a w q v = begin
+  L[ [a∷w] / Fin.suc q ] v ≡⟨ DFA.⟦Q⟧-δ* [a∷w] (Fin.suc q) v ⟩
+  accepts [a∷w] (δ* [a∷w] (Fin.suc q) v) ≡⟨ cong (accepts [a∷w]) (password-dfa-∷-δ* a w q v) ⟩
+  accepts [a∷w] (Fin.suc (δ* [w] q v)) ≡⟨⟩
+  accepts [w] (δ* [w] q v) ≡⟨ DFA.⟦Q⟧-δ* [w] q v ⟨
+  L[ password-dfa w / q ] v
+  ∎
+  where
+    [a∷w] = password-dfa (a V.∷ w)
+    [w] = password-dfa (w)
+    open ≡-Reasoning
+
+password-dfa-sink : ∀ {n} → (w : Vec A n) → ∀ v → L[ password-dfa w / sink ] v ≡ false
+password-dfa-sink V.[] [] = refl
+password-dfa-sink V.[] (x ∷ v) = password-dfa-sink V.[] v
+password-dfa-sink (a V.∷ w) v rewrite (L[password-dfa-∷] a w sink v) = password-dfa-sink w v
+
+password-dfa-accepts-w : ∀ {n} → (w : Vec A n) → ⟦DFA password-dfa w ⟧ (V.toList w) ≡ true
+password-dfa-accepts-w V.[] = refl
+password-dfa-accepts-w (a V.∷ w) with (a Fin.≟ a)
+... | (no a≢a) = ⊥-elim (a≢a refl)
+... | (yes refl) =
+      subst (_≡ true)
+            (sym (L[password-dfa-∷] a w Fin.zero (V.toList w)))
+            (password-dfa-accepts-w w)
+
+password-dfa-accepts-only-w : ∀ {n} → (w : Vec A n) → ∀ v → ⟦DFA password-dfa w ⟧ v ≡ true → V.toList w ≡ v
+password-dfa-accepts-only-w V.[] [] v∈L = refl
+password-dfa-accepts-only-w V.[] (x ∷ v) xv∈L rewrite (password-dfa-sink V.[] v) = case xv∈L of λ ()
+password-dfa-accepts-only-w (_ V.∷ w) [] ()
+password-dfa-accepts-only-w (a V.∷ w) (i ∷ v) iv∈L with (a Fin.≟ i)
+... | (no a≢i) =
+      -- then we transition to sink state. so acceptance is a
+      -- contradiction
+      case subst (_≡ true) (password-dfa-sink (a V.∷ w) v) iv∈L of λ ()
+... | (yes refl) = cong (a ∷_) (password-dfa-accepts-only-w w v v∈L)
+  where
+    v∈L : ⟦DFA password-dfa w ⟧ v ≡ true
+    v∈L = subst (_≡ true) (L[password-dfa-∷] a w Fin.zero v) iv∈L
 
 module for-bound (bound : ℕ → ℕ) (n : ℕ) (bound-small : bound n < k ^ n) where
   open AT
