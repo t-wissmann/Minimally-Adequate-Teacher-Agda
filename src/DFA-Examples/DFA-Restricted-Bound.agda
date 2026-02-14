@@ -65,9 +65,9 @@ n<2^n (2+ n) = begin
 n<k^n : ∀ n → n < k ^ n
 n<k^n n = ℕ.<-≤-trans (n<2^n n) (ℕ.^-monoˡ-≤ n k≥2)
 
-2^n-faster : ∀ (b : ℕ) → ∃[ n ] (n ≥ 2) × (n ^ b) < 2 ^ n
-2^n-faster ℕ.zero = 2 , (s≤s (s≤s z≤n) , s≤s (s≤s z≤n)) -- 1 , s≤s (s≤s z≤n)
-2^n-faster b@(suc _ ) = n , n≥2 , (begin
+n^b<2^n : ∀ (b : ℕ) → ∃[ n ] (n ≥ 2) × (n ^ b) < 2 ^ n
+n^b<2^n ℕ.zero = 2 , (s≤s (s≤s z≤n) , s≤s (s≤s z≤n)) -- 1 , s≤s (s≤s z≤n)
+n^b<2^n b@(suc _ ) = n , n≥2 , (begin
   ℕ.suc (n ^ b) ≡⟨⟩
   ℕ.suc (n ^ b) ≤⟨ ℕ.^-monoˡ-< b n<2^2m ⟩
   (2 ^ (2 * m)) ^ b ≡⟨ ℕ.^-*-assoc 2 (2 * m) b ⟩
@@ -117,6 +117,50 @@ n<k^n n = ℕ.<-≤-trans (n<2^n n) (ℕ.^-monoˡ-≤ n k≥2)
       2 ^ (m + m) ≡⟨ cong (2 ^_) (2*n≡n+n m) ⟨
       2 ^ (2 * m)
       ∎
+
+cn^b<2^n : ∀ (c b : ℕ) → ∃[ n ] (n ≥ 2) × c * (n ^ b) < 2 ^ n
+cn^b<2^n c b = n , (n≥2 , (begin
+  ℕ.suc (c * n ^ b) ≤⟨ ℕ.+-monoʳ-≤ 1 cn^b≡n^blog ⟩
+  ℕ.suc (n ^ (b + ⌈log₂ c ⌉)) ≤⟨ n^blog<2^n ⟩
+  2 ^ n
+  ∎
+  ))
+  where
+    n,n^blog<2^n : ∃[ n ] (n ≥ 2) × (n ^ (b + ⌈log₂ c ⌉)) < 2 ^ n
+    n,n^blog<2^n = n^b<2^n (b + ⌈log₂ c ⌉)
+
+    n : ℕ
+    n = proj₁ n,n^blog<2^n
+
+    n≥2 : n ≥ 2
+    n≥2 = proj₁ (proj₂ n,n^blog<2^n)
+
+    n^blog<2^n : n ^ (b + ⌈log₂ c ⌉) < 2 ^ n
+    n^blog<2^n = proj₂ (proj₂ n,n^blog<2^n)
+
+    open ℕ.≤-Reasoning
+
+    cn^b≡n^blog : c * n ^ b ≤ n ^ (b + ⌈log₂ c ⌉)
+    cn^b≡n^blog = begin
+      c * (n ^ b) ≡⟨ ℕ.*-comm c (n ^ b) ⟩
+      (n ^ b) * c ≤⟨ ℕ.*-monoʳ-≤ (n ^ b) (n≤2^⌈log₂n⌉ c) ⟩
+      (n ^ b) * 2 ^ ⌈log₂ c ⌉ ≤⟨ ℕ.*-monoʳ-≤ (n ^ b) (ℕ.^-monoˡ-≤ ⌈log₂ c ⌉ n≥2 ) ⟩ --- ℕ.*-monoʳ-≤ {!n ^ b!} {!!} ⟩
+      (n ^ b) * n ^ ⌈log₂ c ⌉ ≡⟨ ℕ.^-distribˡ-+-* n b _ ⟨
+      n ^ (b + ⌈log₂ c ⌉)
+      ∎
+
+c2+n^b<2^n : ∀ (c b : ℕ) → ∃[ n ] c * ((2 + n) ^ b) < 2 ^ n
+c2+n^b<2^n c b with (cn^b<2^n (4 * c) b)
+... | ℕ.suc ℕ.zero , s≤s () , _
+... | (2+ n) , _ , ineq = n , ℕ.*-cancelˡ-< 4 _ _ (begin
+  ℕ.suc (4 * (c * (2 + n) ^ b)) ≡⟨ cong ℕ.suc (ℕ.*-assoc 4 c _) ⟨
+  ℕ.suc ((4 * c) * (2 + n) ^ b) ≤⟨ ineq ⟩
+  2 ^ (2 + n) ≡⟨⟩
+  2 * (2 * 2 ^ n) ≡⟨ ℕ.*-assoc 2 2 (2 ^ n) ⟨
+  4 * 2 ^ n
+  ∎)
+  where
+    open ℕ.≤-Reasoning
 
 -- k^n-faster : ∀ (b : ℕ) → ∃[ n ] n ^ b < k ^ n
 -- k^n-faster b =
