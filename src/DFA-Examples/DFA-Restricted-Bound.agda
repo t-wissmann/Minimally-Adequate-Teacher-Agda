@@ -65,9 +65,9 @@ n<2^n (2+ n) = begin
 n<k^n : ∀ n → n < k ^ n
 n<k^n n = ℕ.<-≤-trans (n<2^n n) (ℕ.^-monoˡ-≤ n k≥2)
 
-2^n-faster : ∀ (b : ℕ) → ∃[ n ] n ^ b < 2 ^ n
-2^n-faster ℕ.zero = 1 , s≤s (s≤s z≤n)
-2^n-faster b@(suc _ ) = n , (begin
+2^n-faster : ∀ (b : ℕ) → ∃[ n ] (n ≥ 2) × (n ^ b) < 2 ^ n
+2^n-faster ℕ.zero = 2 , (s≤s (s≤s z≤n) , s≤s (s≤s z≤n)) -- 1 , s≤s (s≤s z≤n)
+2^n-faster b@(suc _ ) = n , n≥2 , (begin
   ℕ.suc (n ^ b) ≡⟨⟩
   ℕ.suc (n ^ b) ≤⟨ ℕ.^-monoˡ-< b n<2^2m ⟩
   (2 ^ (2 * m)) ^ b ≡⟨ ℕ.^-*-assoc 2 (2 * m) b ⟩
@@ -92,6 +92,16 @@ n<k^n n = ℕ.<-≤-trans (n<2^n n) (ℕ.^-monoˡ-≤ n k≥2)
 
     open ℕ.≤-Reasoning
 
+    2≤2b : 2 ≤ 2 * b
+    2≤2b = (2 * 1 ≤ 2 * b) ∋  ℕ.*-monoʳ-≤ 2 ((1 ≤ b) ∋ s≤s z≤n)
+
+    n≥2 : n ≥ 2
+    n≥2 = begin
+      2 ≡⟨⟩
+      2 * ⌈log₂ 2 ⌉ ≤⟨ ℕ.*-mono-≤ 2≤2b (⌈log₂⌉-mono-≤ 2≤2b) ⟩
+      2 * b * ⌈log₂ 2 * b ⌉
+      ∎
+
     2b<2^m : 2 * b ≤ 2 ^ m
     2b<2^m = n≤2^⌈log₂n⌉ (2 * b)
 
@@ -108,12 +118,12 @@ n<k^n n = ℕ.<-≤-trans (n<2^n n) (ℕ.^-monoˡ-≤ n k≥2)
       2 ^ (2 * m)
       ∎
 
-k^n-faster : ∀ (b : ℕ) → ∃[ n ] n ^ b < k ^ n
-k^n-faster b =
-  let
-    n , n^b<2^n = 2^n-faster b
-  in
-  n , ℕ.<-≤-trans (n^b<2^n) (ℕ.^-monoˡ-≤ n k≥2)
+-- k^n-faster : ∀ (b : ℕ) → ∃[ n ] n ^ b < k ^ n
+-- k^n-faster b =
+--   let
+--     n , n^b<2^n = 2^n-faster b
+--   in
+--   n , ℕ.<-≤-trans (n^b<2^n) (ℕ.^-monoˡ-≤ n k≥2)
 
 dec-Fin : ∀ {k} {P Q : Fin k → Set} → (f : ∀ i → P i ⊎ Q i) → ∃[ i ] (P i) ⊎ ∀ i → Q i
 dec-Fin {ℕ.zero} f = inj₂ λ ()
