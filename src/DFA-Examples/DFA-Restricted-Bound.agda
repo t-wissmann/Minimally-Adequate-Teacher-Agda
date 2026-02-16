@@ -1,9 +1,9 @@
 {-# OPTIONS --safe  #-}
 
-open import Level
+open import Level hiding (_⊔_)
 import DFA as D
 open import Data.Bool hiding (_<_; _≤_)
-open import Data.Nat
+open import Data.Nat as ℕ
 open import Data.Sum
 open import Data.Fin using (Fin; fromℕ)
 import Data.Fin as Fin
@@ -162,12 +162,35 @@ c2+n^b<2^n c b with (cn^b<2^n (4 * c) b)
   where
     open ℕ.≤-Reasoning
 
--- k^n-faster : ∀ (b : ℕ) → ∃[ n ] n ^ b < k ^ n
--- k^n-faster b =
---   let
---     n , n^b<2^n = 2^n-faster b
---   in
---   n , ℕ.<-≤-trans (n^b<2^n) (ℕ.^-monoˡ-≤ n k≥2)
+poly≤cn^b : ∀ P → ∃[ c ] ∃[ b ] ∀ n → .⦃ _ : NonZero n ⦄ → ⟦poly P ⟧[ n ] ≤ c * (n ^ b)
+poly≤cn^b [] = 0 , (0 , λ n → z≤n)
+poly≤cn^b ((c' , b') ∷ P) =
+  let c , b , P≤cn^b = poly≤cn^b P in
+  (c' + c) , b' ℕ.⊔ b , λ n →
+    begin
+    c' * n ^ b' + ⟦poly P ⟧[ n ] ≤⟨ ℕ.+-monoʳ-≤ _ (P≤cn^b n) ⟩
+    c' * n ^ b' + c * n ^ b ≤⟨ ℕ.+-mono-≤ (ℕ.*-monoʳ-≤ c' (ℕ.^-monoʳ-≤ n (ℕ.m≤m⊔n b' b))) (ℕ.*-monoʳ-≤ c (ℕ.^-monoʳ-≤ n (ℕ.m≤n⊔m b' b))) ⟩
+    c' * n ^ (b' ℕ.⊔ b) + c * n ^ (b' ℕ.⊔ b) ≡⟨ ℕ.*-distribʳ-+ _ c' c  ⟨
+    (c' + c) * n ^ (b' ℕ.⊔ b)
+    ∎
+  where
+    open ℕ.≤-Reasoning
+
+
+k^n-faster : ∀ P → ∃[ n ] ⟦poly P ⟧[ 2 + n ] < k ^ n
+k^n-faster P =
+  let
+    c , b , P≤cn^b = poly≤cn^b P
+    n , c2n^b<2^n = c2+n^b<2^n c b
+  in
+  n , (begin
+  ℕ.suc ⟦poly P ⟧[ 2 + n ] ≤⟨ ℕ.+-monoʳ-≤ 1 (P≤cn^b (2 + n)) ⟩
+  ℕ.suc (c * (2 + n) ^ b) ≤⟨ c2n^b<2^n ⟩
+  2 ^ n ≤⟨ ℕ.^-monoˡ-≤ n k≥2 ⟩
+  k ^ n
+  ∎)
+  where
+    open ℕ.≤-Reasoning
 
 dec-Fin : ∀ {k} {P Q : Fin k → Set} → (f : ∀ i → P i ⊎ Q i) → ∃[ i ] (P i) ⊎ ∀ i → Q i
 dec-Fin {ℕ.zero} f = inj₂ λ ()
