@@ -65,13 +65,22 @@ n<2^n (2+ n) = begin
 n<k^n : ∀ n → n < k ^ n
 n<k^n n = ℕ.<-≤-trans (n<2^n n) (ℕ.^-monoˡ-≤ n k≥2)
 
+ℓ*m*n≡ℓ*n*m : ∀ ℓ m n → ℓ * m * n ≡ ℓ * n * m
+ℓ*m*n≡ℓ*n*m ℓ m n = begin
+  ℓ * m * n ≡⟨ ℕ.*-assoc ℓ m n ⟩
+  ℓ * (m * n) ≡⟨ cong (ℓ *_) (ℕ.*-comm m n) ⟩
+  ℓ * (n * m) ≡⟨ ℕ.*-assoc ℓ n m ⟨
+  ℓ * n * m
+  ∎
+  where open ≡-Reasoning
+
 n^b<2^n : ∀ (b : ℕ) → ∃[ n ] (n ≥ 2) × (n ^ b) < 2 ^ n
 n^b<2^n ℕ.zero = 2 , (s≤s (s≤s z≤n) , s≤s (s≤s z≤n)) -- 1 , s≤s (s≤s z≤n)
 n^b<2^n b@(suc _ ) = n , n≥2 , (begin
   ℕ.suc (n ^ b) ≡⟨⟩
   ℕ.suc (n ^ b) ≤⟨ ℕ.^-monoˡ-< b n<2^2m ⟩
   (2 ^ (2 * m)) ^ b ≡⟨ ℕ.^-*-assoc 2 (2 * m) b ⟩
-  2 ^ (2 * m * b) ≡⟨  cong (2 ^_) n≡2mb ⟨
+  2 ^ (2 * m * b) ≡⟨  cong (2 ^_) (ℓ*m*n≡ℓ*n*m 2 m b) ⟩
   2 ^ (2 * b * m) ≡⟨⟩
   2 ^ n
   ∎)
@@ -80,15 +89,6 @@ n^b<2^n b@(suc _ ) = n , n≥2 , (begin
     m = ⌈log₂ 2 * b ⌉
     n : ℕ
     n = 2 * b * m
-
-    n≡2mb : n ≡ 2 * m * b
-    n≡2mb = begin
-      2 * b * m ≡⟨ ℕ.*-assoc 2 b m ⟩
-      2 * (b * m) ≡⟨ cong (2 *_) (ℕ.*-comm b m) ⟩
-      2 * (m * b) ≡⟨ ℕ.*-assoc 2 m b ⟨
-      2 * m * b
-      ∎
-      where open ≡-Reasoning
 
     open ℕ.≤-Reasoning
 
