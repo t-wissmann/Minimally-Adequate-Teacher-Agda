@@ -43,7 +43,8 @@ open import DFA-Restricted-Learning A
 open import Game-Definitions DFA F
 open import Fin-Pigeonhole-Principle
 
--- Representation of polynomials in reverse coefficient order: 
+-- Representation of polynomials as a list of
+-- pairs of coefficient and exponent:
 Polynomial : Set
 Polynomial = List (ℕ × ℕ)
 
