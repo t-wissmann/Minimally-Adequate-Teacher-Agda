@@ -47,6 +47,7 @@ import DFALearning
 import DFA-Examples.Enumerator
 import DFA-CE-Size-Learning
 import DFA-Restricted-Learning
+import DFA-Examples.DFA-Restricted-Bound
 -- Mealy machines:
 import MealyLearning
 
