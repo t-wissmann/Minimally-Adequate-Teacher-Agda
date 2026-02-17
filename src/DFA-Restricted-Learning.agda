@@ -73,7 +73,7 @@ module DFASem {ℓr : Level} {R : Set ℓr} where
 
 open DFASem public
 
-open TeacherNaturality F-map
+open TeacherNaturality F-map public
 
 
 DFALearning-Semantics : GameSemantics

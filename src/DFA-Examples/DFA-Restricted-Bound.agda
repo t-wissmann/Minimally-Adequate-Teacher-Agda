@@ -9,18 +9,25 @@ open import Data.Fin using (Fin; fromℕ)
 import Data.Fin as Fin
 open import Data.Empty
 open import Data.List
+open import Data.Unit
 open import Data.Maybe using (Maybe; just)
 open import Data.List.Membership.Propositional
 open import Data.List.Relation.Unary.All
+open import Data.List.Relation.Unary.Any
 open import Relation.Nullary.Decidable
 import Data.Vec as V
+import Data.Vec.Properties as V
 open import Data.Vec using (Vec)
 import Data.Nat.Properties as ℕ
 open import Data.Product
 open import Function.Base
 open import Data.Nat.Logarithm
 open import Relation.Binary.PropositionalEquality
+open import Data.Vec.Relation.Binary.Equality.Cast using (≈-cong′; module CastReasoning)
+open import Relation.Nullary.Negation.Core using (contraposition)
 open import Utils
+open import Auxiliary-Definitions
+open import Finite
 
 module DFA-Examples.DFA-Restricted-Bound (k : ℕ) (k≥2 : k ≥ 2) where
 
@@ -33,6 +40,8 @@ instance
 
 open import DFA A
 open import DFA-Restricted-Learning A
+open import Game-Definitions DFA F
+open import Fin-Pigeonhole-Principle
 
 -- Representation of polynomials in reverse coefficient order: 
 Polynomial : Set
@@ -217,19 +226,6 @@ dec-Vec (ℕ.suc n) f = case res of λ
     res : ∃[ hd ] ∃[ tl ] f (hd V.∷ tl) ≡ true ⊎ ∀ hd tl → f (hd V.∷ tl) ≡ false
     res = dec-Fin g
 
-
-record AT (n : ℕ) : Set where
-  -- an adversarial teacher who keeps track of
-  -- words of length n
-  constructor adv-teacher
-  field
-    words : List (V.Vec A n)
-
--- the property that a DFA is consistent with all answers
--- given by the teacher so far.
-_⊧_ : ∀ {n} → AT n → DFA → Set
-_⊧_ t dfa = All (λ w → ⟦DFA dfa ⟧ (V.toList w) ≡ false) (t .AT.words)
-
 sink : ∀ {n} → Fin (2 + n)
 sink {n} = (fromℕ (ℕ.suc n))
 -- The transition function of a password dfa
@@ -318,33 +314,153 @@ password-dfa-accepts-only-w (a V.∷ w) (i ∷ v) iv∈L with (a Fin.≟ i)
     v∈L : ⟦DFA password-dfa w ⟧ v ≡ true
     v∈L = subst (_≡ true) (L[password-dfa-∷] a w Fin.zero v) iv∈L
 
-module for-bound (bound : ℕ → ℕ) (n : ℕ) (bound-small : bound n < k ^ n) where
+password-dfa-rejects-everything-else : ∀ {n} → (w : Vec A n) → ∀ v → V.toList w ≢ v → ⟦DFA password-dfa w ⟧ v ≡ false
+password-dfa-rejects-everything-else w v w≢v with (⟦DFA password-dfa w ⟧ v) in eq
+... | false = refl
+... | true = ⊥-elim (w≢v (password-dfa-accepts-only-w w v eq))
+
+password-dfa-rejects-other-lengths : ∀ {n} → (w : Vec A n) → ∀ v → length v ≢ n → ⟦DFA password-dfa w ⟧ v ≡ false
+password-dfa-rejects-other-lengths {n} w v len[v]≢n with (⟦DFA password-dfa w ⟧ v) in eq
+... | false = refl
+... | true = ⊥-elim (len[v]≢n (subst (λ - → length - ≡ n) w≡v (V.length-toList w)))
+  where
+    w≡v : V.toList w ≡ v
+    w≡v = password-dfa-accepts-only-w w v eq
+
+
+record AT (n : ℕ) : Set where
+  -- an adversarial teacher who keeps track of
+  -- words of length n and can still defend
+  -- for another r rounds
+  constructor adv-teacher
+  field
+    words : List (V.Vec A n)
+
+  len : ℕ
+  len = length words
+
+≢-cotrans : ∀ {b b' : Bool} → b ≡ false → b' ≡ true → b ≢ b'
+≢-cotrans refl refl ()
+
+
+module for-bound (bound : ℕ → ℕ) (n : ℕ) (bound-small : bound (2 + n) < k ^ n) where
   open AT
 
-
+  -- teacher-correct : ∀ {ℓr : Level} {R : Set ℓr} {ℓ : Level} {X : Set ℓ} →
+  mem-query : (st : AT n) → List A → Bool × AT n
+  mem-query st w with (length w ℕ.≟ n)
+  ... | yes refl  = false , adv-teacher (V.fromList w ∷ st .words)
+  ... | no _  = false , adv-teacher (st .words)
+  equiv-query : AT n → DFA → Maybe (AT n)
+  equiv-query st dfa with dec-Vec n (λ w → ⟦DFA dfa ⟧ (V.toList w))
+        -- if there is some word of length n accepted by the DFA
+        -- then save it in our list
+  ... | inj₁ (w , _) = just (adv-teacher (w ∷ st .words))
+  ... | inj₂ _ = just st
   teacher : DFATeacher 0ℓ
   teacher = record
     { T = AT n
     ; st₀ = record
       { words = []
       }
-    ; answer-member = λ st w → false ,
-        (case (length w ℕ.≟ n) of λ
-        { (no _) → st
-        ; (yes refl) →
-          adv-teacher (V.fromList w ∷ st .words)
-        })
-    ; answer-equiv = λ st dfa → just
-        -- if there is some word of length n accepted by the DFA
-        -- then save it in our list
-        (case (dec-Vec n (λ w → ⟦DFA dfa ⟧ (V.toList w))) of λ
-        { (inj₁ (w , _)) → adv-teacher (w ∷ st .words)
-        ; (inj₂ _) → st
-        })
+    ; answer-member = mem-query
+    ; answer-equiv = equiv-query
     }
-  -- game-lower-bound : ∀ r (t : AT n) c →
-  --                      ∃[ w ]
-  --                        DFA.states dfa ≡ n
-  --                        × t ⊧ dfa
-  --                        × still-possible ((r , t) , c) r dfa 
-  -- game-lower-bound = ?
+  teacher-nat : Teacherδ (AT n)
+  teacher-nat = Teacher.δ (DFATeacher⇒Teacher teacher)
+
+  module with-learner {ℓr : Level} {R : Set ℓr} {ℓr : Level} {ℓc : Level} {C : Set ℓc} (c : Learnerδ R C) where
+    open Game DFALearning-Semantics teacher-nat c
+    len[∷]<k^n : ∀ r (ℓ : List (Vec A n)) → (1 + r) + length ℓ < k ^ n
+                                          → r + (1 + length ℓ) < k ^ n
+    len[∷]<k^n r ℓ ineq =
+                    (begin
+                    ℕ.suc (r + (1 + length (ℓ))) ≡⟨ cong ℕ.suc (ℕ.+-suc r _) ⟩
+                    ℕ.suc ((1 + r) + length (ℓ)) ≤⟨ ineq ⟩
+                    k ^ n
+                    ∎)
+                    where open ℕ.≤-Reasoning
+
+    game-lower-bound : ∀ r (t : AT n) (q : C)
+                       → r + AT.len t < k ^ n
+                       → Σ[ w ∈ Vec A n ] w ∉ AT.words t × still-possible (t , q) r (password-dfa w) 
+    game-lower-bound ℕ.zero t q len[t]<k^n = w , w∉t , tt
+      where
+        w : Vec A n
+        w = proj₁ (find-missing (AT.words t) len[t]<k^n)
+        dfa[w] : DFA
+        dfa[w] = password-dfa w
+        w∉t : w ∉ (AT.words t)
+        w∉t = proj₂ (find-missing (AT.words t) len[t]<k^n)
+    game-lower-bound (ℕ.suc r) t q 1+r+t<k^n with (c q)
+    ... | membership v next with (length v ℕ.≟ n)
+    ...     | (no neq-len) =
+              let
+                w , w∉t , still-poss = game-lower-bound r t (next false) (ℕ.≤-<-trans (ℕ.m≤n+m _ 1) 1+r+t<k^n)
+              in
+              w , w∉t , password-dfa-rejects-other-lengths w v neq-len , still-poss
+    ...     | (yes refl) =
+              w , (λ w∈t → w∉v∷t (there w∈t))
+                , password-dfa-rejects-everything-else w v w≢v
+                , proj₂ (proj₂ IH)
+              where
+                t' = (adv-teacher (V.fromList v ∷ t .words))
+                q' = next false
+                opaque
+                  IH : Σ[ w ∈ Vec A n ] w ∉ AT.words t' × still-possible (t' , q') r (password-dfa w)
+                  IH = game-lower-bound r t' q' (len[∷]<k^n r (t .words) 1+r+t<k^n)
+
+                w : Vec A n
+                w = proj₁ IH
+                w∉v∷t = proj₁ (proj₂ IH)
+                w≢v : (V.toList w ≡ v) → ⊥
+                w≢v toList[w]≡v = w∉v∷t (here (begin
+                  w ≡⟨ V.fromList∘toList w ⟨
+                  V.cast (V.length-toList w) (V.fromList (V.toList w))
+                    ≡⟨ V.cast-fromList toList[w]≡v ⟩
+                  V.fromList v
+                  ∎))
+                  where open ≡-Reasoning
+    game-lower-bound (ℕ.suc r) t q 1+r+t<k^n | equivalence hyp ret q'
+                     with dec-Vec n (λ w → ⟦DFA hyp ⟧ (V.toList w))
+    ... | (inj₁ (v , v∈L[hyp])) =
+          -- if the hypothesis accepts a word v of length n,
+          -- then v distinguishes the hypothesis from our password dfa:
+          w , ((λ w∈t → w∉v∷t (there w∈t))
+            , (V.toList v , ≢-cotrans v∉L[pwdfa] v∈L[hyp]) , proj₂ (proj₂ IH))
+          where
+            t' = (adv-teacher (v ∷ t .words))
+            opaque
+              IH : Σ[ w ∈ Vec A n ] w ∉ AT.words t' × still-possible (t' , q') r (password-dfa w)
+              IH = game-lower-bound r t' q' (len[∷]<k^n r (t .words) 1+r+t<k^n)
+            w : Vec A n
+            w = proj₁ IH
+            w∉v∷t = proj₁ (proj₂ IH)
+            w≢v : w ≢ v
+            w≢v w≡v = w∉v∷t (here w≡v)
+            toList[w]≢toList[v] : V.toList w ≢ V.toList v
+            toList[w]≢toList[v] toL[w]≡toL[v] = w≢v (begin
+              w ≡⟨ V.toList-injective refl v w (sym toL[w]≡toL[v]) ⟨
+              V.cast refl v ≡⟨ V.cast-is-id refl v ⟩
+              v
+              ∎)
+              where open ≡-Reasoning
+
+            v∉L[pwdfa] : ⟦DFA password-dfa w ⟧ (V.toList v) ≡ false
+            v∉L[pwdfa] =
+              password-dfa-rejects-everything-else w (V.toList v) toList[w]≢toList[v]
+    ... | (inj₂ ∀v→v∉L[hyp]) =
+          -- if the hypothesis rejects any word of length n
+          -- then w is the distinguishing word
+          w , w∉t
+            , (V.toList w , ≢-sym (≢-cotrans (∀v→v∉L[hyp] w) (password-dfa-accepts-w w)))
+            , proj₂ (proj₂ IH)
+          where
+            t' = adv-teacher (t .words)
+            opaque
+              IH : Σ[ w ∈ Vec A n ] w ∉ AT.words t' × still-possible (t' , q') r (password-dfa w)
+              IH = game-lower-bound r t' q' (ℕ.≤-<-trans (ℕ.m≤n+m _ 1) 1+r+t<k^n)
+            w : Vec A n
+            w = proj₁ IH
+            w∉t = proj₁ (proj₂ IH)
+      
