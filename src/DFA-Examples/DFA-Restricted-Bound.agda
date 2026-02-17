@@ -465,22 +465,36 @@ module for-length (n : ℕ) where
             w∉t = proj₁ (proj₂ IH)
       
 
--- thm-adversarial-teacher : ∀ {ℓc : Level} (P : Polynomial) →
---    ∃[ teacher ] ∀ (learner : Learner ℓc)
---     → ∃[ dfa ] learner can't-learn dfa from teacher within ⟦poly P ⟧[ DFA.states dfa ] rounds
--- thm-adversarial-teacher P =
---   teacher , λ learner →
---     let w , _ , still-poss = with-learner.game-lower-bound (Learner.δ learner) 0 st₀ (Learner.q₀ learner) 0<k^n  in
---     -- let w , _ , still-poss = ? in
---     {!!}
---   where
---     opaque
---         bound : ∃[ n ] ⟦poly P ⟧[ 2 + n ] < k ^ n
---         bound = k^n-faster P
---         n : ℕ
---         n = proj₁ bound
---     st₀ : AT n
---     st₀ = adv-teacher []
---     0<k^n : 0 < k ^ n
---     0<k^n = ℕ.m^n>0 k n
---     open for-length n
+thm-adversarial-teacher : ∀ {ℓc : Level} (P : Polynomial) →
+   ∃[ teacher ] ∀ (learner : Learner ℓc)
+    → ∃[ dfa ] learner can't-learn dfa from teacher within ⟦poly P ⟧[ DFA.states dfa ] rounds
+thm-adversarial-teacher P =
+  teacher , λ learner →
+    let w , _ , still-poss =
+          with-learner.game-lower-bound
+            (Learner.δ learner)
+            P[ 2 + n ]
+            st₀
+            (Learner.q₀ learner)
+            P[2+n]<k^n
+    in
+    (password-dfa w) , still-poss
+  where
+    opaque
+        bound : ∃[ n ] ⟦poly P ⟧[ 2 + n ] < k ^ n
+        bound = k^n-faster P
+    n : ℕ
+    n = proj₁ bound
+    P[_] = ⟦poly P ⟧[_]
+    P[2+n]<k^n : P[ 2 + n ] + 0 < k ^ n
+    P[2+n]<k^n = begin
+      ℕ.suc (P[ 2 + n ] + 0) ≡⟨ cong ℕ.suc (ℕ.+-identityʳ _) ⟩
+      ℕ.suc (P[ 2 + n ]) ≤⟨ proj₂ bound ⟩
+      k ^ n
+      ∎
+      where open ℕ.≤-Reasoning
+    st₀ : AT n
+    st₀ = adv-teacher []
+    0<k^n : 0 < k ^ n
+    0<k^n = ℕ.m^n>0 k n
+    open for-length n
