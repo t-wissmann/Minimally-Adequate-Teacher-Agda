@@ -343,7 +343,7 @@ record AT (n : ℕ) : Set where
 ≢-cotrans refl refl ()
 
 
-module for-bound (bound : ℕ → ℕ) (n : ℕ) (bound-small : bound (2 + n) < k ^ n) where
+module for-length (n : ℕ) where
   open AT
 
   -- teacher-correct : ∀ {ℓr : Level} {R : Set ℓr} {ℓ : Level} {X : Set ℓ} →
@@ -369,7 +369,7 @@ module for-bound (bound : ℕ → ℕ) (n : ℕ) (bound-small : bound (2 + n) < 
   teacher-nat : Teacherδ (AT n)
   teacher-nat = Teacher.δ (DFATeacher⇒Teacher teacher)
 
-  module with-learner {ℓr : Level} {R : Set ℓr} {ℓr : Level} {ℓc : Level} {C : Set ℓc} (c : Learnerδ R C) where
+  module with-learner {ℓr : Level} {R : Set ℓr} {ℓc : Level} {C : Set ℓc} (c : Learnerδ R C) where
     open Game DFALearning-Semantics teacher-nat c
     len[∷]<k^n : ∀ r (ℓ : List (Vec A n)) → (1 + r) + length ℓ < k ^ n
                                           → r + (1 + length ℓ) < k ^ n
@@ -464,3 +464,23 @@ module for-bound (bound : ℕ → ℕ) (n : ℕ) (bound-small : bound (2 + n) < 
             w = proj₁ IH
             w∉t = proj₁ (proj₂ IH)
       
+
+-- thm-adversarial-teacher : ∀ {ℓc : Level} (P : Polynomial) →
+--    ∃[ teacher ] ∀ (learner : Learner ℓc)
+--     → ∃[ dfa ] learner can't-learn dfa from teacher within ⟦poly P ⟧[ DFA.states dfa ] rounds
+-- thm-adversarial-teacher P =
+--   teacher , λ learner →
+--     let w , _ , still-poss = with-learner.game-lower-bound (Learner.δ learner) 0 st₀ (Learner.q₀ learner) 0<k^n  in
+--     -- let w , _ , still-poss = ? in
+--     {!!}
+--   where
+--     opaque
+--         bound : ∃[ n ] ⟦poly P ⟧[ 2 + n ] < k ^ n
+--         bound = k^n-faster P
+--         n : ℕ
+--         n = proj₁ bound
+--     st₀ : AT n
+--     st₀ = adv-teacher []
+--     0<k^n : 0 < k ^ n
+--     0<k^n = ℕ.m^n>0 k n
+--     open for-length n
