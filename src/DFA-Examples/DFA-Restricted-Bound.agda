@@ -465,6 +465,20 @@ module for-length (n : ℕ) where
             w∉t = proj₁ (proj₂ IH)
       
 
+-- Main theorem:
+--
+-- originally proven in Section 2.3 of:
+-- Dana Angluin. Queries and concept learning.
+-- Mach. Learn., 2(4):319–342, 1987. doi: 10.1007/BF00116828.
+--
+-- We show that for every polynomial P, there is a teacher
+-- such that no learner can win the learning game with bound P.
+-- Concretely: for every learner, there is some dfa (namely a password-dfa)
+-- such that all answers by the teacher are consistent with this dfa.
+--
+-- The dfa has n + 2 states, where n is the length of the password
+-- and any learner fails to learn the password dfa within P(n + 2)
+-- queries.
 thm-adversarial-teacher : ∀ {ℓc : Level} (P : Polynomial) →
    ∃[ teacher ] ∀ (learner : Learner ℓc)
     → ∃[ dfa ] learner can't-learn dfa from teacher within ⟦poly P ⟧[ DFA.states dfa ] rounds
