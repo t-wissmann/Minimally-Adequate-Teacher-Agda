@@ -2,11 +2,13 @@
 
 -- ----------------------------------------
 -- Formalized Run-Time Analysis of Active Learning -- Coalgebraically in Agda
--- Anonymous Author(s)
 -- ----------------------------------------
--- The source tarball can be downloaded via:
---
--- https://mat.nfshost.com/icalp-agda-sub/run-time-active-learning-agda.tar.gz
+-- The source tarball with all source and html files can be downloaded via:
+-- 
+-- https://arxiv.org/src/⟨ARXIVID⟩v1
+-- 
+-- where ⟨ARXIVID⟩ is the identifier of this arxiv article (is not known
+-- to the uploader prior to uploading version 1)
 
 import Apartness
 import Auxiliary-Definitions
@@ -35,11 +37,19 @@ import Learner-Correctness
 -- Instances of the natural number ℕ guessing game:
 -- ------------------------------------
 import NatLearning
-import NatExamples.LinearLearner
 import NatExamples.SimpleLogLearner
-import NatExamples.LogLearner
-import NatExamples.AdversarialTeacher
 import NatExamples.HonestTeacher
+-- A learner that learns any number n within n guesses:
+import NatExamples.LinearLearner
+-- A learner that learns any number n within log(n) guesses:
+import NatExamples.LogLearner
+-- Even for a fixed interval of size k, there is a teacher
+-- that keeps the learning game runing for at least log(k)
+-- guesses:
+import NatExamples.AdversarialTeacher
+-- If the teacher does not have internal state, then there
+-- is some learner that guesses the secret right away within
+-- at most 2 guesses:
 import NatExamples.GuessingLearner
 
 -- ------------------------------------
@@ -50,7 +60,11 @@ import DFALearning
 import DFA-Examples.Enumerator
 import DFA-CE-Size-Learning
 import DFA-Restricted-Learning
+-- A teacher that proves that in the restricted setting
+-- (without counterexamples but only a yes/no), learning with
+-- a polynomial bound on queries is not possible:
 import DFA-Examples.DFA-Restricted-Bound
+
 -- Mealy machines:
 import MealyLearning
 
