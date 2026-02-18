@@ -1,5 +1,10 @@
 {-# OPTIONS --safe  #-}
 
+-- -- No polynomial time bound for learners -----------------------------------
+-- If the teacher only answers with yes/no on equivalence queries,
+-- then learning is not possible in polynomial time.
+-- ----------------------------------------------------------------------------
+
 open import Level hiding (_⊔_)
 import DFA as D
 open import Data.Bool hiding (_<_; _≤_)
@@ -29,14 +34,13 @@ open import Utils
 open import Auxiliary-Definitions
 open import Finite
 
-module DFA-Examples.DFA-Restricted-Bound (k : ℕ) (k≥2 : k ≥ 2) where
+module DFA-Examples.DFA-Restricted-Bound (k : ℕ)  where
+-- we work with an input alphabet of size k and require
+-- that there are at least two input letters.
 
-A : Set 0ℓ
-A = Fin k
-
-instance
-  k-nonZero : NonZero k
-  k-nonZero = >-nonZero (ℕ.≤-trans (s≤s z≤n) k≥2)
+private
+  A : Set 0ℓ
+  A = Fin k
 
 open import DFA A
 open import DFA-Restricted-Learning A
@@ -45,10 +49,8 @@ open import Fin-Pigeonhole-Principle
 open import DFA-Examples.Password-DFA k
 
 open import Polynomial-vs-Exponential-Growth
--- Representation of polynomials as a list of
--- pairs of coefficient and exponent:
 
-
+-- decision procedures for finite types:
 dec-Fin : ∀ {k} {P Q : Fin k → Set} → (f : ∀ i → P i ⊎ Q i) → ∃[ i ] (P i) ⊎ ∀ i → Q i
 dec-Fin {ℕ.zero} f = inj₂ λ ()
 dec-Fin {ℕ.suc k} f with (f Fin.zero)
@@ -60,6 +62,9 @@ dec-Fin {ℕ.suc k} f with (f Fin.zero)
                    ; (Fin.suc i) → all-i-≡false i
                    }
 
+-- Given a decidable predicate f on vectors of length n,
+-- then this predicate holds for at least one vector w or fails
+-- for all vectors of length n.
 dec-Vec : ∀ n → (f : Vec A n → Bool) → ∃[ w ] f w ≡ true ⊎ ∀ w → f w ≡ false
 dec-Vec ℕ.zero f with (f V.[]) in eq
 ... | true = inj₁ (V.[] , eq)
@@ -77,8 +82,7 @@ dec-Vec (ℕ.suc n) f = case res of λ
 
 record AT (n : ℕ) : Set where
   -- an adversarial teacher who keeps track of
-  -- words of length n and can still defend
-  -- for another r rounds
+  -- words of length n.
   constructor adv-teacher
   field
     words : List (V.Vec A n)
@@ -128,6 +132,8 @@ module for-length (n : ℕ) where
                     ∎)
                     where open ℕ.≤-Reasoning
 
+    -- the lower bound: if a teacher has answered 'len' many queries already,
+    -- then the teacher can defined for another r rounds if r + len < k ^ n
     game-lower-bound : ∀ r (t : AT n) (q : C)
                        → r + AT.len t < k ^ n
                        → Σ[ w ∈ Vec A n ] w ∉ AT.words t × still-possible (t , q) r (password-dfa w) 
@@ -218,6 +224,7 @@ module for-length (n : ℕ) where
 -- Dana Angluin. Queries and concept learning.
 -- Mach. Learn., 2(4):319–342, 1987. doi: 10.1007/BF00116828.
 --
+-- Assume that there are at least two input symbols.
 -- We show that for every polynomial P, there is a teacher
 -- such that no learner can win the learning game with bound P.
 -- Concretely: for every learner, there is some dfa (namely a password-dfa)
@@ -226,10 +233,10 @@ module for-length (n : ℕ) where
 -- The dfa has n + 2 states, where n is the length of the password
 -- and any learner fails to learn the password dfa within P(n + 2)
 -- queries.
-thm-adversarial-teacher : ∀ {ℓc : Level} (P : Polynomial) →
+thm-adversarial-teacher : k ≥ 2 → ∀ {ℓc : Level} (P : Polynomial) →
    ∃[ teacher ] ∀ (learner : Learner ℓc)
     → ∃[ dfa ] learner can't-learn dfa from teacher within ⟦poly P ⟧[ DFA.states dfa ] rounds
-thm-adversarial-teacher P =
+thm-adversarial-teacher k≥2 P =
   teacher , λ learner →
     let w , _ , still-poss =
           with-learner.game-lower-bound
@@ -256,6 +263,11 @@ thm-adversarial-teacher P =
       where open ℕ.≤-Reasoning
     st₀ : AT n
     st₀ = adv-teacher []
+
+    instance
+      k-nonZero : NonZero k
+      k-nonZero = >-nonZero (ℕ.≤-trans (s≤s z≤n) k≥2)
+
     0<k^n : 0 < k ^ n
     0<k^n = ℕ.m^n>0 k n
     open for-length n
