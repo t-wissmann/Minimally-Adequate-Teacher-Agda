@@ -280,6 +280,7 @@ thm-adversarial-teacher : ∀ {ℓc : Level} interval →
    ∃[ teacher ] ∀ (learner : Learner ℓc)
     → ∃[ sec ] interval ⊧ sec
       × learner can't-learn sec from teacher within ⌊log₂ (Interval.len interval) ⌋ rounds
+
 thm-adversarial-teacher iv =
   record { T = ΣAT ; st₀ = st₀ ; δ = δ-f }
   , λ learner →
@@ -305,5 +306,6 @@ example-adversarial-100 : ∀ {ℓc : Level} →
    ∃[ teacher ] ∀ (learner : Learner ℓc)
     → ∃[ sec ] [ 1 ,+ 99 ] ⊧ sec
       × learner can't-learn sec from teacher within 6 rounds
+
 example-adversarial-100 = thm-adversarial-teacher [ 1 ,+ 99 ]
 

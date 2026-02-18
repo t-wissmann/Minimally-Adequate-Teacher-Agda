@@ -236,6 +236,7 @@ module for-length (n : ℕ) where
 thm-adversarial-teacher : k ≥ 2 → ∀ {ℓc : Level} (P : Polynomial) →
    ∃[ teacher ] ∀ (learner : Learner ℓc)
     → ∃[ dfa ] learner can't-learn dfa from teacher within ⟦poly P ⟧[ DFA.states dfa ] rounds
+
 thm-adversarial-teacher k≥2 P =
   teacher , λ learner →
     let w , _ , still-poss =
