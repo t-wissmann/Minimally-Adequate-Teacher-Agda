@@ -11,12 +11,16 @@ for filepath in "$target"/*.html ; do
     modulename=${modulepath##*.}
     echo "Patching $filepath"
     codecontent=$(< "$filepath")
+    title="${modulename} (${modulepath})"
+    if [[ "$modulename" = index ]] ; then
+        title="Formalized Run-Time Analysis of Active Learning - Coalgebraically in Agda"
+    fi
     cat > "$filepath" <<EOF
 <!DOCTYPE HTML>
  <html>
   <head>
    <meta charset="utf-8">
-   <title>${modulename} (${modulepath})</title>
+   <title>${title}</title>
    <link rel="stylesheet" href="custom-agda.css">
    <script type="text/javascript" src="highlight-hover.js">
    </script>
@@ -30,3 +34,4 @@ for filepath in "$target"/*.html ; do
 EOF
 done
 
+sed 's,\(src\|href\)=",&html/,g' "$target"/index.html > 0-INDEX.html
