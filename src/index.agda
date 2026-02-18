@@ -14,11 +14,14 @@ import Finite
 import Partial-Map
 import ListBisect
 import Utils
+import Polynomial-vs-Exponential-Growth
 
 -- Automata models:
 import Mealy
 import Moore
 import DFA
+
+import DFA-Examples.Password-DFA -- example of DFAs with singleton languages
 
 -- General definitions of a learning game, learners, and teachers:
 import Game-Basics
