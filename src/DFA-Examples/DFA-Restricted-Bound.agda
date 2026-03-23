@@ -216,11 +216,11 @@ module for-length (n : ℕ) where
             w : Vec A n
             w = proj₁ IH
             w∉t = proj₁ (proj₂ IH)
-      
+
 
 -- Main theorem:
 --
--- originally proven in Section 2.3 of:
+-- Proof idea sketched in Section 2.3 of:
 -- Dana Angluin. Queries and concept learning.
 -- Mach. Learn., 2(4):319–342, 1987. doi: 10.1007/BF00116828.
 --
@@ -232,7 +232,8 @@ module for-length (n : ℕ) where
 --
 -- The dfa has n + 2 states, where n is the length of the password
 -- and any learner fails to learn the password dfa within P(n + 2)
--- queries.
+-- queries. Here, n has to be chosen sufficiently large (via the construction
+-- of 'bound' below)
 thm-adversarial-teacher : k ≥ 2 → ∀ {ℓc : Level} (P : Polynomial) →
    ∃[ teacher ] ∀ (learner : Learner ℓc)
     → ∃[ dfa ] learner can't-learn dfa from teacher within ⟦poly P ⟧[ DFA.states dfa ] rounds
@@ -250,6 +251,8 @@ thm-adversarial-teacher k≥2 P =
     (password-dfa w) , still-poss
   where
     opaque
+        -- opaque means: the proof does not depend on the concrete
+        -- value of 'n' as long as 'n' has the following property:
         bound : ∃[ n ] ⟦poly P ⟧[ 2 + n ] < k ^ n
         bound = poly[2+n]<k^n k P k≥2
     n : ℕ
