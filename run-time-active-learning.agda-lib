@@ -4,4 +4,5 @@ depend:
   -- agda-categories
 include:
   src
+flags: -WnoUselessPatternDeclarationForRecord
 -- flags: --guardedness -WnoUnsupportedIndexedMatch

@@ -51,7 +51,7 @@ record Mealy-Machine-on {qℓ} (Q : Set qℓ) : Set (qℓ ⊔ ℓ) where
   ⟦_/_⟧ⁿ : Q → ∀ {n} → Vec I n → Vec O n
   ⟦ q / V.[] ⟧ⁿ = V.[]
   ⟦ q / (x V.∷ w) ⟧ⁿ =
-    (out q x) V.∷ ⟦ q / w ⟧ⁿ
+    (out q x) V.∷ ⟦ δ q x / w ⟧ⁿ
 
   -- The semantics of a mealy machine is equivalent
   -- to a map from non-empty input sequences to output symbols.
