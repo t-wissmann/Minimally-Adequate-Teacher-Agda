@@ -34,11 +34,11 @@ module _ {ℓr : Level} {R : Set ℓr} where
   -- This means that in the respective successor state after a query, we can assume
   -- that the hidden number satisfies the predicate.
   ⟦F_⟧ : {ℓ : Level} {X : Set ℓ} → F R X → F R ((Mealy-Machine → Set) × X)
-  -- The semantics of the membership query is: when receiving b ∈ Bool,
-  -- we know that the output of the secret DFA M for input w is b
-  ⟦F membership w next ⟧ = membership w (λ b → (λ M → ⟦ M ⟧ⁿ w ≡ b) , (next b))
+  -- The semantics of the membership query is: when receiving an output vector o
+  -- we know that the output of the secret Mealy machine M for input w is b
+  ⟦F membership w next ⟧ = membership w (λ o → (λ M → ⟦ M ⟧ⁿ w ≡ o) , (next o))
   -- The semantics of the equivalence query: when receiving the
-  -- counter example w, it means that the secret DFA M sends w
+  -- counter example w, it means that the secret Mealy machine M sends w
   -- to a different output than the hypothesis 'hyp'
   ⟦F equivalence hyp ret next ⟧ = equivalence hyp ret λ w → (λ M → ⟦ M ⟧* w ≢ ⟦ hyp ⟧* w) , (next w)
   
