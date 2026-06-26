@@ -64,7 +64,7 @@ record Learner-Stepping {ℓr : Level} {R : Set ℓr} {ℓc : Level} {C : Set �
 
   -- if a learner state allows a secret d,
   -- and if the teacher's response still allows d,
-  -- then the successor q' of q must still allowdn
+  -- then the successor q' of q must still allow d
   -- and must have an increased tick counter.
   -- we describe it by the followong property
 
