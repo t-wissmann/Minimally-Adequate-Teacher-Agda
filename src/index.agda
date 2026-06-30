@@ -1,4 +1,4 @@
-{-# OPTIONS --safe #-}
+{-# OPTIONS #-}
 
 -- ----------------------------------------
 -- Formalized Run-Time Analysis of Active Learning -- Coalgebraically in Agda
