@@ -198,3 +198,10 @@ cut-in-halves n l = record
     non-empty : IsNonEmpty l.toList → IsNonEmpty first
     non-empty x with l.toList
     non-empty _ | _ ∷ _ rewrite (proj₂ (2^n≥1 n)) = tt
+
+data Bisect-View : List A → Set a where
+  [] : Bisect-View []
+  split : ∀ xs y ys
+          → length xs ≤ 1 + length ys
+          → length ys ≤ length xs
+          → Bisect-View (xs ++ y ∷ ys)
