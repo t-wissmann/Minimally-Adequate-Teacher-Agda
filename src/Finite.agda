@@ -1,7 +1,8 @@
 {-# OPTIONS --safe  #-}
 
 open import Level
-open import Data.Fin
+open import Data.Fin using (Fin)
+import Data.Fin as Fin
 open import Data.Fin.Properties using (suc-injective)
 open import Data.List
 open import Data.Product using (Σ; _,_)
@@ -14,6 +15,7 @@ open import Data.List.Membership.Propositional.Properties using (∈-map⁺; ∈
 open import Relation.Unary using (Pred)
 open import Relation.Binary using (DecidableEquality)
 open import Relation.Nullary.Decidable.Core
+open import Function.Base using (_∘_)
 
 open import Relation.Binary.PropositionalEquality as ≡
 
@@ -44,6 +46,17 @@ record FiniteType {ℓ : Level} (X : Set ℓ) : Set ℓ where
 
   to-index-split : ∀ x → from-index (to-index x) ≡ x
   to-index-split x = sym (lookup-index (all-enumerated x))
+
+  _≟_ : DecidableEquality X
+  x ≟ y = map′ inj (cong to-index) ((to-index x) Fin.≟ (to-index y))
+    where
+      open ≡.≡-Reasoning
+      inj : to-index x ≡ to-index y → x ≡ y
+      inj eq = begin
+        x                       ≡⟨ to-index-split x ⟨
+        from-index (to-index x) ≡⟨ cong from-index eq ⟩
+        from-index (to-index y) ≡⟨ to-index-split y ⟩
+        y                       ∎
 
   All⇒∀ : ∀ {a} {P : X → Set a} → All P elements → ∀ x → P x
   All⇒∀ {P = P} all-P x = h all-P (all-enumerated x)
