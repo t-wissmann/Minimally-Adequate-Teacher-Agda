@@ -126,6 +126,9 @@ foreach-finite fin decide =
     Any.satisfied
     (foreach-list (FiniteType.elements fin) decide)
 
+empty? : ∀ {a} {A : Set a} → (xs : List A) → (xs ≡ []) ⊎ (∃[ x ] x ∈ xs)
+empty? [] = inj₁ refl
+empty? (x ∷ xs) = inj₂ (x , (here refl))
 
 module _ {a b} {A : Set a} {B : Set b} where
 

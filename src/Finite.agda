@@ -5,6 +5,7 @@ open import Data.Fin using (Fin)
 import Data.Fin as Fin
 open import Data.Fin.Properties using (suc-injective)
 open import Data.List
+open import Data.Nat using (ℕ)
 open import Data.Product using (Σ; _,_)
 open import Data.List.Relation.Unary.Any using (index)
 open import Data.List.Relation.Unary.All using (All)
@@ -38,6 +39,9 @@ record FiniteType {ℓ : Level} (X : Set ℓ) : Set ℓ where
     elements : List X
     all-enumerated : ∀ (x : X) → x ∈ elements
 
+  size : ℕ
+  size = length elements
+  
   to-index : X → Fin (length elements)
   to-index x = index (all-enumerated x)
 
