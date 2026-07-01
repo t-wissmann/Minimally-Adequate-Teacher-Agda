@@ -4,7 +4,9 @@ open import Level
 open import Data.Fin
 open import Data.Fin.Properties using (suc-injective)
 open import Data.List
+open import Data.Product using (Σ; _,_)
 open import Data.List.Relation.Unary.Any using (index)
+open import Data.List.Relation.Unary.All using (All)
 import Data.List.Relation.Unary.Any as Any
 open import Data.List.Relation.Unary.Any.Properties using (lookup-index)
 open import Data.List.Membership.Propositional
@@ -42,6 +44,20 @@ record FiniteType {ℓ : Level} (X : Set ℓ) : Set ℓ where
 
   to-index-split : ∀ x → from-index (to-index x) ≡ x
   to-index-split x = sym (lookup-index (all-enumerated x))
+
+  All⇒∀ : ∀ {a} {P : X → Set a} → All P elements → ∀ x → P x
+  All⇒∀ {P = P} all-P x = h all-P (all-enumerated x)
+    where
+      h : ∀{xs} → All P xs → x ∈ xs → P x
+      h (Px All.∷ _) (Any.here refl) = Px
+      h (_ All.∷ xs⊆P) (Any.there x∈xs) = h xs⊆P x∈xs
+
+  ∃⇒Any : ∀ {a} {P : X → Set a} → (Σ X P) → Any.Any P elements
+  ∃⇒Any {P = P} (x , Px) = h elements (all-enumerated x)
+    where
+      h : ∀ xs → x ∈ xs → Any.Any P xs
+      h _ (Any.here refl) = Any.here Px
+      h (_ ∷ xs) (Any.there x∈xs) = Any.there (h xs x∈xs)
 
 
 -- Example of a finite type: Elements of a List:

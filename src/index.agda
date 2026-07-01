@@ -1,4 +1,4 @@
-{-# OPTIONS #-}
+{-# OPTIONS --allow-unsolved-metas #-}
 
 -- ----------------------------------------
 -- Formalized Run-Time Analysis of Active Learning -- Coalgebraically in Agda
@@ -17,6 +17,7 @@ import Partial-Map
 import ListBisect
 import Utils
 import Polynomial-vs-Exponential-Growth
+import Dec2 -- Heterogenous Decidability
 
 -- Automata models:
 import Mealy

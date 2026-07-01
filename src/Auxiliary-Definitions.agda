@@ -2,7 +2,7 @@
 
 open import Level
 open import Function.Base
-open import Data.Maybe using (Maybe; Is-just; Is-nothing; nothing)
+open import Data.Maybe using (Maybe; Is-just; Is-nothing; nothing; just)
 open import Data.Empty
 open import Data.Unit
 open import Data.List
@@ -22,16 +22,23 @@ import Data.List.Relation.Unary.AllPairs as AllPairs
 open import Relation.Nullary
 import Data.Maybe.Relation.Unary.Any as Maybe-Any
 import Data.Maybe.Relation.Unary.All as Maybe-All
+import Data.Maybe.Relation.Binary.Connected as Maybe
 import Data.List.Relation.Unary.Any as Any
 open import Relation.Unary using (Pred)
 import Relation.Unary as Pred
 open import Relation.Binary.PropositionalEquality.Core
 open import Relation.Binary.Definitions
+open import Relation.Binary.Core using (REL)
 
 open import Finite
 
 module Auxiliary-Definitions where
 
+private
+  variable
+    a b ℓ : Level
+    A : Set a
+    B : Set b
 
 infix -6 _↔_
 _↔_ : ∀ {a} {b} (A : Set a) (B : Set b) → Set (a ⊔ b)
@@ -269,3 +276,23 @@ dec-to-sum (no P) = inj₂ P
 
 _contains_ : {a p : Level} → {A : Set a} → (List A) → (P : A → Set p) → Set (a ⊔ p)
 _contains_ l pred = Any pred l
+
+
+¬Connected : {R : REL A B ℓ} → {mx : Maybe A} {my : Maybe B }
+           → ¬ Maybe.Connected R mx my
+           → ∃[ x ] ∃[ y ]
+             (mx ≡ just x)
+             × (my ≡ just y)
+             × (¬ R x y)
+¬Connected {mx = nothing} {my = just y} ¬connected = ⊥-elim (¬connected Maybe.nothing-just)
+¬Connected {mx = nothing} {my = nothing} ¬connected = ⊥-elim (¬connected Maybe.nothing)
+¬Connected {mx = just x} {my = nothing} ¬connected = ⊥-elim (¬connected Maybe.just-nothing)
+¬Connected {mx = just x} {my = just y} ¬connected =
+  x , (y , refl , (refl , λ Rxy → ¬connected (Maybe.just Rxy)))
+
+    
+------------------------------------------------------------------------
+-- Definition
+
+-- data Connected {A : Set a} {B : Set b} (R : REL A B ℓ)
+--                : REL (Maybe A) (Maybe B) (a ⊔ b ⊔ ℓ) where
