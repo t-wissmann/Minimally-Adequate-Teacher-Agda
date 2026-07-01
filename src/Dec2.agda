@@ -125,7 +125,7 @@ foreach-finite fin decide =
     (FiniteType.All⇒∀ fin)
     Any.satisfied
     (foreach-list (FiniteType.elements fin) decide)
-            
+
 
 module _ {a b} {A : Set a} {B : Set b} where
 
