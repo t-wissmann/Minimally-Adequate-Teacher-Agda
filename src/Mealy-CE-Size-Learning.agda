@@ -29,7 +29,7 @@ open import MealyLearning I O using (F; membership; equivalence; MealyTeacher; M
 --
 -- An element of the concept domain is a mealy machine together
 -- with the length m of the longest counter example.
-open import Game-Definitions (Mealy-Machine × ℕ) F
+open import Game-Definitions (Mealy-Machine × ℕ) F public
 
 module _ {ℓr : Level} {R : Set ℓr} where
   open Mealy-Machine using (⟦_⟧*; ⟦_⟧ⁿ)
