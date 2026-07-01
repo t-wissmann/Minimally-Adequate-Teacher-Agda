@@ -205,3 +205,6 @@ data Bisect-View : List A → Set a where
           → length xs ≤ 1 + length ys
           → length ys ≤ length xs
           → Bisect-View (xs ++ y ∷ ys)
+
+-- bisect-view : ∀ xs → Bisect-View xs
+-- bisect-view = {!!}
