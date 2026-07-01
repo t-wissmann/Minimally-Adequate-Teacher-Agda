@@ -12,7 +12,10 @@ open import Data.List.Relation.Binary.Prefix.Heterogeneous  using (Prefix)
 module PrefixClosed {ℓ : Level} {I : Set ℓ} where
 
 -- an inductive definition of prefix closedness, where
--- we consider [] not as prefix closed but only [ [] ]
+-- we consider [] not as prefix closed but only [ [] ].
+-- Moreover the definition enforces that the list of words is
+-- ordered by inverse prefix order: We can only something to the list if all its
+-- prefixed are in the list already.
 
 data PrefixClosed : List (List I) → Set ℓ where
   [[]] : PrefixClosed [ [] ]
@@ -50,5 +53,5 @@ PrefixClosed-Pref [ w∈xs ++ i ∷ pc ] (here refl) v⊑w with ⊑-∷ʳ v⊑w
 PrefixClosed-Pref [ w∈xs ++ i ∷ pc ] (there w∈xs′) v⊑w =
   there (PrefixClosed-Pref pc w∈xs′ v⊑w)
 
-PrefixClosed-equiv : PrefixClosed ≐ PrefixClosed′
-PrefixClosed-equiv = {!!}
+-- PrefixClosed-equiv : PrefixClosed ≐ PrefixClosed′
+-- PrefixClosed-equiv = {!!}
