@@ -15,6 +15,7 @@ import Data.List.Relation.Binary.Pointwise as List
 open import Relation.Binary
 open import Relation.Binary.PropositionalEquality.Core
 open import Relation.Binary.PropositionalEquality.Properties
+open import Data.List.Reverse
 open import Data.List.Relation.Binary.Prefix.Heterogeneous using (Prefix)
 import Data.List.Relation.Binary.Prefix.Heterogeneous as Pref
 import Data.List.Relation.Binary.Prefix.Heterogeneous.Properties as Pref
@@ -206,5 +207,31 @@ data Bisect-View : List A → Set a where
           → length ys ≤ length xs
           → Bisect-View (xs ++ y ∷ ys)
 
--- bisect-view : ∀ xs → Bisect-View xs
--- bisect-view = {!!}
+-- Extend a bisection view by adding one element at the front and one at the
+-- back, keeping the two halves balanced.
+cons-both : ∀ (x b : A) {ys : List A} → Bisect-View ys → Bisect-View (x ∷ (ys ++ b ∷ []))
+cons-both x b [] = split (x ∷ []) b [] (s≤s z≤n) z≤n
+cons-both x b (split ps y qs le1 le2) =
+  subst (λ - → Bisect-View (x ∷ -))
+        (sym (++-assoc ps (y ∷ qs) (b ∷ [])))
+        (split (x ∷ ps) y (qs ++ b ∷ []) c1 c2)
+  where
+    lenqb : length (qs ++ b ∷ []) ≡ length qs + 1
+    lenqb = length-++ qs {b ∷ []}
+
+    c1 : length (x ∷ ps) ≤ 1 + length (qs ++ b ∷ [])
+    c1 rewrite lenqb | +-comm (length qs) 1 = s≤s le1
+
+    c2 : length (qs ++ b ∷ []) ≤ length (x ∷ ps)
+    c2 rewrite lenqb | +-comm (length qs) 1 = s≤s le2
+
+bisect-view : ∀ xs → Bisect-View xs
+bisect-view xs = go (length xs) xs ≤-refl
+  where
+    go : (n : ℕ) (l : List A) → length l ≤ n → Bisect-View l
+    go n [] _ = []
+    go (suc n) (x ∷ rest) (s≤s le) with reverseView rest
+    ... | [] = split [] x [] z≤n z≤n
+    ... | (ys ∶ _ ∶ʳ b) =
+      cons-both x b (go n ys (≤-trans (m≤m+n (length ys) 1)
+                                      (subst (_≤ n) (length-++ ys {b ∷ []}) le)))
