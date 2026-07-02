@@ -6,7 +6,7 @@ import Data.Fin as Fin
 open import Data.Fin.Properties using (suc-injective)
 open import Data.List
 open import Data.Nat using (ℕ)
-open import Data.Product using (Σ; _,_)
+open import Data.Product using (Σ; _,_; ∃-syntax; _×_)
 open import Data.List.Relation.Unary.Any using (index)
 open import Data.List.Relation.Unary.All using (All)
 import Data.List.Relation.Unary.Any as Any
@@ -33,10 +33,26 @@ module MemberToIndex {ℓ : Level} {X : Set ℓ} where
   lookup-index-of-member .(_ ∷ _) (Any.here refl) = refl
   lookup-index-of-member (x ∷ xs) (Any.there el) = lookup-index-of-member xs el
 
+data Duplicate-Free {ℓ} {X : Set ℓ} : List X → Set ℓ where
+  [] : Duplicate-Free []
+  _∷_ : ∀ {x} {xs} → x ∉ xs → Duplicate-Free (x ∷ xs)
+
+-- removeDuplicates : ∀ {ℓ} {X : Set ℓ} (xs : List X)
+--                    → (∀ x → x ∈ xs)
+--                    → ∃[ ys ] Duplicate-Free ys × (∀ (x : X) → x ∈ ys)
+-- removeDuplicates = {!!}
+
+record StrongFiniteType {ℓ : Level} (X : Set ℓ) : Set ℓ where
+  -- the property of a type X being finite
+  field
+    elements : List X
+    all-enumerated : ∀ (x : X) → x ∈ elements
+
 record FiniteType {ℓ : Level} (X : Set ℓ) : Set ℓ where
   -- the property of a type X being finite
   field
     elements : List X
+    -- no-duplicates : Duplicate-Free elements
     all-enumerated : ∀ (x : X) → x ∈ elements
 
   size : ℕ
