@@ -156,3 +156,8 @@ module _ {a b} {A : Set a} {B : Set b} where
   Is-inj₂? (inj₁ _) = no (λ ())
   Is-inj₂? (inj₂ x) = yes (inj₂ x)
 
+  -- length≥2? : ∀ (xs : List a) →
+  --               (∃[ y ] ∃[ z ] (y ∈ xs) × (z ∈ xs) × y ≢ z)
+  --               ⊎ (∀ y z → y ∈ xs → z ∈ xs → y ≡ z)
+  -- length≥2? 
+
