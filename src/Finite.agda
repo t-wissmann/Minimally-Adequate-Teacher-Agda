@@ -35,12 +35,26 @@ module MemberToIndex {ℓ : Level} {X : Set ℓ} where
 
 data Duplicate-Free {ℓ} {X : Set ℓ} : List X → Set ℓ where
   [] : Duplicate-Free []
-  _∷_ : ∀ {x} {xs} → x ∉ xs → Duplicate-Free (x ∷ xs)
+  _∷_ : ∀ {x} {xs} → x ∉ xs → Duplicate-Free xs → Duplicate-Free (x ∷ xs)
 
--- removeDuplicates : ∀ {ℓ} {X : Set ℓ} (xs : List X)
---                    → (∀ x → x ∈ xs)
---                    → ∃[ ys ] Duplicate-Free ys × (∀ (x : X) → x ∈ ys)
--- removeDuplicates = {!!}
+-- Deduplication for a type that is enumerated by some list.  Note that no
+-- DecidableEquality on X is assumed: it is derived below from the enumeration
+-- (see FiniteType._≟_), which is what removeDuplicates feeds in as the module
+-- parameter of Dedup.
+module Dedup {ℓ} {X : Set ℓ} (_≟_ : DecidableEquality X) where
+  open import Data.List.Membership.DecPropositional _≟_ using (_∈?_)
+
+  -- dedup xs produces a duplicate-free list containing everything in xs.
+  -- (keeping the last occurrence of each element)
+  dedup : (xs : List X)
+        → ∃[ ys ] Duplicate-Free ys × (∀ {z} → z ∈ xs → z ∈ ys)
+  dedup [] = [] , [] , λ ()
+  dedup (a ∷ xs) with dedup xs
+  ... | ys , df , sub with a ∈? ys
+  ...   | yes a∈ys = ys , df ,
+            λ { (Any.here refl) → a∈ys ; (Any.there w) → sub w }
+  ...   | no  a∉ys = a ∷ ys , (a∉ys ∷ df) ,
+            λ { (Any.here refl) → Any.here refl ; (Any.there w) → Any.there (sub w) }
 
 record StrongFiniteType {ℓ : Level} (X : Set ℓ) : Set ℓ where
   -- the property of a type X being finite
@@ -91,6 +105,21 @@ record FiniteType {ℓ : Level} (X : Set ℓ) : Set ℓ where
       h : ∀ xs → x ∈ xs → Any.Any P xs
       h _ (Any.here refl) = Any.here Px
       h (_ ∷ xs) (Any.there x∈xs) = Any.there (h xs x∈xs)
+
+
+-- Given a list that enumerates every element of X, we can turn it into a
+-- duplicate-free list that still enumerates every element of X.  Decidable
+-- equality on X is not required as an input: it is recovered from the
+-- enumeration via FiniteType._≟_.
+removeDuplicates : ∀ {ℓ} {X : Set ℓ} (xs : List X)
+                   → (∀ x → x ∈ xs)
+                   → ∃[ ys ] Duplicate-Free ys × (∀ (x : X) → x ∈ ys)
+removeDuplicates xs all = result
+  where
+    open FiniteType (record { elements = xs ; all-enumerated = all }) using (_≟_)
+    result : ∃[ ys ] Duplicate-Free ys × (∀ x → x ∈ ys)
+    result with Dedup.dedup _≟_ xs
+    ... | ys , df , sub = ys , df , λ x → sub (all x)
 
 
 -- Example of a finite type: Elements of a List:
