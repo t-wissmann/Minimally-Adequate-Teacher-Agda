@@ -36,9 +36,10 @@ module Auxiliary-Definitions where
 
 private
   variable
-    a b ℓ : Level
+    a b c ℓ : Level
     A : Set a
     B : Set b
+    C : Set c
 
 infix -6 _↔_
 _↔_ : ∀ {a} {b} (A : Set a) (B : Set b) → Set (a ⊔ b)
@@ -54,7 +55,7 @@ Injective f = ∀ {x} {y} → f x ≡ f y → x ≡ y
 ∇-sym sym (inj₂ Ryx) = sym Ryx
 
 module SetM where
-  _>>=_ : ∀ {a b c : Level} {A : Set c} → ((A → Set a) → Set b) → (A → Set a) → Set b
+  _>>=_ : ((A → B) → C) → (A → B) → C 
   _>>=_ f x = f x
 
 Is-just-dec : ∀ {a} {A : Set a} {m : Maybe A} → Dec (Is-just m)
