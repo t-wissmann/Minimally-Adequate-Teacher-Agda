@@ -10,6 +10,8 @@
 -- where ⟨ARXIVID⟩ is the identifier of this arxiv article (is not known
 -- to the uploader prior to uploading version 1)
 
+-- For the main results, see here:
+
 import Apartness
 import Auxiliary-Definitions
 import Finite
