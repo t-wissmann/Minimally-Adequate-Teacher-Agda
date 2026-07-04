@@ -74,6 +74,27 @@ record Learner-Stepping {ℓr : Level} {R : Set ℓr} {ℓc : Level} {C : Set �
   field
     preserve : ∀ {q} {d} → allows q d → ⟦F c q ⟧ ⊧F∀ q'-correct d (ticks q)
 
+-- if a learner is below some bound b1 and b1 ≤ b2, then the learner is also below bound b2:
+relax-Learner-Stepping : {ℓr : Level} {R : Set ℓr} {ℓc : Level} {C : Set ℓc} {c : Learnerδ R C} {q₀ : C}
+                         → (bound₁ bound₂ : 𝔻 → ℕ)
+                         → (∀ d → bound₁ d ≤ bound₂ d)
+                         → Learner-Stepping c q₀ bound₁
+                         → Learner-Stepping c q₀ bound₂
+relax-Learner-Stepping bound₁ bound₂ bound₁≤bound₂ stepping =
+  record
+   { ticks = ticks
+   ; allows = allows
+   ; q₀-correct = q₀-correct
+   ; ticks-below-bound = λ q sec q⊧sec → <-≤-trans (ticks-below-bound q sec q⊧sec) (bound₁≤bound₂ sec)
+   ; preserve = preserve
+   }
+  where open Learner-Stepping stepping
+                           
+
+_has-time-bound_ : ∀ {ℓ} → Learner ℓ → (𝔻 → ℕ) → Set _
+_has-time-bound_ learner bound = Learner-Stepping δ q₀ bound
+  where open Learner learner
+
 open TeacherNaturality F-map
 
 module Correctness {ℓt ℓc ℓr : Level} {T : Set ℓt} {R : Set ℓr} {C : Set ℓc}
