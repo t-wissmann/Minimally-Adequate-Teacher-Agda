@@ -1,3 +1,4 @@
+{-# OPTIONS --safe #-}
 
 open import Level
 open import Data.List

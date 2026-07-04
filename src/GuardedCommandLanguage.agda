@@ -1,3 +1,4 @@
+{-# OPTIONS --safe #-}
 open import Level using (Level; Setω)
 open import Data.Sum
 open import Function.Base using (id)
