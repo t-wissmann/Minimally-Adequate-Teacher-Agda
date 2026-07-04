@@ -5,7 +5,9 @@ open import Data.Fin using (Fin)
 import Data.Fin as Fin
 open import Data.Fin.Properties using (suc-injective)
 open import Data.List
+import Data.List.Properties
 open import Data.Nat using (ℕ)
+import Data.Nat as Nat
 open import Data.Product using (Σ; _,_; ∃-syntax; _×_)
 open import Data.List.Relation.Unary.Any using (index)
 open import Data.List.Relation.Unary.All using (All)
@@ -184,6 +186,12 @@ module _ {a : Level} {A : Set a} where
   list-elements : ∀ (l : List A) → List (Element l)
   list-elements [] = []
   list-elements (x ∷ l) = (x ∈⊣ Any.here refl) ∷ map Element-∷ (list-elements l)
+
+  length-list-elements : ∀ (l : List A) → length (list-elements l) ≡ length l
+  length-list-elements [] = refl
+  length-list-elements (x ∷ l) = ≡.cong Nat.suc (≡.trans
+    (Data.List.Properties.length-map Element-∷ (list-elements l))
+    (length-list-elements l))
 
 
   double-elem : ∀ (l : List A) → (e : Element l) → e ∈ list-elements l

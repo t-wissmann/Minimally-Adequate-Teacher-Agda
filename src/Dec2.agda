@@ -130,13 +130,13 @@ empty? : ∀ {a} {A : Set a} → (xs : List A) → (xs ≡ []) ⊎ (∃[ x ] x �
 empty? [] = inj₁ refl
 empty? (x ∷ xs) = inj₂ (x , (here refl))
 
+data Is-inj₂ {a b} {A : Set a} {B : Set b} : A ⊎ B → Set (a ⊔ b) where
+  inj₂ : ∀ x → Is-inj₂ (inj₂ x)
+
 module _ {a b} {A : Set a} {B : Set b} where
 
   data Is-inj₁ : A ⊎ B → Set (a ⊔ b) where
     inj₁ : ∀ x → Is-inj₁ (inj₁ x)
-
-  data Is-inj₂ {a b} {A : Set a} {B : Set b} : A ⊎ B → Set (a ⊔ b) where
-    inj₂ : ∀ x → Is-inj₂ (inj₂ x)
 
   elim-Is-inj₁ : ∀ {x : A ⊎ B} → Is-inj₁ x → A
   elim-Is-inj₁ .{inj₁ x} (inj₁ x) = x
