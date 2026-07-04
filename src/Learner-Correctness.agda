@@ -76,11 +76,11 @@ record Learner-Stepping {ℓr : Level} {R : Set ℓr} {ℓc : Level} {C : Set �
 
 -- if a learner is below some bound b1 and b1 ≤ b2, then the learner is also below bound b2:
 relax-Learner-Stepping : {ℓr : Level} {R : Set ℓr} {ℓc : Level} {C : Set ℓc} {c : Learnerδ R C} {q₀ : C}
-                         → (bound₁ bound₂ : 𝔻 → ℕ)
+                         → {bound₁ bound₂ : 𝔻 → ℕ}
                          → (∀ d → bound₁ d ≤ bound₂ d)
                          → Learner-Stepping c q₀ bound₁
                          → Learner-Stepping c q₀ bound₂
-relax-Learner-Stepping bound₁ bound₂ bound₁≤bound₂ stepping =
+relax-Learner-Stepping bound₁≤bound₂ stepping =
   record
    { ticks = ticks
    ; allows = allows
