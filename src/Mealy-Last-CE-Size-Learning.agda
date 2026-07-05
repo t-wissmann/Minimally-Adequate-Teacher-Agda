@@ -3,7 +3,6 @@
 open import Level as L
 
 open import Data.Empty
-open import Data.List
 open import Data.List.NonEmpty using (List⁺)
 import Data.List.NonEmpty as L⁺
 open import Data.Nat
@@ -30,21 +29,11 @@ data F {ℓr : Level} (R : Set ℓr) {ℓ : Level} (X : Set ℓ) : Set (ℓ L.�
   membership : ∀ (w : List⁺ I) → (next : O → X) → F R X
   -- the equivalence query sends a Mealy machine and a possible outcome R
   -- of the entire game and receives a counterexample
-  equivalence : Mealy-Machine → (ret : R) → (next : List I → X) → F R X
+  equivalence : Mealy-Machine → (ret : R) → (next : List⁺ I → X) → F R X
 
 -- An element of the concept domain is a mealy machine together
 -- with the length m of the longest counter example.
 open import Game-Definitions (Mealy-Machine × ℕ) F public
-
--- A counterexample in this game is a word on which the *last* outputs of
--- the secret machine M and the hypothesis differ (this is the standard
--- convention for Mealy machines, whose behaviour is the map ⟦_⟧+ from
--- non-empty input words to the last output symbol).  An empty
--- counterexample carries no information, so it refutes nothing:
-refutes : Mealy-Machine → Mealy-Machine → List I → Set
-refutes M hyp []      = ⊥
-refutes M hyp (x ∷ w) =
-  Mealy-Machine.⟦_⟧+ M (x L⁺.∷ w) ≢ Mealy-Machine.⟦_⟧+ hyp (x L⁺.∷ w)
 
 module _ {ℓr : Level} {R : Set ℓr} where
   open Mealy-Machine using (⟦_⟧*; ⟦_⟧+)
@@ -53,9 +42,9 @@ module _ {ℓr : Level} {R : Set ℓr} where
   -- This means that in the respective successor state after a query, we can assume
   -- that the hidden number satisfies the predicate.
   ⟦F_⟧ : {ℓ : Level} {X : Set ℓ} → F R X → F R ((Mealy-Machine × ℕ → Set) × X)
-  -- The semantics of the membership query is: when the query w : Vec I n
-  -- is sent to an output vector o : Vec O n, we know that the output of the
-  -- secret DFA M for input w is b
+  -- The semantics of the membership query is: when the query w : List⁺ I
+  -- is sent to an output symbol o : O, then o is the output of the last
+  -- transition of w
   ⟦F membership w next ⟧ = membership w (λ o → (λ { (M , _) → ⟦ M ⟧+ w ≡ o }) , (next o))
   -- The semantics of the equivalence query: when receiving the
   -- counter example w, it means that the secret machine M sends w
@@ -63,7 +52,7 @@ module _ {ℓr : Level} {R : Set ℓr} where
   -- w has length of at most m, because m is the length
   -- of the longest counter example
   ⟦F equivalence hyp ret next ⟧ = equivalence hyp ret λ w →
-     (λ { (M , m) → refutes M hyp w × length w ≤ m})
+     (λ { (M , m) → ⟦ M ⟧+ w ≢ ⟦ hyp ⟧+ w × L⁺.length w ≤ m})
      , (next w)
   
   -- The datatype F allows the map operations of functors:
@@ -112,11 +101,11 @@ record MealyTeacher (ℓt : Level) : Set (L.suc ℓt) where
     T : Set ℓt
     st₀ : T
     answer-member : T → List⁺ I → O × T
-    answer-equiv : T → Mealy-Machine → Maybe (List I × T)
+    answer-equiv : T → Mealy-Machine → Maybe (List⁺ I × T)
 
 mkTeacherδ : ∀ {ℓt} {T : Set ℓt}
            → (T → List⁺ I → O × T)
-           → (T → Mealy-Machine → Maybe (List I × T))
+           → (T → Mealy-Machine → Maybe (List⁺ I × T))
            → Teacherδ T
 mkTeacherδ member equiv (membership w next) st with member st w
 ... | o , st' = inj₂ (st' , next o)
@@ -126,7 +115,7 @@ mkTeacherδ member equiv (equivalence hyp ret next) st with equiv st hyp
 
 mkTeacherδ-natural : ∀ {ℓt} {T : Set ℓt}
                    → {mq : T → List⁺ I → O × T}
-                   → {eq : T → Mealy-Machine → Maybe (List I × T)}
+                   → {eq : T → Mealy-Machine → Maybe (List⁺ I × T)}
                    → TeacherIsNatural (mkTeacherδ mq eq)
 mkTeacherδ-natural f (membership w next) st = refl
 mkTeacherδ-natural {eq = eq} f (equivalence hyp ret next) st with eq st hyp
