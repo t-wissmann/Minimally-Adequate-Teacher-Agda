@@ -5,6 +5,7 @@ open import Level as L
 open import Data.Empty
 open import Data.List
 open import Data.List.NonEmpty using (List⁺)
+import Data.List.NonEmpty as L⁺
 open import Data.Nat
 open import Data.Bool hiding (T; _≤_)
 open import Data.Product
@@ -20,26 +21,30 @@ module Mealy-Last-CE-Size-Learning (I : Set L.0ℓ) (O : Set L.0ℓ)  where
 
 open import Mealy I O
 
--- we have the same functor F as in the normal Mealy learning:
--- 
+-- In contrast to the game of MealyLearning/Mealy-CE-Size-Learning, a
+-- membership query sends a non-empty input word and receives only the
+-- *last* output symbol (not the entire output word):
 data F {ℓr : Level} (R : Set ℓr) {ℓ : Level} (X : Set ℓ) : Set (ℓ L.⊔ ℓr) where
-  -- the membership query sends an input word w and an output word of the same
-  -- length:
-  -- membership : ∀ {n} → (w : Vec I n) → (next : Vec O n → X) → F R X
+  -- the membership query sends a non-empty input word w and receives the
+  -- last output symbol of the secret machine's run on w:
   membership : ∀ (w : List⁺ I) → (next : O → X) → F R X
-  -- the equivalence query sends a DFA and a possible outcome R of the entire
-  -- game and receives a counterexample
+  -- the equivalence query sends a Mealy machine and a possible outcome R
+  -- of the entire game and receives a counterexample
   equivalence : Mealy-Machine → (ret : R) → (next : List I → X) → F R X
 
--- Thus, the explicit definition of a teacher for the Mealy learning game
--- is also the same as in the simpler Mealy learning game that does not take
--- counter example length into account.
---
--- Only the semantics is different:
---
 -- An element of the concept domain is a mealy machine together
 -- with the length m of the longest counter example.
 open import Game-Definitions (Mealy-Machine × ℕ) F public
+
+-- A counterexample in this game is a word on which the *last* outputs of
+-- the secret machine M and the hypothesis differ (this is the standard
+-- convention for Mealy machines, whose behaviour is the map ⟦_⟧+ from
+-- non-empty input words to the last output symbol).  An empty
+-- counterexample carries no information, so it refutes nothing:
+refutes : Mealy-Machine → Mealy-Machine → List I → Set
+refutes M hyp []      = ⊥
+refutes M hyp (x ∷ w) =
+  Mealy-Machine.⟦_⟧+ M (x L⁺.∷ w) ≢ Mealy-Machine.⟦_⟧+ hyp (x L⁺.∷ w)
 
 module _ {ℓr : Level} {R : Set ℓr} where
   open Mealy-Machine using (⟦_⟧*; ⟦_⟧+)
@@ -53,12 +58,12 @@ module _ {ℓr : Level} {R : Set ℓr} where
   -- secret DFA M for input w is b
   ⟦F membership w next ⟧ = membership w (λ o → (λ { (M , _) → ⟦ M ⟧+ w ≡ o }) , (next o))
   -- The semantics of the equivalence query: when receiving the
-  -- counter example w, it means that the secret DFA M sends w
-  -- to a different output than the hypothesis 'hyp' and that
+  -- counter example w, it means that the secret machine M sends w
+  -- to a different *last* output than the hypothesis 'hyp' and that
   -- w has length of at most m, because m is the length
   -- of the longest counter example
   ⟦F equivalence hyp ret next ⟧ = equivalence hyp ret λ w →
-     (λ { (M , m) → ⟦ M ⟧* w ≢ ⟦ hyp ⟧* w × length w ≤ m})
+     (λ { (M , m) → refutes M hyp w × length w ≤ m})
      , (next w)
   
   -- The datatype F allows the map operations of functors:
@@ -87,12 +92,10 @@ module _ {ℓr : Level} {R : Set ℓr} where
   proj₁∘F∀elim {query = membership w next} _ = refl
   proj₁∘F∀elim {query = equivalence x ret next} _ = refl
 
--- TODO: prove teacher characterization:
--- open TeacherNaturality F-map
- 
- 
-Mealy-CE-Size-Learning-Semantics : GameSemantics
-Mealy-CE-Size-Learning-Semantics = record
+open TeacherNaturality F-map
+
+Mealy-Last-CE-Size-Learning-Semantics : GameSemantics
+Mealy-Last-CE-Size-Learning-Semantics = record
   { F-map = F-map
   ; ⟦F_⟧ = ⟦F_⟧
   ; proj₂∘⟦F⟧ = proj₂∘⟦F⟧
@@ -100,3 +103,46 @@ Mealy-CE-Size-Learning-Semantics = record
   ; F∀-elim = F∀-elim
   ; proj₁∘F∀elim = proj₁∘F∀elim
   }
+
+-- The explicit definition of a teacher for this game: a membership query
+-- is answered by a single output symbol.
+record MealyTeacher (ℓt : Level) : Set (L.suc ℓt) where
+  field
+    -- 1. an internal set of states
+    T : Set ℓt
+    st₀ : T
+    answer-member : T → List⁺ I → O × T
+    answer-equiv : T → Mealy-Machine → Maybe (List I × T)
+
+mkTeacherδ : ∀ {ℓt} {T : Set ℓt}
+           → (T → List⁺ I → O × T)
+           → (T → Mealy-Machine → Maybe (List I × T))
+           → Teacherδ T
+mkTeacherδ member equiv (membership w next) st with member st w
+... | o , st' = inj₂ (st' , next o)
+mkTeacherδ member equiv (equivalence hyp ret next) st with equiv st hyp
+... | just (w , st') = inj₂ (st' , next w)
+... | nothing        = inj₁ ret
+
+mkTeacherδ-natural : ∀ {ℓt} {T : Set ℓt}
+                   → {mq : T → List⁺ I → O × T}
+                   → {eq : T → Mealy-Machine → Maybe (List I × T)}
+                   → TeacherIsNatural (mkTeacherδ mq eq)
+mkTeacherδ-natural f (membership w next) st = refl
+mkTeacherδ-natural {eq = eq} f (equivalence hyp ret next) st with eq st hyp
+... | just _  = refl
+... | nothing = refl
+
+MealyTeacher⇒Teacher : ∀ {ℓt} → MealyTeacher ℓt → Teacher ℓt
+MealyTeacher⇒Teacher teacher = record
+  { T = T
+  ; st₀ = st₀
+  ; teacher-on = record
+      { δ       = mkTeacherδ answer-member answer-equiv
+      ; natural = mkTeacherδ-natural
+      }
+  }
+  where open MealyTeacher teacher
+
+open ExplicitWinningConditions Mealy-Last-CE-Size-Learning-Semantics F-map
+       MealyTeacher MealyTeacher⇒Teacher public
