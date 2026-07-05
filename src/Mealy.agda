@@ -9,6 +9,8 @@ open import Data.Vec using (Vec)
 import Data.Vec as V
 open import Data.Fin
 open import Data.List.NonEmpty using (List⁺; snocView; _∷ʳ′_)
+import Data.List.NonEmpty as L⁺
+open import Data.List.Properties using (∷ʳ-injective)
 open import Relation.Binary.PropositionalEquality -- using (_≡_; sym; refl)
 open import Function.Base
 open import Data.Product
@@ -19,6 +21,18 @@ open import Finite
 open import Auxiliary-Definitions
 
 module Mealy {ℓ : Level} (I O : Set ℓ) where
+
+private
+  -- the List⁺-snoc computes to the List-snoc under toList
+  toList-∷ʳ⁺ : ∀ (xs : List I) (x : I) → L⁺.toList (xs L⁺.∷ʳ x) ≡ xs ∷ʳ x
+  toList-∷ʳ⁺ []       x = refl
+  toList-∷ʳ⁺ (z ∷ zs) x = refl
+
+  ∷ʳ⁺-injective : ∀ (xs ys : List I) {x y : I}
+                → xs L⁺.∷ʳ x ≡ ys L⁺.∷ʳ y → xs ≡ ys × x ≡ y
+  ∷ʳ⁺-injective xs ys {x} {y} eq =
+    ∷ʳ-injective xs ys
+      (trans (sym (toList-∷ʳ⁺ xs x)) (trans (cong L⁺.toList eq) (toList-∷ʳ⁺ ys y)))
 
 record Mealy-Machine-on {qℓ} (Q : Set qℓ) : Set (qℓ ⊔ ℓ) where
   -- Given a set of states Q
@@ -58,6 +72,15 @@ record Mealy-Machine-on {qℓ} (Q : Set qℓ) : Set (qℓ ⊔ ℓ) where
   ⟦_⟧+ : List⁺ I → O
   ⟦_⟧+ w with snocView w
   ... | (v ∷ʳ′ i) = out (δ* q₀ v) i
+
+  -- computing ⟦_⟧+ on a word given by a snoc-decomposition
+  ⟦⟧+-snoc : ∀ (w : List⁺ I) (v : List I) (i : I)
+           → w ≡ v L⁺.∷ʳ i
+           → ⟦ w ⟧+ ≡ out (δ₀* v) i
+  ⟦⟧+-snoc w v i eq with snocView w
+  ... | (v' ∷ʳ′ i') =
+    let (veq , ieq) = ∷ʳ⁺-injective v' v eq
+    in cong₂ (λ a b → out (δ* q₀ a) b) veq ieq
 
   ⟦_⟧* : List I → List O
   ⟦_⟧* w = ⟦ q₀ / w ⟧*
