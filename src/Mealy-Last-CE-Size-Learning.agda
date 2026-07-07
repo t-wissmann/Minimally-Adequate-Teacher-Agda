@@ -4,6 +4,7 @@ open import Level as L
 
 open import Data.Empty
 open import Data.List.NonEmpty using (List⁺)
+open import Data.List using (_∷_; [])
 import Data.List.NonEmpty as L⁺
 open import Data.Nat
 open import Data.Bool hiding (T; _≤_)
@@ -102,6 +103,14 @@ record MealyTeacher (ℓt : Level) : Set (L.suc ℓt) where
     st₀ : T
     answer-member : T → List⁺ I → O × T
     answer-equiv : T → Mealy-Machine → Maybe (List⁺ I × T)
+
+open import Teacher-Characterization F MealyTeacher MealyTeacher.T
+mq : QuerySignature Set
+mq = record { inputs = List⁺ I ∷ [] ; outputs = O ∷ [] }
+  where open import Data.List
+
+q : QueryType
+q = total mq membership MealyTeacher.answer-member
 
 mkTeacherδ : ∀ {ℓt} {T : Set ℓt}
            → (T → List⁺ I → O × T)
