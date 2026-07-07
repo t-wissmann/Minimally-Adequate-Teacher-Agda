@@ -69,7 +69,6 @@ import DFA-Restricted-Learning
 import DFA-Examples.DFA-Restricted-Bound
 
 -- Mealy machines:
-import MealyLearning
-import Mealy-CE-Size-Learning
+import Mealy-Full-Trace-Learning
 import Mealy-Last-CE-Size-Learning
 

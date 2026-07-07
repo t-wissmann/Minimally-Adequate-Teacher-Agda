@@ -3,11 +3,11 @@
 open import Level
 
 open import Data.Empty
-open import Data.List
+open import Data.List as L
 open import Data.Bool hiding (T)
-open import Data.Product
-open import Data.Maybe
-open import Data.Sum
+open import Data.Product hiding (map)
+open import Data.Maybe hiding (map)
+open import Data.Sum hiding (map)
 open import Data.Unit
 open import Data.Vec using (Vec)
 import Data.Vec as V
@@ -23,7 +23,7 @@ data F {ℓr : Level} (R : Set ℓr) {ℓ : Level} (X : Set ℓ) : Set (ℓ ⊔ 
   membership : ∀ {n} → (w : Vec I n) → (next : Vec O n → X) → F R X
   -- the equivalence query sends a DFA and a possible outcome R of the entire
   -- game and receives a counterexample
-  equivalence : Mealy-Machine → (ret : R) → (next : List I → X) → F R X
+  equivalence : Mealy-Machine → (ret : R) → (next : List (I × O) → X) → F R X
 
 open import Game-Definitions Mealy-Machine F
 
@@ -40,7 +40,10 @@ module _ {ℓr : Level} {R : Set ℓr} where
   -- The semantics of the equivalence query: when receiving the
   -- counter example w, it means that the secret Mealy machine M sends w
   -- to a different output than the hypothesis 'hyp'
-  ⟦F equivalence hyp ret next ⟧ = equivalence hyp ret λ w → (λ M → ⟦ M ⟧* w ≢ ⟦ hyp ⟧* w) , (next w)
+  ⟦F equivalence hyp ret next ⟧ = equivalence hyp ret λ w → (λ M →
+    ⟦ M ⟧* (map proj₁ w) ≡ map proj₂ w
+    ×
+    ⟦ hyp ⟧* (map proj₁ w) ≢ (map proj₂ w)) , (next w)
   
   -- The datatype F allows the map operations of functors:
   F-map :  {ℓ ℓ'  : Level} {X : Set ℓ} {Y : Set ℓ'} → (f : X → Y) → F R X → F R Y
