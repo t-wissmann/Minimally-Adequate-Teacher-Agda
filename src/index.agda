@@ -12,7 +12,6 @@
 
 -- For the main results, see here:
 
-import Apartness
 import Auxiliary-Definitions
 import Finite
 import Partial-Map

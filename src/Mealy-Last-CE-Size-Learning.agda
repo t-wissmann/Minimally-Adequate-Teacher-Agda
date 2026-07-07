@@ -109,8 +109,8 @@ mq : QuerySignature Set
 mq = record { inputs = List⁺ I ∷ [] ; outputs = O ∷ [] }
   where open import Data.List
 
-q : QueryType
-q = total mq membership MealyTeacher.answer-member
+-- q : QueryType
+-- q = total mq membership MealyTeacher.answer-member
 
 mkTeacherδ : ∀ {ℓt} {T : Set ℓt}
            → (T → List⁺ I → O × T)

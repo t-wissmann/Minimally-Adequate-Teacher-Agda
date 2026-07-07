@@ -43,8 +43,9 @@ data QueryType : Setω where
           → QuerySignature.TProj q id
           → QueryType
 
-Teacherδ : ∀ {ℓt : Level} (T : Set ℓt) → Setω
-Teacherδ T = ∀ {ℓr : Level} {R : Set ℓr} {ℓ : Level} {X : Set ℓ} → F R X → M R T X
+private
+  Teacherδ : ∀ {ℓt : Level} (T : Set ℓt) → Setω
+  Teacherδ T = ∀ {ℓr : Level} {R : Set ℓr} {ℓ : Level} {X : Set ℓ} → F R X → M R T X
 
 -- translateTotalForward : (q : QuerySignature Set)
 --                       -- → ∀ {ℓ} (T : Set ℓ)
