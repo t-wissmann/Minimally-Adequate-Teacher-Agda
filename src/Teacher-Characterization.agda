@@ -70,6 +70,7 @@ idₙ-curried (X ∷ XS) = λ x → (XS ==>-∘ (x ,_)) (idₙ-curried XS)
 eval : {X : Set ℓ} {Y : Set ℓ'} → (Args : List Set) → (Args ==> X) → (Args [×] Y) → (Y × X)
 eval [] f vec = vec , f
 eval (X ∷ Args) f (x , vec) = eval Args (f x) vec
+{-# INLINE eval #-}
 
 record I/O-Spec {ℓa} (Arg : Set ℓa) : Set (suc ℓa) where
   -- An I/O-Specification consists of a list of input types
@@ -127,6 +128,12 @@ ConstrF _ (Partial q) R X Y =
   mi inputs ==> (R → ((mi outputs ==> X) → Y))
   where open I/O-Spec q
         mi = map id
+
+-- ConstrF-map : ∀ ℓ' → (q : QueryType)
+--               → {R : Set ℓr} → {X : Set ℓ} → {Y : Set (ℓ' ⊔ ℓ ⊔ ℓr)}
+--               →
+--               → ConstrF ℓ'  bbq
+-- ConstrF-map _ (Total q) R X Y =
 
 Proj : QueryType → ∀ {ℓ} → Set ℓ → Set ℓ
 Proj (Total q) {ℓ} TQ =
@@ -196,6 +203,8 @@ module fromNatTransformation {ℓ} (QT : Set ℓ) (δ : Teacherδ QT) where
       open I/O-Spec q
 
   -- convert the natural transformation to a record field of the concrete teacher
+  -- each case uses the Yoneda-idea to inject the identity map as the
+  -- continuation
   nat2field : (q : QueryType)
                 → Constr q
                 → Proj q QT
@@ -203,8 +212,26 @@ module fromNatTransformation {ℓ} (QT : Set ℓ) (δ : Teacherδ QT) where
   nat2field (Total+Indexed {ℐ} q) constr = nat2totalfamily ℐ q constr
   nat2field (Partial q) constr = nat2partial q constr
 
-module toNatTransformation {ℓ} (QT : Set ℓ) where
-  -- field2nat : (q : QueryType)
-  --             → Proj q QT
-  --             → Constr q
-  -- field2nat q = {!!}
+module toNatTransformation {ℓt} (QT : Set ℓt) where
+  Yoneda⁻¹ : ∀ {ℓr} {R : Set ℓr} {ℓx} {X : Set ℓx}
+            (q : QueryType)
+            → Proj q QT
+            → ConstrF ℓt q R X (M R QT X)
+  Yoneda⁻¹ (Total q) answer-query =
+    (map id inputs ==>-∘ λ T→O×T O→X st →
+      inj₂ (eval (map id outputs) O→X (T→O×T st)))
+    ((map id inputs) ==>-flip answer-query)
+    where open I/O-Spec q
+  Yoneda⁻¹ (Total+Indexed q) answer-query {idx} =
+    (map (_$ idx) inputs ==>-∘ λ T→O×T O→X st →
+      inj₂ (eval (map (_$ idx) outputs) O→X (T→O×T st)))
+    ((map (_$ idx) inputs) ==>-flip λ - → answer-query - {idx})
+    where open I/O-Spec q
+  Yoneda⁻¹ (Partial q) answer-query =
+    (map id inputs ==>-∘ λ T→1+O×T ret O→X st →
+      case (T→1+O×T st) of λ
+      { nothing → inj₁ ret
+      ; (just O,T) → inj₂ (eval (map id outputs) O→X O,T)
+      })
+    ((map id inputs) ==>-flip answer-query)
+    where open I/O-Spec q

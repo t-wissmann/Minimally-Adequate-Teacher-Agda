@@ -104,14 +104,6 @@ record MealyTeacher (ℓt : Level) : Set (L.suc ℓt) where
     answer-member : T → List⁺ I → O × T
     answer-equiv : T → Mealy-Machine → Maybe (List⁺ I × T)
 
--- mq : QuerySignature Set
--- mq = record { inputs = List⁺ I ∷ [] ; outputs = O ∷ [] }
---   where open import Data.List
-
--- q : QueryType
--- q = total mq membership MealyTeacher.answer-member
---
-
 open import Teacher-Characterization F MealyTeacher
 
 MQ = Total ([ List⁺ I ] ==I/O-Spec==> [ O ])
@@ -130,88 +122,33 @@ module fromNat {ℓt} (T : Set ℓt) (st₀ : T) (δ : Teacherδ T) where
 module mkTeacherGen {ℓt} (mt : MealyTeacher ℓt) where
   open import Game-Basics
   open MealyTeacher mt
-  private
-      QT = MealyTeacher.T mt
-  helper : ∀ {ℓr} {R : Set ℓr} {ℓx} {X : Set ℓx}
-             (inputs : List Set)
-             (outputs : List Set)
-             → (QT → outputs [×] QT)
-             → (outputs ==> X)
-             → M R T X
-  helper inputs outputs answer-query next st =
-    inj₂ (eval outputs next (answer-query st))
+  open toNatTransformation (MealyTeacher.T mt)
 
-  xhelper : ∀ {ℓr} {R : Set ℓr} {ℓx} {X : Set ℓx}
-            (q : QueryType)
-            → Proj q QT
-            → ConstrF ℓt q R X (M R QT X)
-  xhelper (Total q) answer-query =
-    (map id inputs ==>-∘ λ T→O×T O→X st →
-      inj₂ (eval (map id outputs) O→X (T→O×T st)))
-    ((map id inputs) ==>-flip answer-query)
-    where open I/O-Spec q
-  xhelper (Total+Indexed q) answer-query {idx} =
-    (map (_$ idx) inputs ==>-∘ λ T→O×T O→X st →
-      inj₂ (eval (map (_$ idx) outputs) O→X (T→O×T st)))
-    ((map (_$ idx) inputs) ==>-flip λ - → answer-query - {idx})
-    where open I/O-Spec q
-  xhelper (Partial q) answer-query =
-    (map id inputs ==>-∘ λ T→1+O×T ret O→X st →
-      case (T→1+O×T st) of λ
-      { nothing → inj₁ ret
-      ; (just O,T) → inj₂ (eval (map id outputs) O→X O,T)
-      })
-    ((map id inputs) ==>-flip answer-query)
-    where open I/O-Spec q
-
-  -- helper' : ∀ {ℓr} {R : Set ℓr} {ℓx} {X : Set ℓx}
-  --            (inputs : List Set)
-  --            (outputs : List Set)
-  --            → (QT → Maybe (outputs [×] QT))
-  --            → (outputs ==> X)
-  --            → M R T X
-  -- helper' inputs outputs answer-query next st =
-  --   {!!} -- inj₂ (eval outputs next (answer-query st))
-
-  -- test mq eq (equivalence x ret next) st = {!!}
   mkTeacherδ : Teacherδ (MealyTeacher.T mt)
   mkTeacherδ {R = R} {X = X} (membership w next) =
-    xhelper MQ answer-member w next
-    -- helper [ List⁺ I ] [ O ] (λ - → answer-member - w) next
+    Yoneda⁻¹ MQ answer-member w next
   mkTeacherδ (equivalence hyp ret next) =
-    xhelper EQ answer-equiv hyp ret next
-    -- helper' [ Mealy-Machine ] [ List⁺ I ]
-    --   (λ - → answer-equiv - x) next
+    Yoneda⁻¹ EQ answer-equiv hyp ret next
+    -- explicit definition:
+    -- λ st → case (answer-equiv st hyp) of λ
+    -- { nothing → inj₁ ret
+    -- ; (just (ce , st')) → inj₂ (st' , next ce)
+    -- }
 
-mkTeacherδ : ∀ {ℓt} {T : Set ℓt}
-           → (T → List⁺ I → O × T)
-           → (T → Mealy-Machine → Maybe (List⁺ I × T))
-           → Teacherδ T
-mkTeacherδ member equiv (membership w next) st with member st w
-... | o , st' = inj₂ (st' , next o)
-mkTeacherδ member equiv (equivalence hyp ret next) st with equiv st hyp
-... | just (w , st') = inj₂ (st' , next w)
-... | nothing        = inj₁ ret
-
-mkTeacherδ-natural : ∀ {ℓt} {T : Set ℓt}
-                   → {mq : T → List⁺ I → O × T}
-                   → {eq : T → Mealy-Machine → Maybe (List⁺ I × T)}
-                   → TeacherIsNatural (mkTeacherδ mq eq)
-mkTeacherδ-natural f (membership w next) st = refl
-mkTeacherδ-natural {eq = eq} f (equivalence hyp ret next) st with eq st hyp
-... | just _  = refl
-... | nothing = refl
-
+  mkTeacherδ-natural : TeacherIsNatural mkTeacherδ
+  mkTeacherδ-natural f (membership w next) = λ _ → refl
+  mkTeacherδ-natural f (equivalence x ret next) st with (answer-equiv st x)
+  ... | just _ = refl
+  ... | nothing = refl
+  
 MealyTeacher⇒Teacher : ∀ {ℓt} → MealyTeacher ℓt → Teacher ℓt
 MealyTeacher⇒Teacher teacher = record
   { T = T
   ; st₀ = st₀
-  ; teacher-on = record
-      { δ       = mkTeacherδ answer-member answer-equiv
-      ; natural = mkTeacherδ-natural
-      }
+  ; teacher-on = Teacher-on.constructor mkTeacherδ mkTeacherδ-natural
   }
   where open MealyTeacher teacher
+        open mkTeacherGen teacher
 
 
 open ExplicitWinningConditions Mealy-Last-CE-Size-Learning-Semantics F-map
