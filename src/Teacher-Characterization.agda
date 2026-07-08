@@ -6,6 +6,7 @@ open import Data.Empty
 open import Data.Unit
 open import Data.List
 open import Data.Sum hiding (map)
+open import Data.Maybe hiding (map)
 open import Data.Product hiding (map)
 open import Function.Base
 
@@ -42,7 +43,10 @@ idₙ-curried : (Args : List Set) → (Args ==> (Args [×] ⊤))
 idₙ-curried [] = tt
 idₙ-curried (X ∷ XS) = λ x → (XS ==>-∘ (x ,_)) (idₙ-curried XS)
 
-record QueryType {ℓa} (Arg : Set ℓa) : Set (suc ℓa) where
+record I/O-Spec {ℓa} (Arg : Set ℓa) : Set (suc ℓa) where
+  -- An I/O-Specification consists of a list of input types
+  -- and a list of output types
+  constructor _==I/O-Spec==>_
   field
     inputs : List Arg
     outputs : List Arg
@@ -52,30 +56,52 @@ record QueryType {ℓa} (Arg : Set ℓa) : Set (suc ℓa) where
   TConstr P =
     ∀ {ℓr : Level} {R : Set ℓr} {ℓ : Level} {X : Set ℓ} → 
       map P inputs ==> ((map P outputs ==> X) → F R X)
-  -- type of projects for 'total' queries
+  -- type of projections from concrete teachers
   TProj : ∀ {ℓ} → Set ℓ → (Arg → Set) → Set ℓ
   TProj T P = T → map P inputs ==> (map P outputs [×] T)
 
+  -- type of constructors for queries that can end the game:
+  PConstr : (Arg → Set) → Setω
+  PConstr P =
+    ∀ {ℓr : Level} {R : Set ℓr} {ℓ : Level} {X : Set ℓ} → 
+      map P inputs ==> (R → (map P outputs ==> X) → F R X)
+  -- 
+  -- type of projections from concrete teachers
+  PProj : ∀ {ℓ} → Set ℓ → (Arg → Set) → Set ℓ
+  PProj T P = T → map P inputs ==> Maybe (map P outputs [×] T)
+
 data QuerySignature : Setω where
-  total : (q : QueryType Set)
-          → QueryType.TConstr q id
-          → ∀ {ℓ} (T : Set ℓ) → QueryType.TProj q T id
+  total : (q : I/O-Spec Set)
+          → I/O-Spec.TConstr q id
+          → ∀ {ℓ} (T : Set ℓ) → I/O-Spec.TProj q T id
           → QuerySignature
 
 private
   Teacherδ : ∀ {ℓt : Level} (T : Set ℓt) → Setω
   Teacherδ T = ∀ {ℓr : Level} {R : Set ℓr} {ℓ : Level} {X : Set ℓ} → F R X → M R T X
 
-nat2concrete : ∀ {ℓ} (QT : Set ℓ)
-               → Teacherδ QT
-               → (q : QueryType Set)
-               → QueryType.TConstr q id
-               → QueryType.TProj q QT id
-nat2concrete {ℓ} QT δ q constr st =
-  ((map id inputs) ==>-∘ λ x →
-    case δ {R = ⊥} (x (idₙ-curried (map id outputs))) st of λ
-    { (inj₂ (st' , o-vec)) → [×]-map {Args = map id outputs} (λ {tt → st'} ) o-vec
-    } 
-  ) (constr {R = ⊥} {X = map id outputs [×] ⊤})
-  where open QueryType q
+-- Conversion functions:
+module fromNatTransformation {ℓ} (QT : Set ℓ) (δ : Teacherδ QT) where
+  nat2total : (q : I/O-Spec Set)
+              → I/O-Spec.TConstr q id
+              → I/O-Spec.TProj q QT id
+  nat2total q constr st =
+    ((map id inputs) ==>-∘ λ x →
+      case δ {R = ⊥} (x (idₙ-curried (map id outputs))) st of λ
+      { (inj₂ (st' , o-vec)) → [×]-map {Args = map id outputs} (λ {tt → st'} ) o-vec
+      } 
+    ) (constr {R = ⊥} {X = map id outputs [×] ⊤})
+    where open I/O-Spec q
+  
+  nat2partial : (q : I/O-Spec Set)
+                → I/O-Spec.PConstr q id
+                → I/O-Spec.PProj q QT id
+  nat2partial q constr st =
+    ((map id inputs) ==>-∘ λ x →
+      case δ {R = ⊤} (x tt (idₙ-curried (map id outputs))) st of λ
+      { (inj₁ tt) → nothing 
+      ; (inj₂ (st' , o-vec)) → just ([×]-map {Args = map id outputs} (λ {tt → st'} ) o-vec)
+      } 
+    ) (constr {R = ⊤} {X = map id outputs [×] ⊤})
+    where open I/O-Spec q
 

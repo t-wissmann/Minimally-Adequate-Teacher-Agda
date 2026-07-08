@@ -4,7 +4,7 @@ open import Level as L
 
 open import Data.Empty
 open import Data.List.NonEmpty using (List⁺)
-open import Data.List using (_∷_; [])
+open import Data.List using (_∷_; []; [_])
 import Data.List.NonEmpty as L⁺
 open import Data.Nat
 open import Data.Bool hiding (T; _≤_)
@@ -15,7 +15,7 @@ open import Data.Unit
 open import Data.Vec using (Vec)
 import Data.Vec as V
 open import Function.Base using (case_of_; id)
-open import Relation.Binary.PropositionalEquality
+open import Relation.Binary.PropositionalEquality hiding ([_])
 -- 
 module Mealy-Last-CE-Size-Learning (I : Set L.0ℓ) (O : Set L.0ℓ)  where
 
@@ -104,7 +104,6 @@ record MealyTeacher (ℓt : Level) : Set (L.suc ℓt) where
     answer-member : T → List⁺ I → O × T
     answer-equiv : T → Mealy-Machine → Maybe (List⁺ I × T)
 
--- open import Teacher-Characterization F MealyTeacher MealyTeacher.T
 -- mq : QuerySignature Set
 -- mq = record { inputs = List⁺ I ∷ [] ; outputs = O ∷ [] }
 --   where open import Data.List
@@ -113,13 +112,17 @@ record MealyTeacher (ℓt : Level) : Set (L.suc ℓt) where
 -- q = total mq membership MealyTeacher.answer-member
 --
 
-module fromNat {ℓt} (T : Set ℓt) (δ : Teacherδ T) where
-  Constr : Set → Set → Setω
-  Constr J U = ∀ {ℓr} {R : Set ℓr} {ℓ} {X : Set ℓ} → J → (U → X) → F R X
-  fromNat : (J : Set) (U : Set) → Constr J U → (T → J → U × T)
-  fromNat J U query st j =
-    case δ (query {R = ⊥} {X = U} j id) st of λ
-    { (inj₂ (st' , o)) → o , st' }
+open import Teacher-Characterization F MealyTeacher MealyTeacher.T
+
+module fromNat {ℓt} (T : Set ℓt) (st₀ : T) (δ : Teacherδ T) where
+  toConcrete : MealyTeacher ℓt
+  toConcrete = record
+    { T = T
+    ; st₀ = st₀
+    ; answer-member = nat2total ([ List⁺ I ] ==I/O-Spec==> [ O ]) membership
+    ; answer-equiv = nat2partial ([ Mealy-Machine ] ==I/O-Spec==> [ List⁺ I ]) equivalence
+    }
+    where open fromNatTransformation T δ
 
 
 mkTeacherδ : ∀ {ℓt} {T : Set ℓt}
@@ -151,6 +154,7 @@ MealyTeacher⇒Teacher teacher = record
       }
   }
   where open MealyTeacher teacher
+
 
 open ExplicitWinningConditions Mealy-Last-CE-Size-Learning-Semantics F-map
        MealyTeacher MealyTeacher⇒Teacher public
