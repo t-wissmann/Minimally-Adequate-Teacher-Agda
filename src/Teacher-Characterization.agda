@@ -96,11 +96,11 @@ record I/O-Spec {ℓa} (Arg : Set ℓa) : Set (suc ℓa) where
   PProj T P = map P inputs ==> Maybe (map P outputs [×] T)
 
 data QueryType : Set₂ where
-  -- total query:
+  -- total query: (total = this query can't end the game)
   Total : (q : I/O-Spec Set) → QueryType
-  -- total queries parametric in a index set:
+  -- total queries parametric in an index set:
   Total+Indexed : {ℐ : Set} → (q : I/O-Spec (ℐ → Set)) → QueryType
-  -- partial query (one that can end the game)
+  -- partial query is one that can end the learning game
   Partial : (q : I/O-Spec Set) → QueryType
 
 -- For each query type, induces constructors of the functor 'F' of certain
