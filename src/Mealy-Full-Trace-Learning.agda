@@ -134,16 +134,14 @@ Teacher⇒MealyTeacher t = record
 module Teacher-Characterization {ℓt} (teacher : MealyTeacher ℓt) where
   open MealyTeacher teacher
   mkTeacherδ : Teacherδ T
-  mkTeacherδ (output w next) st with (answer-output st w)
-  ... | b , st' = inj₂ (st' , (next b))
-  mkTeacherδ (equivalence hyp ret next) st with (answer-equiv st hyp)
-  ... | just (w , st' ) = inj₂ (st' , next w)
-  ... | nothing = inj₁ ret
-
+  mkTeacherδ (output w next) =
+    Yoneda⁻¹ T MQ answer-output w next
+  mkTeacherδ (equivalence hyp ret next) =
+    Yoneda⁻¹ T EQ answer-equiv hyp ret next
 
   mkTeacherδ-natural : TeacherIsNatural mkTeacherδ
-  mkTeacherδ-natural f (output w next) st = refl
-  mkTeacherδ-natural f (equivalence hyp ret next) st with (answer-equiv st hyp)
+  mkTeacherδ-natural f (output w next) = λ _  → refl
+  mkTeacherδ-natural f (equivalence hyp _ _) st with (answer-equiv st hyp)
   ... | just _ = refl
   ... | nothing = refl
 
@@ -153,7 +151,6 @@ module Teacher-Characterization {ℓt} (teacher : MealyTeacher ℓt) where
     ; st₀ = st₀
     ; teacher-on = record { δ = mkTeacherδ ; natural = mkTeacherδ-natural }
     }
-
 
 open Teacher-Characterization
 open ExplicitWinningConditions Mealy-Full-Trace-Learning-Semantics F-map MealyTeacher mkTeacher public

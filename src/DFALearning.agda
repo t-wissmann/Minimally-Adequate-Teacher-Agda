@@ -10,7 +10,7 @@ open import Data.Maybe
 open import Data.Sum
 open import Data.Unit
 open import Function.Base using (case_of_; id)
-open import Relation.Binary.PropositionalEquality
+open import Relation.Binary.PropositionalEquality hiding ([_])
 
 module DFALearning (A : Set Level.0ℓ)  where
 open import DFA A
@@ -92,53 +92,46 @@ record DFATeacher (ℓt : Level) : Set (Level.suc ℓt) where
     answer-equiv : T → DFA → Maybe (List A × T)
 
 open import Teacher-Characterization F DFATeacher
+-- The query types
+MQ = Total ([ List A ] ==I/O-Spec==> [ Bool ])
+EQ = Partial ([ DFA ] ==I/O-Spec==> [ List A ])
 
-mkTeacherδ : ∀ {ℓt} {T : Set ℓt} → (T → List A → Bool × T) → (T → DFA → Maybe (List A × T)) → Teacherδ T
-mkTeacherδ member equiv (membership w next) st with (member st w)
-... | b , st' = inj₂ (st' , next b)
-mkTeacherδ member equiv (equivalence hyp ret next) st with (equiv st hyp)
-... | just (w , st') = inj₂ (st' , (next w))
-... | nothing = inj₁ ret
+module Explicit-Definition-If-Teacher-Characterization-Is-Not-Used where
+  mkTeacherδ : ∀ {ℓt} {T : Set ℓt} → (T → List A → Bool × T) → (T → DFA → Maybe (List A × T)) → Teacherδ T
+  mkTeacherδ member equiv (membership w next) st with (member st w)
+  ... | b , st' = inj₂ (st' , next b)
+  mkTeacherδ member equiv (equivalence hyp ret next) st with (equiv st hyp)
+  ... | just (w , st') = inj₂ (st' , (next w))
+  ... | nothing = inj₁ ret
 
-mkTeacherδ-natural : ∀ {ℓt} {T : Set ℓt} → {mq : T → List A → Bool × T} → {eq : T → DFA → Maybe (List A × T)} → TeacherIsNatural (mkTeacherδ mq eq)
+mkTeacherδ : ∀ {ℓt} (t : DFATeacher ℓt) → Teacherδ (DFATeacher.T t)
+mkTeacherδ t (membership w next) =
+  Yoneda⁻¹ (DFATeacher.T t) MQ (DFATeacher.answer-member t) w next
+mkTeacherδ t (equivalence hyp ret next) =
+  Yoneda⁻¹ (DFATeacher.T t) EQ (DFATeacher.answer-equiv t) hyp ret next
+
+mkTeacherδ-natural : ∀ {ℓt} {t : DFATeacher ℓt} → TeacherIsNatural (mkTeacherδ t)
 mkTeacherδ-natural f (membership w next) st = refl
-mkTeacherδ-natural {eq = eq} f (equivalence hyp ret next) st with (eq st hyp)
+mkTeacherδ-natural {t = t} f (equivalence hyp ret next) st
+  with (DFATeacher.answer-equiv t st hyp)
 ... | just _ = refl
 ... | nothing = refl
-
-Teacherδ⇒membership : ∀ {ℓt} {T : Set ℓt} → Teacherδ T → (T → List A → Bool × T)
-Teacherδ⇒membership teacher st w =
-  case teacher {R = ⊥} (membership w id) st  of λ
-  { (inj₂ (st' , b)) → b , st' }
-
-Teacherδ⇒equivalence : ∀ {ℓt} {T : Set ℓt} → Teacherδ T → (T → DFA → Maybe (List A × T))
-Teacherδ⇒equivalence teacher st hyp =
-  case teacher {R = ⊤} (equivalence hyp tt id) st of λ
-  { (inj₁ tt) → nothing
-  ; (inj₂ (st' , w)) → just (w , st)
-  }
 
 DFATeacher⇒Teacher : ∀ {ℓt} → DFATeacher ℓt → Teacher ℓt
 DFATeacher⇒Teacher teacher = record
   { T = T
   ; st₀ = st₀
-  ; teacher-on = record
-    { δ = mkTeacherδ answer-member answer-equiv
-    ; natural = mkTeacherδ-natural
-    }
+  ; teacher-on = Teacher-on.constructor (mkTeacherδ teacher) mkTeacherδ-natural
   }
-  where
-    open DFATeacher teacher
+  where open DFATeacher teacher
 
 Teacher⇒DFATeacher : ∀ {ℓt} → Teacher ℓt → DFATeacher ℓt
-Teacher⇒DFATeacher teacher =
-  record
+Teacher⇒DFATeacher teacher = record
   { T = T
   ; st₀ = st₀
-  ; answer-member = Teacherδ⇒membership δ
-  ; answer-equiv = Teacherδ⇒equivalence δ
+  ; answer-member = Yoneda δ MQ membership
+  ; answer-equiv = Yoneda δ EQ equivalence
   }
-  where
-    open Teacher teacher
+  where open Teacher teacher
 
 open ExplicitWinningConditions DFALearning-Semantics F-map DFATeacher DFATeacher⇒Teacher public
