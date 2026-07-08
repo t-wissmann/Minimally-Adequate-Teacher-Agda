@@ -91,6 +91,8 @@ record DFATeacher (ℓt : Level) : Set (Level.suc ℓt) where
     answer-member : T → List A → Bool × T
     answer-equiv : T → DFA → Maybe (List A × T)
 
+open import Teacher-Characterization F DFATeacher
+
 mkTeacherδ : ∀ {ℓt} {T : Set ℓt} → (T → List A → Bool × T) → (T → DFA → Maybe (List A × T)) → Teacherδ T
 mkTeacherδ member equiv (membership w next) st with (member st w)
 ... | b , st' = inj₂ (st' , next b)

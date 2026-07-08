@@ -142,7 +142,7 @@ private
   Teacherδ T = ∀ {ℓr : Level} {R : Set ℓr} {ℓ : Level} {X : Set ℓ} → F R X → M R T X
 
 -- Conversion functions:
-module fromNatTransformation {ℓ} (QT : Set ℓ) (δ : Teacherδ QT) where
+module fromNatTransformation {ℓ} {QT : Set ℓ} (δ : Teacherδ QT) where
 
   -- nat2query : (q : QueryType) → 
   nat2total : (q : I/O-Spec Set)
@@ -193,36 +193,37 @@ module fromNatTransformation {ℓ} (QT : Set ℓ) (δ : Teacherδ QT) where
     where
       open I/O-Spec q
 
-  -- convert the natural transformation to a record field of the concrete teacher
-  -- each case uses the Yoneda-idea to inject the identity map as the
-  -- continuation
-  Yoneda : (q : QueryType)
-                → Constr q
-                → Proj q QT
-  Yoneda (Total q) constr = nat2total q constr
-  Yoneda (Total+Indexed {ℐ} q) constr = nat2totalfamily ℐ q constr
-  Yoneda (Partial q) constr = nat2partial q constr
+-- convert the natural transformation to a record field of the concrete teacher
+-- each case uses the Yoneda-idea to inject the identity map as the
+-- continuation
+Yoneda : ∀ {ℓ} {QT : Set ℓ} (δ : Teacherδ QT) (q : QueryType)
+         → Constr q
+         → Proj q QT
+Yoneda δ (Total q) constr = fromNatTransformation.nat2total δ q constr
+Yoneda δ (Total+Indexed {ℐ} q) constr = fromNatTransformation.nat2totalfamily δ ℐ q constr
+Yoneda δ (Partial q) constr = fromNatTransformation.nat2partial δ q constr
 
-module toNatTransformation {ℓt} (QT : Set ℓt) where
-  Yoneda⁻¹ : ∀ {ℓr} {R : Set ℓr} {ℓx} {X : Set ℓx}
-            (q : QueryType)
-            → Proj q QT
-            → ConstrF ℓt q R X (M R QT X)
-  Yoneda⁻¹ (Total q) answer-query =
-    (map id inputs ==>-∘ λ T→O×T O→X st →
-      inj₂ (eval (map id outputs) O→X (T→O×T st)))
-    ((map id inputs) ==>-flip answer-query)
-    where open I/O-Spec q
-  Yoneda⁻¹ (Total+Indexed q) answer-query {idx} =
-    (map (_$ idx) inputs ==>-∘ λ T→O×T O→X st →
-      inj₂ (eval (map (_$ idx) outputs) O→X (T→O×T st)))
-    ((map (_$ idx) inputs) ==>-flip λ - → answer-query - {idx})
-    where open I/O-Spec q
-  Yoneda⁻¹ (Partial q) answer-query =
-    (map id inputs ==>-∘ λ T→1+O×T ret O→X st →
-      case (T→1+O×T st) of λ
-      { nothing → inj₁ ret
-      ; (just O,T) → inj₂ (eval (map id outputs) O→X O,T)
-      })
-    ((map id inputs) ==>-flip answer-query)
-    where open I/O-Spec q
+-- The converse direction: turn fields of the concrete teacher records/structs
+-- into natural transformations to `M R QT X`
+Yoneda⁻¹ : ∀ {ℓt} (QT : Set ℓt) {ℓr} {R : Set ℓr} {ℓx} {X : Set ℓx}
+          (q : QueryType)
+          → Proj q QT
+          → ConstrF ℓt q R X (M R QT X)
+Yoneda⁻¹ QT (Total q) answer-query =
+  (map id inputs ==>-∘ λ T→O×T O→X st →
+    inj₂ (eval (map id outputs) O→X (T→O×T st)))
+  ((map id inputs) ==>-flip answer-query)
+  where open I/O-Spec q
+Yoneda⁻¹ QT (Total+Indexed q) answer-query {idx} =
+  (map (_$ idx) inputs ==>-∘ λ T→O×T O→X st →
+    inj₂ (eval (map (_$ idx) outputs) O→X (T→O×T st)))
+  ((map (_$ idx) inputs) ==>-flip λ - → answer-query - {idx})
+  where open I/O-Spec q
+Yoneda⁻¹ QT (Partial q) answer-query =
+  (map id inputs ==>-∘ λ T→1+O×T ret O→X st →
+    case (T→1+O×T st) of λ
+    { nothing → inj₁ ret
+    ; (just O,T) → inj₂ (eval (map id outputs) O→X O,T)
+    })
+  ((map id inputs) ==>-flip answer-query)
+  where open I/O-Spec q

@@ -114,21 +114,19 @@ module fromNat {ℓt} (T : Set ℓt) (st₀ : T) (δ : Teacherδ T) where
   toConcrete = record
     { T = T
     ; st₀ = st₀
-    ; answer-member = Yoneda MQ membership
-    ; answer-equiv = Yoneda EQ equivalence
+    ; answer-member = Yoneda δ MQ membership
+    ; answer-equiv = Yoneda δ EQ equivalence
     }
-    where open fromNatTransformation T δ
 
 module mkTeacherGen {ℓt} (mt : MealyTeacher ℓt) where
   open import Game-Basics
   open MealyTeacher mt
-  open toNatTransformation (MealyTeacher.T mt)
 
   mkTeacherδ : Teacherδ (MealyTeacher.T mt)
   mkTeacherδ {R = R} {X = X} (membership w next) =
-    Yoneda⁻¹ MQ answer-member w next
+    Yoneda⁻¹ T MQ answer-member w next
   mkTeacherδ (equivalence hyp ret next) =
-    Yoneda⁻¹ EQ answer-equiv hyp ret next
+    Yoneda⁻¹ T EQ answer-equiv hyp ret next
     -- explicit definition:
     -- λ st → case (answer-equiv st hyp) of λ
     -- { nothing → inj₁ ret

@@ -125,12 +125,11 @@ Teacher⇒MealyTeacher : ∀ {ℓt} (t : Teacher ℓt) → MealyTeacher ℓt
 Teacher⇒MealyTeacher t = record
   { T = T
   ; st₀ = st₀
-  ; answer-output = Yoneda MQ output
-  ; answer-equiv = Yoneda EQ equivalence
+  ; answer-output = Yoneda δ MQ output
+  ; answer-equiv = Yoneda δ EQ equivalence
   }
   where
     open Teacher t
-    open fromNatTransformation T δ
 
 module Teacher-Characterization {ℓt} (teacher : MealyTeacher ℓt) where
   open MealyTeacher teacher

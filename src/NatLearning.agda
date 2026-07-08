@@ -115,7 +115,7 @@ NatQuery = (Partial ([ ℕ ] ==I/O-Spec==> [ WrongNat ]))
 -- is correct or a pair of a new successor state and the answer of type WrongNat.
 mkTeacherδ : ∀ {ℓt : Level} {T : Set ℓt} → NatTeacher-on T → Teacherδ T
 mkTeacherδ {T = T} f (guess hyp ret next) =
-  toNatTransformation.Yoneda⁻¹ T NatQuery f hyp ret next
+  Yoneda⁻¹ T NatQuery f hyp ret next
   -- explicit definition:
   -- λ st → case (f st hyp) of λ
   -- { nothing → inj₁ ret
@@ -137,7 +137,7 @@ mkTeacher teacher =
 
 mkTeacher-on⁻¹ : ∀ {ℓt : Level} {T : Set ℓt} → Teacher-on T → NatTeacher-on T
 mkTeacher-on⁻¹ {T = T} δ =
-  fromNatTransformation.Yoneda T (Teacher-on.δ δ) NatQuery guess
+  Yoneda (Teacher-on.δ δ) NatQuery guess
 -- explicit definition:
 -- mkTeacher-on⁻¹ teacher st hyp with (Teacher-on.δ teacher (guess hyp tt id) st)
 -- ... | inj₁ tt = nothing
