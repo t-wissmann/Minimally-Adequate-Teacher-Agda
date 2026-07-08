@@ -114,16 +114,21 @@ record MealyTeacher (ℓt : Level) : Set (L.suc ℓt) where
 
 open import Teacher-Characterization F MealyTeacher
 
+MQ-I/O : I/O-Spec Set
+MQ-I/O = ([ List⁺ I ] ==I/O-Spec==> [ O ])
+
+EQ-I/O : I/O-Spec Set
+EQ-I/O = [ Mealy-Machine ] ==I/O-Spec==> [ List⁺ I ]
+
 module fromNat {ℓt} (T : Set ℓt) (st₀ : T) (δ : Teacherδ T) where
   toConcrete : MealyTeacher ℓt
   toConcrete = record
     { T = T
     ; st₀ = st₀
-    ; answer-member = nat2total ([ List⁺ I ] ==I/O-Spec==> [ O ]) membership
-    ; answer-equiv = nat2partial ([ Mealy-Machine ] ==I/O-Spec==> [ List⁺ I ]) equivalence
+    ; answer-member = nat2total MQ-I/O membership
+    ; answer-equiv = nat2partial EQ-I/O equivalence
     }
     where open fromNatTransformation T δ
-
 
 mkTeacherδ : ∀ {ℓt} {T : Set ℓt}
            → (T → List⁺ I → O × T)

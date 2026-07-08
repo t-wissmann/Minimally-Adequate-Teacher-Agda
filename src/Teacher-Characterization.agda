@@ -69,11 +69,14 @@ record I/O-Spec {ℓa} (Arg : Set ℓa) : Set (suc ℓa) where
   PProj : ∀ {ℓ} → Set ℓ → (Arg → Set) → Set ℓ
   PProj T P = T → map P inputs ==> Maybe (map P outputs [×] T)
 
-data QuerySignature : Setω where
-  total : (q : I/O-Spec Set)
-          → I/O-Spec.TConstr q id
-          → ∀ {ℓ} (T : Set ℓ) → I/O-Spec.TProj q T id
-          → QuerySignature
+data QueryType : Setω where
+  -- total query:
+  Total : (q : I/O-Spec Set) → QueryType
+  -- total queries parametric in a index set:
+  Total+Indexed : {ℐ : Set} → (q : I/O-Spec (ℐ → Set)) → QueryType
+  -- partial query (one that can end the game)
+  Partial : (q : I/O-Spec Set) → QueryType
+
 
 private
   Teacherδ : ∀ {ℓt : Level} (T : Set ℓt) → Setω
