@@ -10,9 +10,10 @@ open import Data.Maybe
 open import Data.Product.Base as Σ
 open import Data.Sum as ⊎
 open import Data.Unit
+open import Data.List using ([_])
 open import Function.Base using (case_of_; id)
 open import Relation.Binary.Definitions
-open import Relation.Binary.PropositionalEquality
+open import Relation.Binary.PropositionalEquality hiding ([_])
 open import Relation.Nullary.Negation
 
 open import Utils
@@ -106,20 +107,24 @@ NatLearner : (ℓ : Level) → Set (Level.suc ℓ)
 NatLearner = Learner
 
 open TeacherNaturality F-map public
+open import Teacher-Characterization F NatTeacher
+NatQuery = (Partial ([ ℕ ] ==I/O-Spec==> [ WrongNat ]))
 
 -- In the simple example of NatLearning, a teacher is essentially a map
 -- from internal state and hypothesis to either 'nothing' if the hypothesis
 -- is correct or a pair of a new successor state and the answer of type WrongNat.
 mkTeacherδ : ∀ {ℓt : Level} {T : Set ℓt} → NatTeacher-on T → Teacherδ T
-mkTeacherδ f (guess hyp ret next) st =
-  case (f st hyp) of λ
-  { nothing → inj₁ ret
-  ; (just (wrong , st')) → inj₂ (st' , next wrong)
-  }
+mkTeacherδ {T = T} f (guess hyp ret next) =
+  toNatTransformation.Yoneda⁻¹ T NatQuery f hyp ret next
+  -- explicit definition:
+  -- λ st → case (f st hyp) of λ
+  -- { nothing → inj₁ ret
+  -- ; (just (wrong , st')) → inj₂ (st' , next wrong)
+  -- }
 
 mkTeacherδ-IsNatural : ∀ {ℓt : Level} {T : Set ℓt} → (f : NatTeacher-on T) → TeacherIsNatural (mkTeacherδ f)
-mkTeacherδ-IsNatural δ f (guess hyp ret next) st with (δ st hyp)
-... | just x = refl
+mkTeacherδ-IsNatural δ f (guess hyp _ _) st with (δ st hyp)
+... | just _ = refl
 ... | nothing = refl
 
 mkTeacher-on : ∀ {ℓt : Level} {T : Set ℓt} → NatTeacher-on T → Teacher-on T
@@ -131,9 +136,12 @@ mkTeacher teacher =
     where open NatTeacher teacher
 
 mkTeacher-on⁻¹ : ∀ {ℓt : Level} {T : Set ℓt} → Teacher-on T → NatTeacher-on T
-mkTeacher-on⁻¹ teacher st hyp with (Teacher-on.δ teacher (guess hyp tt id) st)
-... | inj₁ tt = nothing
-... | inj₂ (st' , wn) = just (wn , st')
+mkTeacher-on⁻¹ {T = T} δ =
+  fromNatTransformation.Yoneda T (Teacher-on.δ δ) NatQuery guess
+-- explicit definition:
+-- mkTeacher-on⁻¹ teacher st hyp with (Teacher-on.δ teacher (guess hyp tt id) st)
+-- ... | inj₁ tt = nothing
+-- ... | inj₂ (st' , wn) = just (wn , st')
 
 mkTeacher⁻¹ : ∀ {ℓt : Level} → Teacher ℓt → NatTeacher ℓt
 mkTeacher⁻¹ teacher = record { T = T ; st₀ = st₀ ; δ = mkTeacher-on⁻¹ teacher-on }

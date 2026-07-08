@@ -125,8 +125,8 @@ Teacher⇒MealyTeacher : ∀ {ℓt} (t : Teacher ℓt) → MealyTeacher ℓt
 Teacher⇒MealyTeacher t = record
   { T = T
   ; st₀ = st₀
-  ; answer-output = nat2field MQ output
-  ; answer-equiv = nat2field EQ equivalence
+  ; answer-output = Yoneda MQ output
+  ; answer-equiv = Yoneda EQ equivalence
   }
   where
     open Teacher t

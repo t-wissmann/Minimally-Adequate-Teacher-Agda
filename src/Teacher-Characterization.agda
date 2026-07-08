@@ -39,14 +39,6 @@ data Listω  : Setω₁ where
   [] : Listω
   _∷_ : Setω → Listω → Listω
 
-mapω : ∀ {ℓ} → {X : Set ℓ} → (X → Setω) → List X → Listω
-mapω f [] = []
-mapω f (x ∷ xs) = f x ∷ mapω f xs
-
-_ω==>ω_ : Listω → (Y : Setω) → Setω
-[] ω==>ω Y = Y
-(X ∷ cs) ω==>ω Y = X → (cs ω==>ω Y)
-
 _==>-∘_ : ∀ {ℓ ℓ'} → (args : List Set) → {Y : Set ℓ} {Y' : Set ℓ'} → (Y → Y') → (args ==> Y) → (args ==> Y')
 ([] ==>-∘ f) g = f g
 ((X ∷ XS) ==>-∘ f) g = λ (x : X) → (XS ==>-∘ f) (g x)
@@ -74,7 +66,9 @@ eval (X ∷ Args) f (x , vec) = eval Args (f x) vec
 
 record I/O-Spec {ℓa} (Arg : Set ℓa) : Set (suc ℓa) where
   -- An I/O-Specification consists of a list of input types
-  -- and a list of output types
+  -- and a list of output types.
+  -- 'Arg' is either 'Set' or 'ℐ → Set' for some index
+  -- family ℐ.
   constructor _==I/O-Spec==>_
   field
     inputs : List Arg
@@ -143,9 +137,6 @@ Proj (Total+Indexed {ℐ} q) {ℓ} TQ =
 Proj (Partial q) {ℓ} TQ =
   TQ → I/O-Spec.PProj q {ℓ} TQ id
 
-Proj′ : ∀ {ℓ} → Set ℓ → QueryType → Set ℓ
-Proj′ {ℓ} TQ q = Proj q {ℓ} TQ
-
 private
   Teacherδ : ∀ {ℓt : Level} (T : Set ℓt) → Setω
   Teacherδ T = ∀ {ℓr : Level} {R : Set ℓr} {ℓ : Level} {X : Set ℓ} → F R X → M R T X
@@ -205,12 +196,12 @@ module fromNatTransformation {ℓ} (QT : Set ℓ) (δ : Teacherδ QT) where
   -- convert the natural transformation to a record field of the concrete teacher
   -- each case uses the Yoneda-idea to inject the identity map as the
   -- continuation
-  nat2field : (q : QueryType)
+  Yoneda : (q : QueryType)
                 → Constr q
                 → Proj q QT
-  nat2field (Total q) constr = nat2total q constr
-  nat2field (Total+Indexed {ℐ} q) constr = nat2totalfamily ℐ q constr
-  nat2field (Partial q) constr = nat2partial q constr
+  Yoneda (Total q) constr = nat2total q constr
+  Yoneda (Total+Indexed {ℐ} q) constr = nat2totalfamily ℐ q constr
+  Yoneda (Partial q) constr = nat2partial q constr
 
 module toNatTransformation {ℓt} (QT : Set ℓt) where
   Yoneda⁻¹ : ∀ {ℓr} {R : Set ℓr} {ℓx} {X : Set ℓx}

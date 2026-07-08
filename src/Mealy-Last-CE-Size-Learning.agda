@@ -114,8 +114,8 @@ module fromNat {ℓt} (T : Set ℓt) (st₀ : T) (δ : Teacherδ T) where
   toConcrete = record
     { T = T
     ; st₀ = st₀
-    ; answer-member = nat2field MQ membership
-    ; answer-equiv = nat2field EQ equivalence
+    ; answer-member = Yoneda MQ membership
+    ; answer-equiv = Yoneda EQ equivalence
     }
     where open fromNatTransformation T δ
 
