@@ -57,7 +57,7 @@ record I/O-Spec {ℓa} (Arg : Set ℓa) : Set (suc ℓa) where
       map P inputs ==> ((map P outputs ==> X) → F R X)
   -- type of projections from concrete teachers
   TProj : ∀ {ℓ} → Set ℓ → (Arg → Set) → Set ℓ
-  TProj T P = T → map P inputs ==> (map P outputs [×] T)
+  TProj T P = map P inputs ==> (map P outputs [×] T)
 
   -- type of constructors for queries that can end the game:
   PConstr : (Arg → Set) → Setω
@@ -67,9 +67,9 @@ record I/O-Spec {ℓa} (Arg : Set ℓa) : Set (suc ℓa) where
   -- 
   -- type of projections from concrete teachers
   PProj : ∀ {ℓ} → Set ℓ → (Arg → Set) → Set ℓ
-  PProj T P = T → map P inputs ==> Maybe (map P outputs [×] T)
+  PProj T P = map P inputs ==> Maybe (map P outputs [×] T)
 
-data QueryType : Setω where
+data QueryType : Set₂ where
   -- total query:
   Total : (q : I/O-Spec Set) → QueryType
   -- total queries parametric in a index set:
@@ -77,6 +77,17 @@ data QueryType : Setω where
   -- partial query (one that can end the game)
   Partial : (q : I/O-Spec Set) → QueryType
 
+-- For each query type, induces constructors of the functor 'F' of certain
+-- shape:
+Constr : QueryType → Setω
+Constr (Total q) = I/O-Spec.TConstr q id
+Constr (Total+Indexed {ℐ} q) = ∀ {i : ℐ} → I/O-Spec.TConstr q (_$ i)
+Constr (Partial q) = I/O-Spec.PConstr q id
+
+Proj : QueryType → ∀ {ℓ} → Set ℓ → Set ℓ
+Proj (Total q) {ℓ} TQ = TQ → I/O-Spec.TProj q {ℓ} TQ id
+Proj (Total+Indexed {ℐ} q) {ℓ} TQ = TQ → (∀ {x : ℐ} → I/O-Spec.TProj q TQ (_$ x))
+Proj (Partial q) {ℓ} TQ = TQ → I/O-Spec.PProj q {ℓ} TQ id
 
 private
   Teacherδ : ∀ {ℓt : Level} (T : Set ℓt) → Setω
@@ -84,9 +95,11 @@ private
 
 -- Conversion functions:
 module fromNatTransformation {ℓ} (QT : Set ℓ) (δ : Teacherδ QT) where
+
+  -- nat2query : (q : QueryType) → 
   nat2total : (q : I/O-Spec Set)
               → I/O-Spec.TConstr q id
-              → I/O-Spec.TProj q QT id
+              → QT → I/O-Spec.TProj q QT id
   nat2total q query st =
     -- we first pass all the inputs to the query constructor,
     -- obtaining query+inputs, which only needs the continuation
@@ -102,7 +115,7 @@ module fromNatTransformation {ℓ} (QT : Set ℓ) (δ : Teacherδ QT) where
   
   nat2partial : (q : I/O-Spec Set)
                 → I/O-Spec.PConstr q id
-                → I/O-Spec.PProj q QT id
+                → QT → I/O-Spec.PProj q QT id
   nat2partial q query st =
     ((map id inputs) ==>-∘ λ query+inputs →
       case δ {R = ⊤} (query+inputs tt (idₙ-curried (map id outputs))) st of λ
@@ -116,8 +129,8 @@ module fromNatTransformation {ℓ} (QT : Set ℓ) (δ : Teacherδ QT) where
   nat2totalfamily : (X : Set) -- <- the index set
               → (q : I/O-Spec (X → Set))
               → (∀ {x : X} → I/O-Spec.TConstr q (_$ x))
-              → (∀ {x : X} → I/O-Spec.TProj q QT (_$ x))
-  nat2totalfamily X q query {x} st =
+              → QT → (∀ {x : X} → I/O-Spec.TProj q QT (_$ x))
+  nat2totalfamily X q query st {x} =
     -- we first pass all the inputs to the query constructor,
     -- obtaining query+inputs, which only needs the continuation
     -- as the remaining parameter. We pass the identity
@@ -131,6 +144,13 @@ module fromNatTransformation {ℓ} (QT : Set ℓ) (δ : Teacherδ QT) where
     (query {x} {R = ⊥} {X = map (_$ x) outputs [×] ⊤})
     where
       open I/O-Spec q
+
+  nat2concrete : (q : QueryType)
+                → Constr q
+                → Proj q QT
+  nat2concrete (Total q) constr = nat2total q constr
+  nat2concrete (Total+Indexed {ℐ} q) constr = nat2totalfamily ℐ q constr
+  nat2concrete (Partial q) constr = nat2partial q constr
 
 record ConcreteTeacherType : Setω where
   field

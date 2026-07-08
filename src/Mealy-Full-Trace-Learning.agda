@@ -119,8 +119,7 @@ Teacher⇒MealyTeacher : ∀ {ℓt} (t : Teacher ℓt) → MealyTeacher ℓt
 Teacher⇒MealyTeacher t = record
   { T = T
   ; st₀ = st₀
-  ; answer-output = λ st {n} →
-    nat2totalfamily ℕ ([ Vec I ] ==I/O-Spec==> [ Vec O ]) output {n} st
+  ; answer-output = nat2totalfamily ℕ ([ Vec I ] ==I/O-Spec==> [ Vec O ]) output
   ; answer-equiv = nat2partial ([ Mealy-Machine ] ==I/O-Spec==> [ List (I × O) ]) equivalence
   }
   where
