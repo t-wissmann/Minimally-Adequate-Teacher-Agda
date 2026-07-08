@@ -114,16 +114,21 @@ module ExplicitConversion where
     }
     where open Teacher t
 
+open import Teacher-Characterization F MealyTeacher
+
+-- the query types here:
+MQ = Total+Indexed ([ Vec I ] ==I/O-Spec==> [ Vec O ])
+EQ = Partial ([ Mealy-Machine ] ==I/O-Spec==> [ List (I × O) ])
+
 -- implicit conversion via the Yoneda lemma
 Teacher⇒MealyTeacher : ∀ {ℓt} (t : Teacher ℓt) → MealyTeacher ℓt
 Teacher⇒MealyTeacher t = record
   { T = T
   ; st₀ = st₀
-  ; answer-output = nat2totalfamily ℕ ([ Vec I ] ==I/O-Spec==> [ Vec O ]) output
-  ; answer-equiv = nat2partial ([ Mealy-Machine ] ==I/O-Spec==> [ List (I × O) ]) equivalence
+  ; answer-output = nat2field MQ output
+  ; answer-equiv = nat2field EQ equivalence
   }
   where
-    open import Teacher-Characterization F MealyTeacher
     open Teacher t
     open fromNatTransformation T δ
 

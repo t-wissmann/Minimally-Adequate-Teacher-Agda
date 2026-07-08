@@ -17,10 +17,29 @@ module Teacher-Characterization
        (TeacherType : ∀ ℓ → Set (suc ℓ))
        where
 
+private
+  variable
+    ℓ ℓ' : Level
+
 infix 4 _==>_
 _==>_ : ∀ {ℓ} → List Set → (Y : Set ℓ) → Set ℓ
 [] ==> Y = Y
 (X ∷ cs) ==> Y = X → cs ==> Y
+
+-- _==>′_ : ∀ {ℓ ℓ'} → List (Set ℓ) → (Y : Set (ℓ ⊔ ℓ')) → Set (ℓ ⊔ ℓ')
+-- _==>′_ xs Y = (foldr (λ X Y → X → Y)) Y xs
+
+data Listω  : Setω₁ where
+  [] : Listω
+  _∷_ : Setω → Listω → Listω
+
+mapω : ∀ {ℓ} → {X : Set ℓ} → (X → Setω) → List X → Listω
+mapω f [] = []
+mapω f (x ∷ xs) = f x ∷ mapω f xs
+
+_ω==>ω_ : Listω → (Y : Setω) → Setω
+[] ω==>ω Y = Y
+(X ∷ cs) ω==>ω Y = X → (cs ω==>ω Y)
 
 _==>-∘_ : ∀ {ℓ ℓ'} → (args : List Set) → {Y : Set ℓ} {Y' : Set ℓ'} → (Y → Y') → (args ==> Y) → (args ==> Y')
 ([] ==>-∘ f) g = f g
@@ -41,6 +60,10 @@ _[×]_ : ∀ {ℓ} → List Set → (Y : Set ℓ) → Set ℓ
 idₙ-curried : (Args : List Set) → (Args ==> (Args [×] ⊤))
 idₙ-curried [] = tt
 idₙ-curried (X ∷ XS) = λ x → (XS ==>-∘ (x ,_)) (idₙ-curried XS)
+
+eval : {X : Set ℓ} {Y : Set ℓ'} → (Args : List Set) → (Args ==> X) → (Args [×] Y) → (Y × X)
+eval [] f vec = vec , f
+eval (X ∷ Args) f (x , vec) = eval Args (f x) vec
 
 record I/O-Spec {ℓa} (Arg : Set ℓa) : Set (suc ℓa) where
   -- An I/O-Specification consists of a list of input types
@@ -88,6 +111,9 @@ Proj : QueryType → ∀ {ℓ} → Set ℓ → Set ℓ
 Proj (Total q) {ℓ} TQ = TQ → I/O-Spec.TProj q {ℓ} TQ id
 Proj (Total+Indexed {ℐ} q) {ℓ} TQ = TQ → (∀ {x : ℐ} → I/O-Spec.TProj q TQ (_$ x))
 Proj (Partial q) {ℓ} TQ = TQ → I/O-Spec.PProj q {ℓ} TQ id
+
+Proj′ : ∀ {ℓ} → Set ℓ → QueryType → Set ℓ
+Proj′ {ℓ} TQ q = Proj q {ℓ} TQ
 
 private
   Teacherδ : ∀ {ℓt : Level} (T : Set ℓt) → Setω
@@ -145,17 +171,16 @@ module fromNatTransformation {ℓ} (QT : Set ℓ) (δ : Teacherδ QT) where
     where
       open I/O-Spec q
 
-  nat2concrete : (q : QueryType)
+  -- convert the natural transformation to a record field of the concrete teacher
+  nat2field : (q : QueryType)
                 → Constr q
                 → Proj q QT
-  nat2concrete (Total q) constr = nat2total q constr
-  nat2concrete (Total+Indexed {ℐ} q) constr = nat2totalfamily ℐ q constr
-  nat2concrete (Partial q) constr = nat2partial q constr
+  nat2field (Total q) constr = nat2total q constr
+  nat2field (Total+Indexed {ℐ} q) constr = nat2totalfamily ℐ q constr
+  nat2field (Partial q) constr = nat2partial q constr
 
-record ConcreteTeacherType : Setω where
-  field
-    proj-T : ∀ {ℓ} → TeacherType ℓ → Set ℓ
-    proj-st₀ : ∀ {ℓ} → (teacher : TeacherType ℓ) → (proj-T teacher)
-
-module toNatTransformation {ℓ} (ConcreteTeacher : TeacherType ℓ) where
-  
+module toNatTransformation {ℓ} (QT : Set ℓ) where
+  -- field2nat : (q : QueryType)
+  --             → Proj q QT
+  --             → Constr q
+  -- field2nat q = {!!}

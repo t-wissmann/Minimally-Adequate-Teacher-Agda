@@ -4,7 +4,7 @@ open import Level as L
 
 open import Data.Empty
 open import Data.List.NonEmpty using (List⁺)
-open import Data.List using (_∷_; []; [_])
+open import Data.List using (_∷_; []; [_]; List)
 import Data.List.NonEmpty as L⁺
 open import Data.Nat
 open import Data.Bool hiding (T; _≤_)
@@ -114,21 +114,48 @@ record MealyTeacher (ℓt : Level) : Set (L.suc ℓt) where
 
 open import Teacher-Characterization F MealyTeacher
 
-MQ-I/O : I/O-Spec Set
-MQ-I/O = ([ List⁺ I ] ==I/O-Spec==> [ O ])
-
-EQ-I/O : I/O-Spec Set
-EQ-I/O = [ Mealy-Machine ] ==I/O-Spec==> [ List⁺ I ]
+MQ = Total ([ List⁺ I ] ==I/O-Spec==> [ O ])
+EQ = Partial ([ Mealy-Machine ] ==I/O-Spec==> [ List⁺ I ])
 
 module fromNat {ℓt} (T : Set ℓt) (st₀ : T) (δ : Teacherδ T) where
   toConcrete : MealyTeacher ℓt
   toConcrete = record
     { T = T
     ; st₀ = st₀
-    ; answer-member = nat2total MQ-I/O membership
-    ; answer-equiv = nat2partial EQ-I/O equivalence
+    ; answer-member = nat2field MQ membership
+    ; answer-equiv = nat2field EQ equivalence
     }
     where open fromNatTransformation T δ
+
+module mkTeacherGen {ℓt} (mt : MealyTeacher ℓt) where
+  open import Game-Basics
+  open MealyTeacher mt
+  private
+      QT = MealyTeacher.T mt
+  helper : ∀ {ℓr} {R : Set ℓr} {ℓx} {X : Set ℓx}
+             (inputs : List Set)
+             (outputs : List Set)
+             → (QT → outputs [×] QT)
+             → (outputs ==> X)
+             → M R T X
+  helper inputs outputs answer-query next st =
+    inj₂ (eval outputs next (answer-query st))
+
+  -- test mq eq (equivalence x ret next) st = {!!}
+  mkTeacherδ : Teacherδ (MealyTeacher.T mt)
+  mkTeacherδ {R = R} {X = X} (membership w next) =
+    helper [ List⁺ I ] [ O ] (λ - → answer-member - w) next
+    where
+      answer-query : Proj MQ QT
+      answer-query = answer-member
+      rr : M R T X
+      rr st =
+        let
+          t' : [ O ] [×] QT
+          t' = answer-query st w
+        in
+        inj₂ (eval [ O ] next t')
+  mkTeacherδ (equivalence x ret next) = {!!}
 
 mkTeacherδ : ∀ {ℓt} {T : Set ℓt}
            → (T → List⁺ I → O × T)
