@@ -104,13 +104,23 @@ record MealyTeacher (ℓt : Level) : Set (L.suc ℓt) where
     answer-member : T → List⁺ I → O × T
     answer-equiv : T → Mealy-Machine → Maybe (List⁺ I × T)
 
-open import Teacher-Characterization F MealyTeacher MealyTeacher.T
-mq : QuerySignature Set
-mq = record { inputs = List⁺ I ∷ [] ; outputs = O ∷ [] }
-  where open import Data.List
+-- open import Teacher-Characterization F MealyTeacher MealyTeacher.T
+-- mq : QuerySignature Set
+-- mq = record { inputs = List⁺ I ∷ [] ; outputs = O ∷ [] }
+--   where open import Data.List
 
 -- q : QueryType
 -- q = total mq membership MealyTeacher.answer-member
+--
+
+module fromNat {ℓt} (T : Set ℓt) (δ : Teacherδ T) where
+  Constr : Set → Set → Setω
+  Constr J U = ∀ {ℓr} {R : Set ℓr} {ℓ} {X : Set ℓ} → J → (U → X) → F R X
+  fromNat : (J : Set) (U : Set) → Constr J U → (T → J → U × T)
+  fromNat J U query st j =
+    case δ (query {R = ⊥} {X = U} j id) st of λ
+    { (inj₂ (st' , o)) → o , st' }
+
 
 mkTeacherδ : ∀ {ℓt} {T : Set ℓt}
            → (T → List⁺ I → O × T)
