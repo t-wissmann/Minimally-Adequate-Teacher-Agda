@@ -13,7 +13,7 @@ open import Data.Unit
 open import Data.Vec using (Vec)
 import Data.Vec as V
 open import Function.Base using (case_of_; id)
-open import Relation.Binary.PropositionalEquality
+open import Relation.Binary.PropositionalEquality hiding ([_])
 -- 
 module Mealy-Full-Trace-Learning (I : Set Level.0ℓ) (O : Set Level.0ℓ)  where
 
@@ -97,20 +97,36 @@ record MealyTeacher (ℓt : Level) : Set (Level.suc ℓt) where
     answer-output : T → ∀ {n} → Vec I n → Vec O n × T
     answer-equiv : T → Mealy-Machine → Maybe (List (I × O) × T)
 
+
+module ExplicitConversion where
+  Teacher⇒MealyTeacher : ∀ {ℓt} (t : Teacher ℓt) → MealyTeacher ℓt
+  Teacher⇒MealyTeacher t = record
+    { T = T
+    ; st₀ = st₀
+    ; answer-output = λ st w →
+        case δ {R = ⊥} (output w id) st of λ
+        { (inj₂ (st' , w)) → w , st'}
+    ; answer-equiv = λ st hyp →
+        case δ {R = ⊤} (equivalence hyp tt id) st of λ
+        { (inj₁ tt) → nothing
+        ; (inj₂ (st' , w)) → just (w , st')
+        }
+    }
+    where open Teacher t
+
+-- implicit conversion via the Yoneda lemma
 Teacher⇒MealyTeacher : ∀ {ℓt} (t : Teacher ℓt) → MealyTeacher ℓt
 Teacher⇒MealyTeacher t = record
   { T = T
   ; st₀ = st₀
-  ; answer-output = λ st w →
-      case δ {R = ⊥} (output w id) st of λ
-      { (inj₂ (st' , w)) → w , st'}
-  ; answer-equiv = λ st hyp →
-      case δ {R = ⊤} (equivalence hyp tt id) st of λ
-      { (inj₁ tt) → nothing
-      ; (inj₂ (st' , w)) → just (w , st')
-      }
+  ; answer-output = λ st {n} →
+    nat2totalfamily ℕ ([ Vec I ] ==I/O-Spec==> [ Vec O ]) output {n} st
+  ; answer-equiv = nat2partial ([ Mealy-Machine ] ==I/O-Spec==> [ List (I × O) ]) equivalence
   }
-  where open Teacher t
+  where
+    open import Teacher-Characterization F MealyTeacher
+    open Teacher t
+    open fromNatTransformation T δ
 
 module Teacher-Characterization {ℓt} (teacher : MealyTeacher ℓt) where
   open MealyTeacher teacher

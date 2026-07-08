@@ -15,7 +15,6 @@ open import Game-Basics
 module Teacher-Characterization
        (F : Game-Type)
        (TeacherType : ∀ ℓ → Set (suc ℓ))
-       (projT : ∀ {ℓ} → TeacherType ℓ → Set ℓ)
        where
 
 infix 4 _==>_
@@ -85,23 +84,55 @@ module fromNatTransformation {ℓ} (QT : Set ℓ) (δ : Teacherδ QT) where
   nat2total : (q : I/O-Spec Set)
               → I/O-Spec.TConstr q id
               → I/O-Spec.TProj q QT id
-  nat2total q constr st =
-    ((map id inputs) ==>-∘ λ x →
-      case δ {R = ⊥} (x (idₙ-curried (map id outputs))) st of λ
+  nat2total q query st =
+    -- we first pass all the inputs to the query constructor,
+    -- obtaining query+inputs, which only needs the continuation
+    -- as the remaining parameter. We pass the identity
+    -- to it and yields something in F R X, which then
+    -- can be passed to δ : F R X → M R X
+    ((map id inputs) ==>-∘ λ query+inputs →
+      case δ {R = ⊥} (query+inputs (idₙ-curried (map id outputs))) st of λ
       { (inj₂ (st' , o-vec)) → [×]-map {Args = map id outputs} (λ {tt → st'} ) o-vec
       } 
-    ) (constr {R = ⊥} {X = map id outputs [×] ⊤})
+    ) (query {R = ⊥} {X = map id outputs [×] ⊤})
     where open I/O-Spec q
   
   nat2partial : (q : I/O-Spec Set)
                 → I/O-Spec.PConstr q id
                 → I/O-Spec.PProj q QT id
-  nat2partial q constr st =
-    ((map id inputs) ==>-∘ λ x →
-      case δ {R = ⊤} (x tt (idₙ-curried (map id outputs))) st of λ
+  nat2partial q query st =
+    ((map id inputs) ==>-∘ λ query+inputs →
+      case δ {R = ⊤} (query+inputs tt (idₙ-curried (map id outputs))) st of λ
       { (inj₁ tt) → nothing 
       ; (inj₂ (st' , o-vec)) → just ([×]-map {Args = map id outputs} (λ {tt → st'} ) o-vec)
       } 
-    ) (constr {R = ⊤} {X = map id outputs [×] ⊤})
+    ) (query {R = ⊤} {X = map id outputs [×] ⊤})
     where open I/O-Spec q
 
+  -- the parametric version of nat2total:
+  nat2totalfamily : (X : Set) -- <- the index set
+              → (q : I/O-Spec (X → Set))
+              → (∀ {x : X} → I/O-Spec.TConstr q (_$ x))
+              → (∀ {x : X} → I/O-Spec.TProj q QT (_$ x))
+  nat2totalfamily X q query {x} st =
+    -- we first pass all the inputs to the query constructor,
+    -- obtaining query+inputs, which only needs the continuation
+    -- as the remaining parameter. We pass the identity
+    -- to it and yields something in F R X, which then
+    -- can be passed to δ : F R X → M R X
+    ((map (_$ x) inputs) ==>-∘ λ query+inputs →
+      case δ {R = ⊥} (query+inputs (idₙ-curried (map (_$ x) outputs))) st of λ
+      { (inj₂ (st' , o-vec)) → [×]-map {Args = map (_$ x) outputs} (λ {tt → st'} ) o-vec
+      } 
+    )
+    (query {x} {R = ⊥} {X = map (_$ x) outputs [×] ⊤})
+    where
+      open I/O-Spec q
+
+record ConcreteTeacherType : Setω where
+  field
+    proj-T : ∀ {ℓ} → TeacherType ℓ → Set ℓ
+    proj-st₀ : ∀ {ℓ} → (teacher : TeacherType ℓ) → (proj-T teacher)
+
+module toNatTransformation {ℓ} (ConcreteTeacher : TeacherType ℓ) where
+  

@@ -112,7 +112,7 @@ record MealyTeacher (ℓt : Level) : Set (L.suc ℓt) where
 -- q = total mq membership MealyTeacher.answer-member
 --
 
-open import Teacher-Characterization F MealyTeacher MealyTeacher.T
+open import Teacher-Characterization F MealyTeacher
 
 module fromNat {ℓt} (T : Set ℓt) (st₀ : T) (δ : Teacherδ T) where
   toConcrete : MealyTeacher ℓt
