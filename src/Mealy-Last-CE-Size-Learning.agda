@@ -145,16 +145,6 @@ module mkTeacherGen {ℓt} (mt : MealyTeacher ℓt) where
   mkTeacherδ : Teacherδ (MealyTeacher.T mt)
   mkTeacherδ {R = R} {X = X} (membership w next) =
     helper [ List⁺ I ] [ O ] (λ - → answer-member - w) next
-    where
-      answer-query : Proj MQ QT
-      answer-query = answer-member
-      rr : M R T X
-      rr st =
-        let
-          t' : [ O ] [×] QT
-          t' = answer-query st w
-        in
-        inj₂ (eval [ O ] next t')
   mkTeacherδ (equivalence x ret next) = {!!}
 
 mkTeacherδ : ∀ {ℓt} {T : Set ℓt}
