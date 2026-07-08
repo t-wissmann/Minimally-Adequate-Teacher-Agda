@@ -131,7 +131,7 @@ Teacher⇒MealyTeacher t = record
   where
     open Teacher t
 
-module Teacher-Characterization {ℓt} (teacher : MealyTeacher ℓt) where
+module Concrete⇒Nat {ℓt} (teacher : MealyTeacher ℓt) where
   open MealyTeacher teacher
   mkTeacherδ : Teacherδ T
   mkTeacherδ (output w next) =
@@ -145,12 +145,14 @@ module Teacher-Characterization {ℓt} (teacher : MealyTeacher ℓt) where
   ... | just _ = refl
   ... | nothing = refl
 
-  mkTeacher : Teacher ℓt
-  mkTeacher = record
-    { T = T
-    ; st₀ = st₀
-    ; teacher-on = record { δ = mkTeacherδ ; natural = mkTeacherδ-natural }
-    }
+mkTeacher : ∀ {ℓt} (teacher : MealyTeacher ℓt) → Teacher ℓt
+mkTeacher t = record
+  { T = T
+  ; st₀ = st₀
+  ; teacher-on = record { δ = mkTeacherδ ; natural = mkTeacherδ-natural }
+  }
+  where
+    open MealyTeacher t
+    open Concrete⇒Nat t
 
-open Teacher-Characterization
 open ExplicitWinningConditions Mealy-Full-Trace-Learning-Semantics F-map MealyTeacher mkTeacher public
