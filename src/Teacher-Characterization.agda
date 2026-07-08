@@ -19,12 +19,18 @@ module Teacher-Characterization
 
 private
   variable
-    ℓ ℓ' : Level
+    ℓr ℓ ℓ' : Level
 
 infix 4 _==>_
 _==>_ : ∀ {ℓ} → List Set → (Y : Set ℓ) → Set ℓ
 [] ==> Y = Y
 (X ∷ cs) ==> Y = X → cs ==> Y
+
+_==>-flip_ : (Args : List Set) → {Y : Set ℓ} → {X : Set ℓ'}
+             → (X → Args ==> Y)
+             → (Args ==> (X → Y))
+_==>-flip_ [] f = f
+_==>-flip_ (Z ∷ args) f = λ z → _==>-flip_ args (λ x → f x z)
 
 -- _==>′_ : ∀ {ℓ ℓ'} → List (Set ℓ) → (Y : Set (ℓ ⊔ ℓ')) → Set (ℓ ⊔ ℓ')
 -- _==>′_ xs Y = (foldr (λ X Y → X → Y)) Y xs
@@ -78,6 +84,8 @@ record I/O-Spec {ℓa} (Arg : Set ℓa) : Set (suc ℓa) where
   TConstr P =
     ∀ {ℓr : Level} {R : Set ℓr} {ℓ : Level} {X : Set ℓ} → 
       map P inputs ==> ((map P outputs ==> X) → F R X)
+  TConstr' : (Arg → Set) → (Set ℓ) → Set ℓ
+  TConstr' P X = map P inputs ==> ((map P outputs ==> X) → X)
   -- type of projections from concrete teachers
   TProj : ∀ {ℓ} → Set ℓ → (Arg → Set) → Set ℓ
   TProj T P = map P inputs ==> (map P outputs [×] T)
@@ -107,10 +115,26 @@ Constr (Total q) = I/O-Spec.TConstr q id
 Constr (Total+Indexed {ℐ} q) = ∀ {i : ℐ} → I/O-Spec.TConstr q (_$ i)
 Constr (Partial q) = I/O-Spec.PConstr q id
 
+ConstrF : ∀ ℓ' → QueryType → Set ℓr → Set ℓ → Set (ℓ' ⊔ ℓ ⊔ ℓr) → Set (ℓ' ⊔ ℓ ⊔ ℓr)
+ConstrF _ (Total q) R X Y =
+  mi inputs ==> ((mi outputs ==> X) → Y)
+  where open I/O-Spec q
+        mi = map id
+ConstrF _ (Total+Indexed {ℐ} q) R X Y =
+  ∀ {i : ℐ} → map (_$ i) inputs ==> ((map (_$ i) outputs ==> X) → Y)
+  where open I/O-Spec q
+ConstrF _ (Partial q) R X Y =
+  mi inputs ==> (R → ((mi outputs ==> X) → Y))
+  where open I/O-Spec q
+        mi = map id
+
 Proj : QueryType → ∀ {ℓ} → Set ℓ → Set ℓ
-Proj (Total q) {ℓ} TQ = TQ → I/O-Spec.TProj q {ℓ} TQ id
-Proj (Total+Indexed {ℐ} q) {ℓ} TQ = TQ → (∀ {x : ℐ} → I/O-Spec.TProj q TQ (_$ x))
-Proj (Partial q) {ℓ} TQ = TQ → I/O-Spec.PProj q {ℓ} TQ id
+Proj (Total q) {ℓ} TQ =
+  TQ → I/O-Spec.TProj q {ℓ} TQ id
+Proj (Total+Indexed {ℐ} q) {ℓ} TQ =
+  TQ → (∀ {x : ℐ} → I/O-Spec.TProj q TQ (_$ x))
+Proj (Partial q) {ℓ} TQ =
+  TQ → I/O-Spec.PProj q {ℓ} TQ id
 
 Proj′ : ∀ {ℓ} → Set ℓ → QueryType → Set ℓ
 Proj′ {ℓ} TQ q = Proj q {ℓ} TQ

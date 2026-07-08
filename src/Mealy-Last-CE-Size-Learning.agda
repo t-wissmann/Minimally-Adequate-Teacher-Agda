@@ -4,17 +4,17 @@ open import Level as L
 
 open import Data.Empty
 open import Data.List.NonEmpty using (List⁺)
-open import Data.List using (_∷_; []; [_]; List)
+open import Data.List using (_∷_; []; [_]; List; map)
 import Data.List.NonEmpty as L⁺
 open import Data.Nat
 open import Data.Bool hiding (T; _≤_)
-open import Data.Product
-open import Data.Maybe
-open import Data.Sum
+open import Data.Product hiding (map)
+open import Data.Maybe hiding (map)
+open import Data.Sum hiding (map)
 open import Data.Unit
 open import Data.Vec using (Vec)
 import Data.Vec as V
-open import Function.Base using (case_of_; id)
+open import Function.Base using (case_of_; id; _$_)
 open import Relation.Binary.PropositionalEquality hiding ([_])
 -- 
 module Mealy-Last-CE-Size-Learning (I : Set L.0ℓ) (O : Set L.0ℓ)  where
@@ -141,11 +141,47 @@ module mkTeacherGen {ℓt} (mt : MealyTeacher ℓt) where
   helper inputs outputs answer-query next st =
     inj₂ (eval outputs next (answer-query st))
 
+  xhelper : ∀ {ℓr} {R : Set ℓr} {ℓx} {X : Set ℓx}
+            (q : QueryType)
+            → Proj q QT
+            → ConstrF ℓt q R X (M R QT X)
+  xhelper (Total q) answer-query =
+    (map id inputs ==>-∘ λ T→O×T O→X st →
+      inj₂ (eval (map id outputs) O→X (T→O×T st)))
+    ((map id inputs) ==>-flip answer-query)
+    where open I/O-Spec q
+  xhelper (Total+Indexed q) answer-query {idx} =
+    (map (_$ idx) inputs ==>-∘ λ T→O×T O→X st →
+      inj₂ (eval (map (_$ idx) outputs) O→X (T→O×T st)))
+    ((map (_$ idx) inputs) ==>-flip λ - → answer-query - {idx})
+    where open I/O-Spec q
+  xhelper (Partial q) answer-query =
+    (map id inputs ==>-∘ λ T→1+O×T ret O→X st →
+      case (T→1+O×T st) of λ
+      { nothing → inj₁ ret
+      ; (just O,T) → inj₂ (eval (map id outputs) O→X O,T)
+      })
+    ((map id inputs) ==>-flip answer-query)
+    where open I/O-Spec q
+
+  -- helper' : ∀ {ℓr} {R : Set ℓr} {ℓx} {X : Set ℓx}
+  --            (inputs : List Set)
+  --            (outputs : List Set)
+  --            → (QT → Maybe (outputs [×] QT))
+  --            → (outputs ==> X)
+  --            → M R T X
+  -- helper' inputs outputs answer-query next st =
+  --   {!!} -- inj₂ (eval outputs next (answer-query st))
+
   -- test mq eq (equivalence x ret next) st = {!!}
   mkTeacherδ : Teacherδ (MealyTeacher.T mt)
   mkTeacherδ {R = R} {X = X} (membership w next) =
-    helper [ List⁺ I ] [ O ] (λ - → answer-member - w) next
-  mkTeacherδ (equivalence x ret next) = {!!}
+    xhelper MQ answer-member w next
+    -- helper [ List⁺ I ] [ O ] (λ - → answer-member - w) next
+  mkTeacherδ (equivalence hyp ret next) =
+    xhelper EQ answer-equiv hyp ret next
+    -- helper' [ Mealy-Machine ] [ List⁺ I ]
+    --   (λ - → answer-equiv - x) next
 
 mkTeacherδ : ∀ {ℓt} {T : Set ℓt}
            → (T → List⁺ I → O × T)
