@@ -62,9 +62,14 @@ import DFALearning
 import DFA-Examples.Enumerator
 import DFA-CE-Size-Learning
 import DFA-Restricted-Learning
+
 -- A proof that in the restricted DFA setting
 -- (without counterexamples but only a yes/no), learning with
 -- a polynomial bound on queries is not possible:
+-- 
+import Fin-Pigeonhole-Principle
+import DFA-Examples.Password-DFA
+import Polynomial-vs-Exponential-Growth
 import DFA-Examples.DFA-Restricted-Bound
 
 -- Mealy machines:
