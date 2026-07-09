@@ -1,16 +1,7 @@
 {-# OPTIONS --safe #-}
 
--- ----------------------------------------
--- Formalized Run-Time Analysis of Active Learning -- Coalgebraically in Agda
--- ----------------------------------------
--- The source tarball with all source and html files can be downloaded via:
--- 
--- https://arxiv.org/src/⟨ARXIVID⟩v1
--- 
--- where ⟨ARXIVID⟩ is the identifier of this arxiv article (is not known
--- to the uploader prior to uploading version 1)
+-- For a summary of the main results, see here:
 
--- For the main results, see here:
 
 import Auxiliary-Definitions
 import Finite
