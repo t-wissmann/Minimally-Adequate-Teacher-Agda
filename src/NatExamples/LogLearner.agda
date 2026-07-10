@@ -17,7 +17,7 @@ open import Utils
 
 module NatExamples.LogLearner where
 
--- A learner that guesses a secret k within 2 + 2 * log(k) steps.
+-- A learner that guesses a secret k within 3 + 2 * log(k) steps.
 
 bound : ℕ → ℕ
 bound sec = 3 + ⌊log₂ sec ⌋ + ⌊log₂ sec ⌋
