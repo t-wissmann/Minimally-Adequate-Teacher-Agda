@@ -92,23 +92,27 @@ record DFATeacher (ℓt : Level) : Set (Level.suc ℓt) where
     answer-equiv : T → DFA → Maybe (List A × T)
 
 open import Teacher-Characterization F DFATeacher
--- The query types
+
 MQ = Total ([ List A ] ==I/O-Spec==> [ Bool ])
 EQ = Partial ([ DFA ] ==I/O-Spec==> [ List A ])
-
-module Explicit-Definition-If-Teacher-Characterization-Is-Not-Used where
-  mkTeacherδ : ∀ {ℓt} {T : Set ℓt} → (T → List A → Bool × T) → (T → DFA → Maybe (List A × T)) → Teacherδ T
-  mkTeacherδ member equiv (membership w next) st with (member st w)
-  ... | b , st' = inj₂ (st' , next b)
-  mkTeacherδ member equiv (equivalence hyp ret next) st with (equiv st hyp)
-  ... | just (w , st') = inj₂ (st' , (next w))
-  ... | nothing = inj₁ ret
 
 mkTeacherδ : ∀ {ℓt} (t : DFATeacher ℓt) → Teacherδ (DFATeacher.T t)
 mkTeacherδ t (membership w next) =
   Yoneda⁻¹ (DFATeacher.T t) MQ (DFATeacher.answer-member t) w next
 mkTeacherδ t (equivalence hyp ret next) =
   Yoneda⁻¹ (DFATeacher.T t) EQ (DFATeacher.answer-equiv t) hyp ret next
+
+
+module Explicit-Definition-If-Teacher-Characterization-Is-Not-Used where
+  -- This definition is never used. It is only exists to illustrate
+  -- what above abstract definition of mkTeacherδ instantiates to:
+  mkTeacherδ-explicit : ∀ {ℓt} {T : Set ℓt} → (T → List A → Bool × T) → (T → DFA → Maybe (List A × T)) → Teacherδ T
+  mkTeacherδ-explicit member equiv (membership w next) st with (member st w)
+  ... | b , st' = inj₂ (st' , next b)
+  mkTeacherδ-explicit member equiv (equivalence hyp ret next) st with (equiv st hyp)
+  ... | just (w , st') = inj₂ (st' , (next w))
+  ... | nothing = inj₁ ret
+
 
 mkTeacherδ-natural : ∀ {ℓt} {t : DFATeacher ℓt} → TeacherIsNatural (mkTeacherδ t)
 mkTeacherδ-natural f (membership w next) st = refl
