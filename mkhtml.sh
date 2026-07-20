@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 target="${1:-_html/}"
-cp custom-agda.css "$target"
+cp custom-agda.css "$target/"
 agda --html --html-highlight=code --highlight-occurrences --css=custom-agda.css --html-dir="$target" src/index.agda
 
 # Patch HTML files:
@@ -29,7 +29,9 @@ for filepath in "$target"/*.html ; do
   <div class="toolbar">
     <a href="index.html"> ⟨ Index</a>
     | Module <span class="title">$modulepath</span>
+    <!--
     | <a href="run-time-active-learning-agda.tar.gz">Download run-time-active-learning-agda.tar.gz</a>
+    -->
   </div>
   <pre class="Agda">${codecontent}</pre></body></html>
 EOF
