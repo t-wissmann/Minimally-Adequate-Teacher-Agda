@@ -98,8 +98,8 @@ EQ = Partial ([ DFA ] ==I/O-Spec==> [ List A ])
 
 mkTeacherδ : ∀ {ℓt} (t : DFATeacher ℓt) → Teacherδ (DFATeacher.T t)
 mkTeacherδ t q = case q of λ
-  { (membership w next) →        Yoneda⁻¹ (T t) MQ (answer-member t) w next
-  ; (equivalence hyp ret next) → Yoneda⁻¹ (T t) EQ (answer-equiv t) hyp ret next
+  { (membership w next) →        Yoneda⁻¹ _ MQ (answer-member t) w next
+  ; (equivalence hyp ret next) → Yoneda⁻¹ _ EQ (answer-equiv t) hyp ret next
   }
   where open DFATeacher
 
