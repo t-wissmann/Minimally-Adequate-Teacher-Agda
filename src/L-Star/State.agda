@@ -119,8 +119,8 @@ record Partial-Table : Set where
         { (yes se∈dom) → just (observe (_ ∈⊣ se∈dom))
         ; (no _) → nothing }
 
-  Cells-Filled = ∀ (s : S ⊎ S·I) (e : E) → Is-just (δₚ s e)
-  Cells-Missing = Σ[ s ∈ S ⊎ S·I ] Σ[ e ∈ E ] Is-nothing (δₚ s e)
+  Cells-Filled = ∀ (s : S ⊎ S·I) (e : E) → to-w s ++ to-w e ∈ dom
+  Cells-Missing = Σ[ s ∈ S ⊎ S·I ] Σ[ e ∈ E ] (to-w s ++ to-w e ∉ dom)
 
   dec-Cells : Cells-Missing ⊎ Cells-Filled
   dec-Cells =
@@ -131,13 +131,15 @@ record Partial-Table : Set where
       (do
       s ← foreach-finite Element-Finite
       e ← foreach-finite Element-Finite
-      dec²-Maybe (δₚ (inj₁ s) e))
+      dec² (_ ∈? dom)
+      )
       (do
       dec²-∀×
       s ← foreach-finite Element-Finite
       i ← foreach-finite fin-I
       e ← foreach-finite Element-Finite
-      dec²-Maybe (δₚ (inj₂ (s , i)) e))
+      dec² (_ ∈? dom)
+      )
 
 
 record Filled-Table : Set where
@@ -149,7 +151,7 @@ record Filled-Table : Set where
     table-filled : Cells-Filled
 
   -- since all cells are filled, we can strengthen δₚ to a total map:
-  -- δ : S+S·I → E → O
-  -- δ s e with = {!From-just!}
+  δ : S+S·I → E → O
+  δ s e = observe ((to-w s ++ to-w e) ∈⊣ table-filled s e)
 
 
