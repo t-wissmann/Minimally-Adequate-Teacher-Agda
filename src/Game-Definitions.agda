@@ -45,6 +45,11 @@ record GameSemantics : Setω where
     -- And if we project the predicate away, we again reobtain the original query:
     proj₁∘F∀elim : {ℓr : Level} {R : Set ℓr} {ℓ ℓ' : Level} {X : Set ℓ} → {query : F R X} → {P : X → Set ℓ'} → (res : query ⊧F∀ P) → F-map proj₁ (F∀-elim query res) ≡ query
 
+-- A function of the type Extract-Hypothesis can be used to extract
+-- the teacher's secret from a correct learning algorithm, regardless of
+-- what the learner chooses R to be.
+Extract-Hypothesis : Setω
+Extract-Hypothesis = {ℓr : Level} {R : Set ℓr} {ℓ : Level} {X : Set ℓ} → F R X → F (R × 𝔻) X
 
 -- A student/learner with internal state set C is an F-coalgebra:
 -- in each state q in C it determines some query 'F C' with successor
