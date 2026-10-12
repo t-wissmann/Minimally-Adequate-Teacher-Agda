@@ -219,6 +219,7 @@ module _ {a : Level} {A : Set a} where
       (λ {refl → refl }) (λ { refl → refl})
       (same-element? {l} (e1 ∈⊣ c1) (e2 ∈⊣ c2))
 
+
 -- record FinitePred {a b : Level} {X : Set a} (P : Pred X b) : Set (a ⊔ b) where
 --   -- the property of a predicate P holding for only finitely many
 --   -- values
