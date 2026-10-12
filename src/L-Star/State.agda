@@ -154,4 +154,16 @@ record Filled-Table : Set where
   δ : S+S·I → E → O
   δ s e = observe ((to-w s ++ to-w e) ∈⊣ table-filled s e)
 
+  row : S+S·I → List O
+  row s = Data.List.map (λ e → δ s e) (list-elements E-elems)
+
+  _∼_ : S+S·I → S+S·I → Set
+  _∼_ v w = row v ≡ row w
+
+  Consistent = ∀ (v w : S)
+               → (inj₁ v) ∼ (inj₁ w)
+               → ∀ i → (inj₂ (v , i)) ∼ (inj₂ (w , i))
+  -- Inconsistent = ∃[ v ] ∃[ w ] (inj₁ v) ∼ (inj₁ w) × ∃[ i ] ∃[ e ] output (inj₂ (v , i)) e ≢ output (inj₂ (w , i)) e
+
+
 
