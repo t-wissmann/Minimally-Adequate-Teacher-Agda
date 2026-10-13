@@ -15,6 +15,7 @@ import ListBisect
 import Utils
 import Polynomial-vs-Exponential-Growth
 import Dec2 -- Heterogenous Decidability
+import MAT-Query-Counter
 
 -- Automata models:
 import Mealy
