@@ -37,5 +37,6 @@ M-map f MTX t = ⊎.map₂ (Σ.map₂ f) (MTX t)
 record Query-Counter (F : Game-Type) : Setω where
   field
     Counter : Set
+    0ᶜ : Counter
     _+ᶜ_ : Counter → Counter → Counter
     #F : {ℓr : Level} {R : Set ℓr} {ℓ : Level} {X : Set ℓ} → F R X → Counter

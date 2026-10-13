@@ -113,6 +113,7 @@ module TeacherNaturality (F-map : Functorial F) where
 
 module Game (sem : GameSemantics) {ℓr : Level} {R : Set ℓr} {ℓ} {C : Set ℓ} {ℓt : Level} {T : Set ℓt} (teacher : Teacherδ T) (learner : Learnerδ R C) where
   open GameSemantics sem
+  open Query-Counter counter
   -- The definition of the game: with the teacher and the learner in respective states t and l,
   -- the learner first makes a move to a query that is then responded by the teacher
   game-step : T × C → R ⊎ (T × C)
@@ -141,6 +142,13 @@ module Game (sem : GameSemantics) {ℓr : Level} {R : Set ℓr} {ℓ} {C : Set �
     ; (inj₂ (t' , _∈response , l')) →
       λ x → x ∈response × still-possible (t' , l') r x
     }
+
+  cost : T × C → ℕ → Counter
+  cost q zero = 0ᶜ
+  cost (t , l) (suc r) = #F (learner l) +ᶜ (case game-step (t , l) of λ
+    { (inj₁ _) → 0ᶜ
+    ; (inj₂ q') → cost q' r
+    })
 
   -- The following property states that in the state q of the game (i.e. teacher
   -- and learner state), the learner within the next r rounds, if the hidden

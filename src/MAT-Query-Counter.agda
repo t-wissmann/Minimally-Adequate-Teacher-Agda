@@ -33,6 +33,7 @@ mkMAT-Counter #F = record
   { Counter = MAT-Counter
   ; _+ᶜ_ = _+mat_
   ; #F = #F
+  ; 0ᶜ = record { #MQ = 0 ; #EQ = 0 }
   }
 
 -- record Query-Counter (F : Game-Type) : Setω where

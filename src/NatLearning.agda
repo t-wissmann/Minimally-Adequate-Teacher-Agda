@@ -87,6 +87,7 @@ NatLearning-Semantics = record
   ; proj₁∘F∀elim = proj₁∘F∀elim
   ; counter = record
     { Counter = ℕ
+    ; 0ᶜ = 0
     ; _+ᶜ_ = _+_
     ; #F = λ {ℓr} {R} {ℓ} {X} z → 1
     }
