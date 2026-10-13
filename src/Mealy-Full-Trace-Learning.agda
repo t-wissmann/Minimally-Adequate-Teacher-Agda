@@ -14,6 +14,7 @@ open import Data.Vec using (Vec)
 import Data.Vec as V
 open import Function.Base using (case_of_; id)
 open import Relation.Binary.PropositionalEquality hiding ([_])
+open import MAT-Query-Counter
 -- 
 module Mealy-Full-Trace-Learning (I : Set Level.0ℓ) (O : Set Level.0ℓ)  where
 
@@ -86,6 +87,7 @@ Mealy-Full-Trace-Learning-Semantics = record
   ; _⊧F∀_ = _⊧F∀_
   ; F∀-elim = F∀-elim
   ; proj₁∘F∀elim = proj₁∘F∀elim
+  ; counter = mkMAT-Counter λ { (output w next) → #MQ++ ; (equivalence x ret next) → #EQ++ }
   }
 
 -- The explicit definition of a teacher for the Mealy learning game:

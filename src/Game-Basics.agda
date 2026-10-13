@@ -32,3 +32,10 @@ M R T X = T → (R ⊎ (T × X))
 M-map : ∀ {ℓt ℓr ℓ : Level} {R : Set ℓr} {T : Set ℓt} → {X : Set ℓ} → {ℓ' : Level} → {Y : Set ℓ'} → (X → Y) → (M R T X → M R T Y)
 M-map f MTX t = ⊎.map₂ (Σ.map₂ f) (MTX t)
 
+
+-- Counting queries
+record Query-Counter (F : Game-Type) : Setω where
+  field
+    Counter : Set
+    _+ᶜ_ : Counter → Counter → Counter
+    #F : {ℓr : Level} {R : Set ℓr} {ℓ : Level} {X : Set ℓ} → F R X → Counter

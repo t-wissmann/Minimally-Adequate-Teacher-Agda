@@ -85,6 +85,11 @@ NatLearning-Semantics = record
   ; _⊧F∀_ = _⊧F∀_
   ; F∀-elim = F∀-elim
   ; proj₁∘F∀elim = proj₁∘F∀elim
+  ; counter = record
+    { Counter = ℕ
+    ; _+ᶜ_ = _+_
+    ; #F = λ {ℓr} {R} {ℓ} {X} z → 1
+    }
   }
 
 -- The explicit definition of a teacher with internal states T:

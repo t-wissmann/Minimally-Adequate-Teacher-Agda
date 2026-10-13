@@ -17,6 +17,7 @@ open import Game-Basics
 module Game-Definitions {ℓd : Level} (𝔻 : Set ℓd) (F : Game-Type) where
 -- Games for learning something from the set 𝔻
 -- for which games have the outcome R
+    
 
 record GameSemantics : Setω where
   field
@@ -44,6 +45,9 @@ record GameSemantics : Setω where
 
     -- And if we project the predicate away, we again reobtain the original query:
     proj₁∘F∀elim : {ℓr : Level} {R : Set ℓr} {ℓ ℓ' : Level} {X : Set ℓ} → {query : F R X} → {P : X → Set ℓ'} → (res : query ⊧F∀ P) → F-map proj₁ (F∀-elim query res) ≡ query
+
+    counter : Query-Counter F
+
 
 -- A function of the type Extract-Hypothesis can be used to extract
 -- the teacher's secret from a correct learning algorithm, regardless of

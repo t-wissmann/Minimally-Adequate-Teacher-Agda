@@ -11,6 +11,7 @@ open import Data.Sum
 open import Data.Unit
 open import Function.Base using (case_of_; id)
 open import Relation.Binary.PropositionalEquality hiding ([_])
+open import MAT-Query-Counter
 
 module DFALearning (A : Set Level.0ℓ)  where
 open import DFA A
@@ -79,6 +80,7 @@ DFALearning-Semantics = record
   ; _⊧F∀_ = _⊧F∀_
   ; F∀-elim = F∀-elim
   ; proj₁∘F∀elim = proj₁∘F∀elim
+  ; counter = mkMAT-Counter λ { (membership w next) → #MQ++ ; (equivalence x ret next) → #EQ++ }
   }
 
 

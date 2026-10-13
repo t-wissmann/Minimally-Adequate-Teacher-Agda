@@ -16,6 +16,7 @@ open import Data.Vec using (Vec)
 import Data.Vec as V
 open import Function.Base using (case_of_; id; _$_)
 open import Relation.Binary.PropositionalEquality hiding ([_])
+open import MAT-Query-Counter
 -- 
 module Mealy-Last-CE-Size-Learning (I : Set L.0ℓ) (O : Set L.0ℓ)  where
 
@@ -92,6 +93,7 @@ Mealy-Last-CE-Size-Learning-Semantics = record
   ; _⊧F∀_ = _⊧F∀_
   ; F∀-elim = F∀-elim
   ; proj₁∘F∀elim = proj₁∘F∀elim
+  ; counter = mkMAT-Counter λ { (membership w next) → #MQ++ ; (equivalence x ret next) → #EQ++ }
   }
 
 -- The explicit definition of a teacher for this game: a membership query
