@@ -104,6 +104,9 @@ record Partial-Table : Set where
     -- length of the longest counterexample processed so far
     m : ℕ
 
+    S-prefix-closed : PrefixClosed S-elems
+    -- E-suffix-closed : SuffixClosed E-elems
+
   open Observations 𝒯 public
 
   S = Element S-elems
