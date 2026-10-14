@@ -110,6 +110,12 @@ record Partial-Table : Set where
 
   open Observations 𝒯 public
 
+  #MQ : ℕ
+  #MQ = L.length dom
+
+  -- #EQ : ℕ
+  -- #EQ = ? -- TODO
+
   S = Element S-elems
   E = Element E-elems
 
@@ -208,6 +214,7 @@ check-missing-cells t with (Partial-Table.dec-Cells t)
 ... | inj₁ cell-missing _ = Fill-Necessary t cell-missing
 ... | inj₂ table-filled _ = Full-Table (record { partial-table = t ; table-filled = table-filled })
 
+-- Initially, S = E = { ε }
 init-L*-State : L*-State
 init-L*-State = check-missing-cells t
   where
@@ -215,7 +222,7 @@ init-L*-State = check-missing-cells t
     t = record
         { 𝒯 = record { dom = [] ; observe = λ () }
         ; S-elems = [] ∷ []
-        ; E-elems = [] ∷ []
+        ; E-elems = [] ∷ [] -- TODO: E initially I?
         ; m = 0
         ; S-prefix-closed = [[]]
         ; E-suffix-closed = [[]]
