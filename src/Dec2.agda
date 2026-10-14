@@ -122,36 +122,19 @@ dec²-∀× : ∀ {a b p q : Level} {A : Set a} {B : Set b} {P : A × B → Set 
 dec²-∀× (inj₁ curried) = inj₁ (λ (x , y) → curried x y)
 dec²-∀× (inj₂ (x , y , Qxy)) = inj₂ ((x , y) , Qxy)
 
-module dec²-⊎-do where
-  -- do-notation for decision procedures for ⊎
-  _>>=_ : ∀ {a ¬a b ¬b ℓ : Level}
-            {X : Set ℓ}
-            {A : X → Set a} {¬A : X → Set ¬a}
-            {B : Set b} {¬B : Set ¬b}
-            → ((∀ x → A x ⊎ ¬A x) → B ⊎ ¬B)
-            → ((∀ x → A x ⊎ ¬A x) → B ⊎ ¬B)
-  _>>=_ f x = f x
-  _>>_ : ∀ {a ¬a b ¬b : Level}
-            {A : Set a} {¬A : Set ¬a}
-            {B : Set b} {¬B : Set ¬b}
-            → (A ⊎ ¬A → B ⊎ ¬B)
-            → (A ⊎ ¬A → B ⊎ ¬B)
-  _>>_ f x = f x
-
 module dec²-do where
   -- do-notation for decision procedures _⊍_
-  _>>=_ : ∀ {a ¬a b ¬b ℓ : Level}
-            {X : Set ℓ}
-            {A : X → Set a} {¬A : X → Set ¬a}
-            {B : Set b} {¬B : Set ¬b}
-            → ((∀ x → A x ⊍ ¬A x) → B ⊍ ¬B)
-            → ((∀ x → A x ⊍ ¬A x) → B ⊍ ¬B)
+  _>>=_ : ∀ {a b : Level}
+            {A : Set a}
+            {B : Set b}
+            → (A → B)
+            → (A → B)
   _>>=_ f x = f x
-  _>>_ : ∀ {a ¬a b ¬b : Level}
-            {A : Set a} {¬A : Set ¬a}
-            {B : Set b} {¬B : Set ¬b}
-            → (A ⊍ ¬A → B ⊍ ¬B)
-            → (A ⊍ ¬A → B ⊍ ¬B)
+  _>>_ : ∀ {a b : Level}
+            {A : Set a}
+            {B : Set b}
+            → (A → B)
+            → (A → B)
   _>>_ f x = f x
 
 foreach-list : ∀ {a ¬a ℓ : Level}
