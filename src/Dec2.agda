@@ -44,6 +44,7 @@ private
     ¬B : Set ¬b
     
 
+infixr 1 _⊍_
 data _⊍_ (A : Set a) (¬A : Set ¬a) : Set (a ⊔ ¬a) where
   inj₁ : A → (¬ ¬A) → A ⊍ ¬A
   inj₂ : ¬A → (¬ A) → A ⊍ ¬A
@@ -85,9 +86,9 @@ from-Is-just {m = Maybe.just x} _ = x
 
 
 -- richer decision combinators:
-dec² : ∀ {p} {P : Set p} → Dec P → P ⊎ ¬ P
-dec² (yes p) = inj₁ p
-dec² (no ¬p) = inj₂ ¬p
+dec² : Dec A → A ⊍ ¬ A
+dec² (yes p) = inj₁ p (λ ¬p → ¬p p)
+dec² (no ¬p) = inj₂ ¬p ¬p
 
 →-dec² : ∀ {a} {b} {A : Set a} {B nB : Set b} → Dec A → (B ⊎ nB) → (A → B) ⊎ (A × nB)
 →-dec² (no ¬a) _ = inj₁ (λ a → ⊥-elim (¬a a))
