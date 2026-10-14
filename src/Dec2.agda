@@ -35,12 +35,41 @@ open import Finite
 
 module Dec2 where
 
+private
+  variable
+    a ¬a b ¬b ℓ : Level
+    A : Set a
+    ¬A : Set ¬a
+    B : Set b
+    ¬B : Set ¬b
+    
 
+data _⊍_ (A : Set a) (¬A : Set ¬a) : Set (a ⊔ ¬a) where
+  inj₁ : A → (¬ ¬A) → A ⊍ ¬A
+  inj₂ : ¬A → (¬ A) → A ⊍ ¬A
 
+to-⊎ : A ⊍ ¬A → A ⊎ ¬A
+to-⊎ (inj₁ x _) = inj₁ x
+to-⊎ (inj₂ y _) = inj₂ y
+
+⊍-swap : A ⊍ ¬A → ¬A ⊍ A
+⊍-swap (inj₁ x ¬y) = inj₂ x ¬y
+⊍-swap (inj₂ y ¬x) = inj₁ y ¬x
+
+⊍-proj₁ : A ⊍ ¬A → Dec A
+⊍-proj₁ (inj₁ x _) = yes x
+⊍-proj₁ (inj₂ _ x) = no x
+
+⊍-proj₂ : A ⊍ ¬A → Dec ¬A
+⊍-proj₂ x = ⊍-proj₁ (⊍-swap x)
 
 dec²-Maybe : ∀ {a} {A : Set a} (m : Maybe A) → Is-just m ⊎ Is-nothing m
 dec²-Maybe (Maybe.just x) = inj₁ (Maybe-Any.just tt)
 dec²-Maybe nothing = inj₂ Maybe-All.nothing
+
+dec²-Maybe' : ∀ (m : Maybe A) → Is-just m ⊍ Is-nothing m
+dec²-Maybe' (Maybe.just x) = inj₁ (Maybe-Any.just tt) λ { (Maybe-All.just ()) }
+dec²-Maybe' nothing = inj₂ Maybe-All.nothing λ ()
 
 Is-just¬nothing : ∀ {a} {A : Set a} {m : Maybe A} → (Is-just m) → ¬ Is-nothing m
 Is-just¬nothing {m = Maybe.just x} j (Maybe-All.just ())
@@ -64,6 +93,11 @@ dec² (no ¬p) = inj₂ ¬p
 →-dec² (no ¬a) _ = inj₁ (λ a → ⊥-elim (¬a a))
 →-dec² _ (inj₁ b) = inj₁ (λ _ → b)
 →-dec² (yes a) (inj₂ ¬b) = inj₂ (a , ¬b)
+
+→-dec²' : Dec A → (B ⊍ ¬B) → (A → B) ⊍ (A × ¬B)
+→-dec²' (no ¬a) _ = inj₁ (λ a → ⊥-elim (¬a a)) (λ z → ¬a (z .proj₁))
+→-dec²' _ (inj₁ b b') = inj₁ (λ z → b) (λ z → b' (z .proj₂))
+→-dec²' (yes a) (inj₂ ¬b ¬b') = inj₂ (a , ¬b) (λ z → ¬b' (z a))
 
 dec²-∀⊎ : ∀ {a b p q : Level} {A : Set a} {B : Set b} {P : A ⊎ B → Set p} {Q : A ⊎ B → Set q}
           → (∀ x → P (inj₁ x)) ⊎ (∃[ x ] Q (inj₁ x))

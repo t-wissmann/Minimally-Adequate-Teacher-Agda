@@ -157,13 +157,29 @@ record Filled-Table : Set where
   row : S+S·I → List O
   row s = Data.List.map (λ e → δ s e) (list-elements E-elems)
 
+  _·_ : S → I → S+S·I
+  s · i = inj₂ (s , i)
+
   _∼_ : S+S·I → S+S·I → Set
-  _∼_ v w = row v ≡ row w
+  _∼_ v w = ∀ e → δ v e ≡ δ w e
 
   Consistent = ∀ (v w : S)
                → (inj₁ v) ∼ (inj₁ w)
-               → ∀ i → (inj₂ (v , i)) ∼ (inj₂ (w , i))
-  -- Inconsistent = ∃[ v ] ∃[ w ] (inj₁ v) ∼ (inj₁ w) × ∃[ i ] ∃[ e ] output (inj₂ (v , i)) e ≢ output (inj₂ (w , i)) e
+               → ∀ i → (v · i) ∼ (w · i)
+  Inconsistent = ∃[ v ] ∃[ w ]
+                 (inj₁ v) ∼ (inj₁ w)
+                 × ∃[ i ] ∃[ e ] δ (v · i) e ≢ δ (w · i) e
+
+  dec-concsistent : Consistent ⊎ Inconsistent
+  dec-concsistent = let open dec²-do in do
+    v ← foreach-finite Element-Finite
+    w ← foreach-finite Element-Finite
+    →-dec² (do
+      -- decide whether: (inj₁ v) ∼ (inj₁ w)
+      -- e ← foreach-finite Element-Finite
+      {!!}
+      )
+    {!→-dec² ? ?!}
 
 
 
