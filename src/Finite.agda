@@ -7,6 +7,7 @@ open import Data.Fin.Properties using (suc-injective)
 open import Data.List
 import Data.List.Properties
 open import Data.Nat using (ℕ)
+open import Data.Sum using (_⊎_; inj₁; inj₂)
 import Data.Nat as Nat
 open import Data.Product using (Σ; _,_; ∃-syntax; _×_)
 open import Data.List.Relation.Unary.Any using (index)
@@ -14,7 +15,9 @@ open import Data.List.Relation.Unary.All using (All)
 import Data.List.Relation.Unary.Any as Any
 open import Data.List.Relation.Unary.Any.Properties using (lookup-index)
 open import Data.List.Membership.Propositional
-open import Data.List.Membership.Propositional.Properties using (∈-map⁺; ∈-lookup)
+open import Data.List.Membership.Propositional.Properties
+  using (∈-++⁺ˡ; ∈-++⁺ʳ; ∈-map⁺; ∈-cartesianProduct⁺; ∈-lookup)
+
 open import Relation.Unary using (Pred)
 open import Relation.Binary using (DecidableEquality)
 open import Relation.Nullary.Decidable.Core
@@ -25,6 +28,12 @@ open import Relation.Binary.PropositionalEquality as ≡
 open import Relation.Binary.PropositionalEquality.Core using (_≡_; sym; refl)
 
 module Finite where
+
+private
+  variable
+    a b : Level
+    A : Set a
+    B : Set b
 
 module MemberToIndex {ℓ : Level} {X : Set ℓ} where
   index-of-member : {x : X} (l : List X) → (x ∈ l) → Fin (length l)
@@ -108,6 +117,25 @@ record FiniteType {ℓ : Level} (X : Set ℓ) : Set ℓ where
       h _ (Any.here refl) = Any.here Px
       h (_ ∷ xs) (Any.there x∈xs) = Any.there (h xs x∈xs)
 
+_⊎[FiniteType]_ : FiniteType A → FiniteType B → FiniteType (A ⊎ B)
+_⊎[FiniteType]_ fin-A fin-B = record
+  { elements = map inj₁ (elements fin-A) ++ map inj₂ (elements fin-B)
+  ; all-enumerated = λ
+    { (inj₁ a) → ∈-++⁺ˡ (∈-map⁺ inj₁ (all-enumerated fin-A a))
+    ; (inj₂ b) → ∈-++⁺ʳ _ (∈-map⁺ inj₂ (all-enumerated fin-B b))
+    }
+  }
+  where open FiniteType
+
+_×[FiniteType]_ : FiniteType A → FiniteType B → FiniteType (A × B)
+_×[FiniteType]_ fin-A fin-B = record
+  { elements = cartesianProduct (elements fin-A) (elements fin-B)
+  ; all-enumerated = λ (a , b) →
+             ∈-cartesianProduct⁺
+               (all-enumerated fin-A a)
+               (all-enumerated fin-B b)
+  }
+  where open FiniteType
 
 -- Given a list that enumerates every element of X, we can turn it into a
 -- duplicate-free list that still enumerates every element of X.  Decidable

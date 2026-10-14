@@ -108,6 +108,12 @@ record Partial-Table : Set where
   S = Element S-elems
   E = Element E-elems
 
+  fin-S : FiniteType S
+  fin-S = Element-Finite
+
+  fin-E : FiniteType E
+  fin-E = Element-Finite
+
   S·I = S × I
   S+S·I = S ⊎ S·I
 
@@ -122,24 +128,14 @@ record Partial-Table : Set where
   Cells-Filled = ∀ (s : S ⊎ S·I) (e : E) → to-w s ++ to-w e ∈ dom
   Cells-Missing = Σ[ s ∈ S ⊎ S·I ] Σ[ e ∈ E ] (to-w s ++ to-w e ∉ dom)
 
-  dec-Cells : Cells-Missing ⊎ Cells-Filled
+  dec-Cells : Cells-Missing ⊍ Cells-Filled
   dec-Cells =
     let open dec²-do in
     do
-    Data.Sum.swap
-    dec²-∀⊎
-      (do
-      s ← foreach-finite Element-Finite
-      e ← foreach-finite Element-Finite
-      dec² (_ ∈? dom)
-      )
-      (do
-      dec²-∀×
-      s ← foreach-finite Element-Finite
-      i ← foreach-finite fin-I
-      e ← foreach-finite Element-Finite
-      dec² (_ ∈? dom)
-      )
+    ⊍-swap
+    s ← foreach-finite (fin-S ⊎[FiniteType] (fin-S ×[FiniteType] fin-I))
+    e ← foreach-finite fin-E
+    dec² (_ ∈? dom)
 
 
 record Filled-Table : Set where
@@ -170,16 +166,29 @@ record Filled-Table : Set where
                  (inj₁ v) ∼ (inj₁ w)
                  × ∃[ i ] ∃[ e ] δ (v · i) e ≢ δ (w · i) e
 
-  dec-concsistent : Consistent ⊎ Inconsistent
-  dec-concsistent = let open dec²-do in do
-    v ← foreach-finite Element-Finite
-    w ← foreach-finite Element-Finite
-    →-dec² (do
-      -- decide whether: (inj₁ v) ∼ (inj₁ w)
-      -- e ← foreach-finite Element-Finite
-      {!!}
-      )
-    {!→-dec² ? ?!}
+  dec-consistent : Consistent ⊍ Inconsistent
+  dec-consistent = let open dec²-do in do
+    v ← foreach-finite fin-S
+    w ← foreach-finite fin-S
+    →-dec² (⊍-proj₁ (do -- decide δ v e ≡ δ w e:
+           e ← foreach-finite Element-Finite
+           dec² (δ (inj₁ v) e ≟o δ (inj₁ w) e)))
+    i ← foreach-finite fin-I
+    e ← foreach-finite Element-Finite
+    dec² (δ (v · i) e ≟o δ (w · i) e)
+
+  Closed = ∀ (v : S·I) → Σ[ w ∈ S ] (inj₂ v) ∼ (inj₁ w)
+  NotClosed = Σ[ v ∈ S·I ] ∀ ( w : S ) →
+    Σ[ e ∈ E ] δ (inj₂ v) e ≢ δ (inj₁ w) e
+
+  dec-closed : Closed ⊍ NotClosed
+  dec-closed = let open dec²-do in do
+    v ← foreach-finite (fin-S ×[FiniteType] fin-I)
+    ⊍-swap
+    w ← foreach-finite fin-S
+    ⊍-swap
+    e ← foreach-finite fin-E
+    dec² (δ (inj₂ v) e ≟o δ (inj₁ w) e)
 
 
 

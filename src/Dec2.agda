@@ -53,6 +53,10 @@ to-⊎ : A ⊍ ¬A → A ⊎ ¬A
 to-⊎ (inj₁ x _) = inj₁ x
 to-⊎ (inj₂ y _) = inj₂ y
 
+⊍-disjoint : A ⊍ ¬A → A → ¬A → ⊥
+⊍-disjoint (inj₁ _ ¬y) _ y = ¬y y
+⊍-disjoint (inj₂ _ ¬x) x _ = ¬x x
+
 ⊍-swap : A ⊍ ¬A → ¬A ⊍ A
 ⊍-swap (inj₁ x ¬y) = inj₂ x ¬y
 ⊍-swap (inj₂ y ¬x) = inj₁ y ¬x
@@ -63,6 +67,10 @@ to-⊎ (inj₂ y _) = inj₂ y
 
 ⊍-proj₂ : A ⊍ ¬A → Dec ¬A
 ⊍-proj₂ x = ⊍-proj₁ (⊍-swap x)
+
+⊎-to-⊍ : (A → ¬A → ⊥) → A ⊎ ¬A → A ⊍ ¬A
+⊎-to-⊍ disjoint (inj₁ x) = inj₁ x (disjoint x)
+⊎-to-⊍ disjoint (inj₂ y) = inj₂ y (λ x → disjoint x y)
 
 dec²-Maybe : ∀ {a} {A : Set a} (m : Maybe A) → Is-just m ⊎ Is-nothing m
 dec²-Maybe (Maybe.just x) = inj₁ (Maybe-Any.just tt)
@@ -90,15 +98,15 @@ dec² : Dec A → A ⊍ ¬ A
 dec² (yes p) = inj₁ p (λ ¬p → ¬p p)
 dec² (no ¬p) = inj₂ ¬p ¬p
 
-→-dec² : ∀ {a} {b} {A : Set a} {B nB : Set b} → Dec A → (B ⊎ nB) → (A → B) ⊎ (A × nB)
-→-dec² (no ¬a) _ = inj₁ (λ a → ⊥-elim (¬a a))
-→-dec² _ (inj₁ b) = inj₁ (λ _ → b)
-→-dec² (yes a) (inj₂ ¬b) = inj₂ (a , ¬b)
+→-dec²' : ∀ {a} {b} {A : Set a} {B nB : Set b} → Dec A → (B ⊎ nB) → (A → B) ⊎ (A × nB)
+→-dec²' (no ¬a) _ = inj₁ (λ a → ⊥-elim (¬a a))
+→-dec²' _ (inj₁ b) = inj₁ (λ _ → b)
+→-dec²' (yes a) (inj₂ ¬b) = inj₂ (a , ¬b)
 
-→-dec²' : Dec A → (B ⊍ ¬B) → (A → B) ⊍ (A × ¬B)
-→-dec²' (no ¬a) _ = inj₁ (λ a → ⊥-elim (¬a a)) (λ z → ¬a (z .proj₁))
-→-dec²' _ (inj₁ b b') = inj₁ (λ z → b) (λ z → b' (z .proj₂))
-→-dec²' (yes a) (inj₂ ¬b ¬b') = inj₂ (a , ¬b) (λ z → ¬b' (z a))
+→-dec² : Dec A → (B ⊍ ¬B) → (A → B) ⊍ (A × ¬B)
+→-dec² (no ¬a) _ = inj₁ (λ a → ⊥-elim (¬a a)) (λ z → ¬a (z .proj₁))
+→-dec² _ (inj₁ b b') = inj₁ (λ z → b) (λ z → b' (z .proj₂))
+→-dec² (yes a) (inj₂ ¬b ¬b') = inj₂ (a , ¬b) (λ z → ¬b' (z a))
 
 dec²-∀⊎ : ∀ {a b p q : Level} {A : Set a} {B : Set b} {P : A ⊎ B → Set p} {Q : A ⊎ B → Set q}
           → (∀ x → P (inj₁ x)) ⊎ (∃[ x ] Q (inj₁ x))
@@ -114,8 +122,8 @@ dec²-∀× : ∀ {a b p q : Level} {A : Set a} {B : Set b} {P : A × B → Set 
 dec²-∀× (inj₁ curried) = inj₁ (λ (x , y) → curried x y)
 dec²-∀× (inj₂ (x , y , Qxy)) = inj₂ ((x , y) , Qxy)
 
-module dec²-do where
-  -- do-notation for decision procedures
+module dec²-⊎-do where
+  -- do-notation for decision procedures for ⊎
   _>>=_ : ∀ {a ¬a b ¬b ℓ : Level}
             {X : Set ℓ}
             {A : X → Set a} {¬A : X → Set ¬a}
@@ -128,6 +136,22 @@ module dec²-do where
             {B : Set b} {¬B : Set ¬b}
             → (A ⊎ ¬A → B ⊎ ¬B)
             → (A ⊎ ¬A → B ⊎ ¬B)
+  _>>_ f x = f x
+
+module dec²-do where
+  -- do-notation for decision procedures _⊍_
+  _>>=_ : ∀ {a ¬a b ¬b ℓ : Level}
+            {X : Set ℓ}
+            {A : X → Set a} {¬A : X → Set ¬a}
+            {B : Set b} {¬B : Set ¬b}
+            → ((∀ x → A x ⊍ ¬A x) → B ⊍ ¬B)
+            → ((∀ x → A x ⊍ ¬A x) → B ⊍ ¬B)
+  _>>=_ f x = f x
+  _>>_ : ∀ {a ¬a b ¬b : Level}
+            {A : Set a} {¬A : Set ¬a}
+            {B : Set b} {¬B : Set ¬b}
+            → (A ⊍ ¬A → B ⊍ ¬B)
+            → (A ⊍ ¬A → B ⊍ ¬B)
   _>>_ f x = f x
 
 foreach-list : ∀ {a ¬a ℓ : Level}
@@ -148,22 +172,35 @@ foreach-list {A = A} {¬A = ¬A} (x ∷ xs) decide =
   ; (inj₂ ¬Ax) → inj₂ (here ¬Ax)
   }
 
-foreach-finite : ∀ {a ¬a ℓ : Level}
+foreach-finite-⊎ : ∀ {a ¬a ℓ : Level}
                    {X : Set ℓ}
                    {A : X → Set a}
                    {¬A : X → Set ¬a}
                    → FiniteType X
                    → (∀ x → A x ⊎ ¬A x)
                    → ((∀ x → A x) ⊎ (∃[ x ] ¬A x))
-foreach-finite fin decide =
+foreach-finite-⊎ fin decide =
   ⊎.map
     (FiniteType.All⇒∀ fin)
     Any.satisfied
     (foreach-list (FiniteType.elements fin) decide)
 
-empty? : ∀ {a} {A : Set a} → (xs : List A) → (xs ≡ []) ⊎ (∃[ x ] x ∈ xs)
-empty? [] = inj₁ refl
-empty? (x ∷ xs) = inj₂ (x , (here refl))
+foreach-finite : ∀ {a ¬a ℓ : Level}
+                   {X : Set ℓ}
+                   {A : X → Set a}
+                   {¬A : X → Set ¬a}
+                   → FiniteType X
+                   → (∀ x → A x ⊍ ¬A x)
+                   → ((∀ x → A x) ⊍ (∃[ x ] ¬A x))
+foreach-finite {A = A} {¬A = ¬A} fin decide =
+  ⊎-to-⊍ disjoint (foreach-finite-⊎ fin (to-⊎ ∘ decide))
+  where
+    disjoint : (∀ x → A x) → (∃[ x ] ¬A x) → ⊥
+    disjoint all (x , ¬Ax) = ⊍-disjoint (decide x) (all x) ¬Ax
+
+empty? : ∀ {a} {A : Set a} → (xs : List A) → (xs ≡ []) ⊍ (∃[ x ] x ∈ xs)
+empty? [] = inj₁ refl λ ()
+empty? (x ∷ xs) = inj₂ (x , (here refl)) λ ()
 
 data Is-inj₂ {a b} {A : Set a} {B : Set b} : A ⊎ B → Set (a ⊔ b) where
   inj₂ : ∀ x → Is-inj₂ (inj₂ x)
