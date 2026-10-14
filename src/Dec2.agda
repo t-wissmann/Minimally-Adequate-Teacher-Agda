@@ -123,7 +123,7 @@ dec²-∀× (inj₁ curried) = inj₁ (λ (x , y) → curried x y)
 dec²-∀× (inj₂ (x , y , Qxy)) = inj₂ ((x , y) , Qxy)
 
 module dec²-do where
-  -- do-notation for decision procedures _⊍_
+  -- do-notation for function application and binding
   _>>=_ : ∀ {a b : Level}
             {A : Set a}
             {B : Set b}
