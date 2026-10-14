@@ -19,6 +19,7 @@ open import Data.List.Membership.Propositional
 import Data.List.Membership.Propositional.Properties as L
 open import Data.List.Relation.Unary.AllPairs
 import Data.List.Relation.Unary.AllPairs as AllPairs
+import Data.List.Relation.Unary.All as All
 open import Relation.Binary using (DecidableEquality)
 open import Relation.Nullary using (yes; no; Dec)
 open import Relation.Binary.PropositionalEquality
@@ -95,6 +96,13 @@ module Observations-Properties (observations : Observations) where
                     → observe x ≡ (Observations.observe (extend w o) (_ ∈⊣ (there (Element.contained x))))
   extend-compatible w x = refl
 
+-- The cells of an observation table with rows S ∪ S·I and columns E are
+-- the words s·e:
+Is-Cell : (S-elems E-elems : List (List I)) → List I → Set
+Is-Cell S-elems E-elems w =
+  Σ[ s ∈ Element S-elems ⊎ (Element S-elems × I) ] Σ[ e ∈ Element E-elems ]
+    w ≡ to-w s ++ to-w e
+
 record Partial-Table : Set where
   -- An observation table in which some cells might be missing
   field
@@ -104,17 +112,24 @@ record Partial-Table : Set where
     E-elems : List (List I) -- columns
     -- length of the longest counterexample processed so far
     m : ℕ
+    -- number of equivalence queries posed so far
+    #EQ : ℕ
 
     S-prefix-closed : PrefixClosed S-elems
     E-suffix-closed : SuffixClosed E-elems
+    -- rows and columns are listed without duplicates:
+    S-distinct : AllPairs _≢_ S-elems
+    E-distinct : AllPairs _≢_ E-elems
+    -- every observation is made for a cell of the table, and no word
+    -- is observed twice (the learner only queries missing cells):
+    dom-distinct : AllPairs _≢_ (Observations.dom 𝒯)
+    dom-cells : ∀ {w} → w ∈ Observations.dom 𝒯 → Is-Cell S-elems E-elems w
 
   open Observations 𝒯 public
 
+  -- number of membership queries posed so far
   #MQ : ℕ
   #MQ = L.length dom
-
-  -- #EQ : ℕ
-  -- #EQ = ? -- TODO
 
   S = Element S-elems
   E = Element E-elems
@@ -215,16 +230,21 @@ check-missing-cells t with (Partial-Table.dec-Cells t)
 ... | inj₂ table-filled _ = Full-Table (record { partial-table = t ; table-filled = table-filled })
 
 -- Initially, S = E = { ε }
-init-L*-State : L*-State
-init-L*-State = check-missing-cells t
-  where
-    t : Partial-Table
-    t = record
-        { 𝒯 = record { dom = [] ; observe = λ () }
-        ; S-elems = [] ∷ []
-        ; E-elems = [] ∷ [] -- TODO: E initially I?
-        ; m = 0
-        ; S-prefix-closed = [[]]
-        ; E-suffix-closed = [[]]
-        }
+init-table : Partial-Table
+init-table = record
+    { 𝒯 = record { dom = [] ; observe = λ () }
+    ; S-elems = [] ∷ []
+    ; E-elems = [] ∷ [] -- for Moore automata, E = { ε } suffices
+                        -- (for Mealy machines one would start with E = I)
+    ; m = 0
+    ; #EQ = 0
+    ; S-prefix-closed = [[]]
+    ; E-suffix-closed = [[]]
+    ; S-distinct = All.[] AllPairs.∷ AllPairs.[]
+    ; E-distinct = All.[] AllPairs.∷ AllPairs.[]
+    ; dom-distinct = AllPairs.[]
+    ; dom-cells = λ ()
+    }
 
+init-L*-State : L*-State
+init-L*-State = check-missing-cells init-table
