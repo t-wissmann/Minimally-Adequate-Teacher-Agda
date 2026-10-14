@@ -36,6 +36,7 @@ open import Data.List.Properties using (≡-dec)
 open import Data.List.Membership.DecPropositional (≡-dec _≟_) using (_∈?_)
 open import Dec2
 open import PrefixClosed
+open import SuffixClosed
 open import Auxiliary-Definitions using (AllPairs⇒∀≢; val-injective)
 
 open import Moore-CE-Size-Learning
@@ -105,7 +106,7 @@ record Partial-Table : Set where
     m : ℕ
 
     S-prefix-closed : PrefixClosed S-elems
-    -- E-suffix-closed : SuffixClosed E-elems
+    E-suffix-closed : SuffixClosed E-elems
 
   open Observations 𝒯 public
 
@@ -195,4 +196,28 @@ record Filled-Table : Set where
     dec² (δ (inj₂ v) e ≟o δ (inj₁ w) e)
 
 
+
+data L*-State : Set where
+  Fill-Necessary : (t : Partial-Table) → Partial-Table.Cells-Missing t → L*-State
+  Full-Table : Filled-Table → L*-State
+
+-- Whenever we construct a L*-State, we decide whether
+-- any cells of the table still need filling
+check-missing-cells : Partial-Table → L*-State
+check-missing-cells t with (Partial-Table.dec-Cells t)
+... | inj₁ cell-missing _ = Fill-Necessary t cell-missing
+... | inj₂ table-filled _ = Full-Table (record { partial-table = t ; table-filled = table-filled })
+
+init-L*-State : L*-State
+init-L*-State = check-missing-cells t
+  where
+    t : Partial-Table
+    t = record
+        { 𝒯 = record { dom = [] ; observe = λ () }
+        ; S-elems = [] ∷ []
+        ; E-elems = [] ∷ []
+        ; m = 0
+        ; S-prefix-closed = [[]]
+        ; E-suffix-closed = [[]]
+        }
 
