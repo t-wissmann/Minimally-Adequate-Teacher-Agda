@@ -29,7 +29,7 @@ record Moore-Automaton : Set ℓ where
   ⟦_/_⟧ : Q → List I → O
   ⟦ q / [] ⟧ = output q
   ⟦ q / (x ∷ w) ⟧ =
-    ⟦ q / w ⟧
+    ⟦ δ q x / w ⟧
 
   L[_] : List I → O
   L[_] w = ⟦ initial / w ⟧
