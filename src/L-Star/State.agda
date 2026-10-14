@@ -206,7 +206,8 @@ record Filled-Table : Set where
     dec² (δ (v · i) e ≟o δ (w · i) e)
 
   -- <*DecideClosed>
-  Closed = ∀ (v : S·I) → Σ[ w ∈ S ] ∀ e → δ (inj₂ v) e ≡ δ (inj₁ w) e
+  Closed = ∀ (v : S·I) → Σ[ w ∈ S ] ∀ e →
+    δ (inj₂ v) e ≡ δ (inj₁ w) e
   NotClosed = Σ[ v ∈ S·I ] ∀ ( w : S ) →
     Σ[ e ∈ E ] δ (inj₂ v) e ≢ δ (inj₁ w) e
 

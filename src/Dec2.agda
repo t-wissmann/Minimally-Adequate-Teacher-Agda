@@ -61,7 +61,9 @@ to-⊎ (inj₂ y _) = inj₂ y
 ⊍-disjoint (inj₁ _ ¬y) _ y = ¬y y
 ⊍-disjoint (inj₂ _ ¬x) x _ = ¬x x
 
+-- <*TypeDecSwap>
 ⊍-swap : A ⊍ ¬A → ¬A ⊍ A
+-- </TypeDecSwap>
 ⊍-swap (inj₁ x ¬y) = inj₂ x ¬y
 ⊍-swap (inj₂ y ¬x) = inj₁ y ¬x
 
