@@ -38,6 +38,7 @@ open import Dec2
 open import PrefixClosed
 open import Auxiliary-Definitions using (AllPairs⇒∀≢; val-injective)
 
+open import Moore-CE-Size-Learning
 
 k : ℕ
 k = FiniteType.size fin-I

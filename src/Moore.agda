@@ -8,6 +8,7 @@ open import Data.Sum
 open import Data.List
 open import Function.Base
 open import Data.Product
+open import Relation.Binary.PropositionalEquality
 
 open import Auxiliary-Definitions
 
@@ -32,3 +33,8 @@ record Moore-Automaton : Set ℓ where
 
   L[_] : List I → O
   L[_] w = ⟦ initial / w ⟧
+
+_≈_ : Moore-Automaton → Moore-Automaton → Set ℓ
+_≈_ M1 M2 = ∀ w → ⟦ M1 ⟧ w ≡ ⟦ M2 ⟧ w
+  where
+    ⟦_⟧ = Moore-Automaton.L[_]
