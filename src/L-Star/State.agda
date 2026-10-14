@@ -182,8 +182,10 @@ record Filled-Table : Set where
   _·_ : S → I → S+S·I
   s · i = inj₂ (s , i)
 
+  -- <*DefLStarTilde>
   _∼_ : S+S·I → S+S·I → Set
   _∼_ v w = ∀ e → δ v e ≡ δ w e
+  -- </DefLStarTilde>
 
   Consistent = ∀ (v w : S)
                → (inj₁ v) ∼ (inj₁ w)
@@ -203,6 +205,7 @@ record Filled-Table : Set where
     e ← foreach-finite Element-Finite
     dec² (δ (v · i) e ≟o δ (w · i) e)
 
+  -- <*DecideClosed>
   Closed = ∀ (v : S·I) → Σ[ w ∈ S ] (inj₂ v) ∼ (inj₁ w)
   NotClosed = Σ[ v ∈ S·I ] ∀ ( w : S ) →
     Σ[ e ∈ E ] δ (inj₂ v) e ≢ δ (inj₁ w) e
@@ -215,6 +218,7 @@ record Filled-Table : Set where
     ⊍-swap
     e ← foreach-finite fin-E
     dec² (δ (inj₂ v) e ≟o δ (inj₁ w) e)
+  -- </DecideClosed>
 
 
 
@@ -234,8 +238,7 @@ init-table : Partial-Table
 init-table = record
     { 𝒯 = record { dom = [] ; observe = λ () }
     ; S-elems = [] ∷ []
-    ; E-elems = [] ∷ [] -- for Moore automata, E = { ε } suffices
-                        -- (for Mealy machines one would start with E = I)
+    ; E-elems = [] ∷ []
     ; m = 0
     ; #EQ = 0
     ; S-prefix-closed = [[]]
