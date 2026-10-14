@@ -73,3 +73,5 @@ import DFA-Examples.DFA-Restricted-Bound
 import Mealy-Full-Trace-Learning
 import Mealy-Last-CE-Size-Learning
 
+
+-- Angluin's L* for Moore automata, with its query bound O(k·m·n²):
