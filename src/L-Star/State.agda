@@ -211,7 +211,7 @@ record Filled-Table : Set where
     Σ[ e ∈ E ] δ (inj₂ v) e ≢ δ (inj₁ w) e
 
   dec-closed : Closed ⊍ NotClosed
-  dec-closed = let open dec²-do in do
+  dec-closed = do
     v ← foreach-finite (fin-S ×[FiniteType] fin-I)
     ⊍-swap
     w ← foreach-finite fin-S
@@ -219,6 +219,7 @@ record Filled-Table : Set where
     e ← foreach-finite fin-E
     dec² (δ (inj₂ v) e ≟o δ (inj₁ w) e)
   -- </DecideClosed>
+    where open dec²-do
 
 
 

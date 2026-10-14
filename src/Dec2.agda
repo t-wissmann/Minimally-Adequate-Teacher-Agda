@@ -37,17 +37,21 @@ module Dec2 where
 
 private
   variable
-    a ¬a b ¬b ℓ : Level
+    a ¬a b ¬b c ℓ : Level
     A : Set a
     ¬A : Set ¬a
     B : Set b
     ¬B : Set ¬b
+    C : Set c
+    X : Set ℓ
     
 
 infixr 1 _⊍_
-data _⊍_ (A : Set a) (¬A : Set ¬a) : Set (a ⊔ ¬a) where
-  inj₁ : A → (¬ ¬A) → A ⊍ ¬A
-  inj₂ : ¬A → (¬ A) → A ⊍ ¬A
+-- <*DefCupDot>
+data _⊍_ (A : Set a) (B : Set b) : Set (a ⊔ b) where
+  inj₁ : A → (¬ B) → A ⊍ B
+  inj₂ : B → (¬ A) → A ⊍ B
+-- </DefCupDot>
 
 to-⊎ : A ⊍ ¬A → A ⊎ ¬A
 to-⊎ (inj₁ x _) = inj₁ x
@@ -94,7 +98,9 @@ from-Is-just {m = Maybe.just x} _ = x
 
 
 -- richer decision combinators:
+-- <*TypeDec2>
 dec² : Dec A → A ⊍ ¬ A
+-- </TypeDec2>
 dec² (yes p) = inj₁ p (λ ¬p → ¬p p)
 dec² (no ¬p) = inj₂ ¬p ¬p
 
@@ -103,7 +109,9 @@ dec² (no ¬p) = inj₂ ¬p ¬p
 →-dec²' _ (inj₁ b) = inj₁ (λ _ → b)
 →-dec²' (yes a) (inj₂ ¬b) = inj₂ (a , ¬b)
 
-→-dec² : Dec A → (B ⊍ ¬B) → (A → B) ⊍ (A × ¬B)
+-- <*TypeImplDec2>
+→-dec² : Dec A → (B ⊍ C) → (A → B) ⊍ (A × C)
+-- </TypeImplDec2>
 →-dec² (no ¬a) _ = inj₁ (λ a → ⊥-elim (¬a a)) (λ z → ¬a (z .proj₁))
 →-dec² _ (inj₁ b b') = inj₁ (λ z → b) (λ z → b' (z .proj₂))
 →-dec² (yes a) (inj₂ ¬b ¬b') = inj₂ (a , ¬b) (λ z → ¬b' (z a))
@@ -168,18 +176,17 @@ foreach-finite-⊎ fin decide =
     Any.satisfied
     (foreach-list (FiniteType.elements fin) decide)
 
-foreach-finite : ∀ {a ¬a ℓ : Level}
-                   {X : Set ℓ}
-                   {A : X → Set a}
-                   {¬A : X → Set ¬a}
+-- <*TypeForeachFinite>
+foreach-finite : ∀ {A : X → Set a} {B : X → Set b}
                    → FiniteType X
-                   → (∀ x → A x ⊍ ¬A x)
-                   → ((∀ x → A x) ⊍ (∃[ x ] ¬A x))
-foreach-finite {A = A} {¬A = ¬A} fin decide =
+                   → (∀ x → A x ⊍ B x)
+                   → ((∀ x → A x) ⊍ (∃[ x ] B x))
+-- </TypeForeachFinite>
+foreach-finite {A = A} {B = B} fin decide =
   ⊎-to-⊍ disjoint (foreach-finite-⊎ fin (to-⊎ ∘ decide))
   where
-    disjoint : (∀ x → A x) → (∃[ x ] ¬A x) → ⊥
-    disjoint all (x , ¬Ax) = ⊍-disjoint (decide x) (all x) ¬Ax
+    disjoint : (∀ x → A x) → (∃[ x ] B x) → ⊥
+    disjoint all (x , Bx) = ⊍-disjoint (decide x) (all x) Bx
 
 empty? : ∀ {a} {A : Set a} → (xs : List A) → (xs ≡ []) ⊍ (∃[ x ] x ∈ xs)
 empty? [] = inj₁ refl λ ()
