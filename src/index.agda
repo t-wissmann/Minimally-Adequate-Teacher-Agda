@@ -1,7 +1,7 @@
 {-# OPTIONS --safe #-}
 
 -- ----------------------------------------
--- Formalized Run-Time Analysis of Active Learning -- Coalgebraically in Agda
+-- Formal Run-Time Analysis of Active Learning -- Coalgebraically in Agda
 -- ----------------------------------------
 -- For a summary of the main results, see here:
 
