@@ -112,7 +112,8 @@ dec² (no ¬p) = inj₂ ¬p ¬p
 →-dec²' (yes a) (inj₂ ¬b) = inj₂ (a , ¬b)
 
 -- <*TypeImplDec2>
-→-dec² : Dec A → (B ⊍ C) → (A → B) ⊍ (A × C)
+→-dec² : Dec A → (B ⊍ C)
+         → (A → B) ⊍ (A × C)
 -- </TypeImplDec2>
 →-dec² (no ¬a) _ = inj₁ (λ a → ⊥-elim (¬a a)) (λ z → ¬a (z .proj₁))
 →-dec² _ (inj₁ b b') = inj₁ (λ z → b) (λ z → b' (z .proj₂))
@@ -179,10 +180,11 @@ foreach-finite-⊎ fin decide =
     (foreach-list (FiniteType.elements fin) decide)
 
 -- <*TypeForeachFinite>
-foreach-finite : ∀ {A : X → Set a} {B : X → Set b}
-                   → FiniteType X
-                   → (∀ x → A x ⊍ B x)
-                   → ((∀ x → A x) ⊍ (∃[ x ] B x))
+foreach-finite :
+  ∀ {A : X → Set a} {B : X → Set b}
+    → FiniteType X
+    → (∀ x → A x ⊍ B x)
+    → ((∀ x → A x) ⊍ (∃[ x ] B x))
 -- </TypeForeachFinite>
 foreach-finite {A = A} {B = B} fin decide =
   ⊎-to-⊍ disjoint (foreach-finite-⊎ fin (to-⊎ ∘ decide))
