@@ -119,19 +119,20 @@ module ExplicitConversion where
 open import Teacher-Characterization F MealyTeacher
 
 -- the query types here:
+-- <*MealyIndexedMQ>
 MQ = Total+Indexed ([ Vec I ] ==I/O-Spec==> [ Vec O ])
 EQ = Partial ([ Mealy-Machine ] ==I/O-Spec==> [ List (I × O) ])
+-- </MealyIndexedMQ>
 
--- implicit conversion via the Yoneda lemma
-Teacher⇒MealyTeacher : ∀ {ℓt} (t : Teacher ℓt) → MealyTeacher ℓt
+Teacher⇒MealyTeacher : ∀ {ℓt} (t : Teacher ℓt)
+                     → MealyTeacher ℓt
 Teacher⇒MealyTeacher t = record
   { T = T
   ; st₀ = st₀
   ; answer-output = Yoneda δ MQ output
   ; answer-equiv = Yoneda δ EQ equivalence
   }
-  where
-    open Teacher t
+  where open Teacher t using (T; st₀; δ)
 
 module Concrete⇒Nat {ℓt} (teacher : MealyTeacher ℓt) where
   open MealyTeacher teacher

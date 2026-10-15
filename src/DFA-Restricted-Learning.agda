@@ -99,7 +99,9 @@ record DFATeacher (ℓt : Level) : Set (Level.suc ℓt) where
 
 open import Teacher-Characterization F DFATeacher
 MQ = Total ([ List A ] ==I/O-Spec==> [ Bool ])
+-- <*RestrictedEQ>
 EQ = Partial ([ DFA ] ==I/O-Spec==> [])
+-- </RestrictedEQ>
 
 module DFATeacher⇒Nat {ℓt} (dfa-teacher : DFATeacher ℓt) where
   open DFATeacher dfa-teacher
