@@ -26,6 +26,10 @@ import DFA-Examples.Password-DFA -- example of DFAs with singleton languages
 import Game-Basics
 import Game-Definitions
 
+-- Yoneda principle: converting teachers between their concrete
+-- implementation and their representation as natural transformations:
+import Teacher-Characterization
+
 -- The main theorem for verifying the run-time bound and thus also
 -- the correctness of a learning algorithm:
 import Learner-Correctness
