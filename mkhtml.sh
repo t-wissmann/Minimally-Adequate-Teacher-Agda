@@ -13,7 +13,7 @@ for filepath in "$target"/*.html ; do
     codecontent=$(< "$filepath")
     title="${modulename} (${modulepath})"
     if [[ "$modulename" = index ]] ; then
-        title="Formalized Run-Time Analysis of Active Learning - Coalgebraically in Agda"
+        title="Formal Run-Time Analysis of Active Learning - Coalgebraically in Agda"
     fi
     cat > "$filepath" <<EOF
 <!DOCTYPE HTML>
