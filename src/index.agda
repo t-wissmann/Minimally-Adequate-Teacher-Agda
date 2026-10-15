@@ -2,8 +2,6 @@
 
 -- ----------------------------------------
 -- Formalized Run-Time Analysis of Active Learning -- Coalgebraically in Agda
--- Thorsten Wißmann
--- https://arxiv.org/abs/2602.16427v2
 -- ----------------------------------------
 -- For a summary of the main results, see here:
 

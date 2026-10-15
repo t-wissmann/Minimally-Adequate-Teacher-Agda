@@ -29,9 +29,7 @@ for filepath in "$target"/*.html ; do
   <div class="toolbar">
     <a href="index.html"> ⟨ Index</a>
     | Module <span class="title">$modulepath</span>
-    <!--
     | <a href="run-time-active-learning-agda.tar.gz">Download run-time-active-learning-agda.tar.gz</a>
-    -->
   </div>
   <pre class="Agda">${codecontent}</pre></body></html>
 EOF
