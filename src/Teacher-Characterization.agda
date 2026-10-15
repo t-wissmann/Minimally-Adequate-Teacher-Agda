@@ -64,15 +64,20 @@ eval [] f vec = vec , f
 eval (X ∷ Args) f (x , vec) = eval Args (f x) vec
 {-# INLINE eval #-}
 
-record I/O-Spec {ℓa} (Arg : Set ℓa) : Set (suc ℓa) where
-  -- An I/O-Specification consists of a list of input types
-  -- and a list of output types.
-  -- 'Arg' is either 'Set' or 'ℐ → Set' for some index
-  -- family ℐ.
-  constructor _==I/O-Spec==>_
+-- An I/O-Specification consists of a list of input types
+-- and a list of output types.
+-- 'Arg' is either 'Set' or 'ℐ → Set' for some index
+-- family ℐ.
+-- <*DefIOSpec>
+record I/O-Spec
+       {ℓa} (Arg : Set ℓa)
+       : Set (suc ℓa) where
+  constructor
+    _==I/O-Spec==>_
   field
     inputs : List Arg
     outputs : List Arg
+-- </DefIOSpec>
 
   -- type of constructors for 'total' queries
   TConstr : (Arg → Set) → Setω
@@ -95,6 +100,7 @@ record I/O-Spec {ℓa} (Arg : Set ℓa) : Set (suc ℓa) where
   PProj : ∀ {ℓ} → Set ℓ → (Arg → Set) → Set ℓ
   PProj T P = map P inputs ==> Maybe (map P outputs [×] T)
 
+-- <*DefQueryType>
 data QueryType : Set₂ where
   -- total query: (total = this query can't end the game)
   Total : (q : I/O-Spec Set) → QueryType
@@ -102,6 +108,7 @@ data QueryType : Set₂ where
   Total+Indexed : {ℐ : Set} → (q : I/O-Spec (ℐ → Set)) → QueryType
   -- partial query is one that can end the learning game
   Partial : (q : I/O-Spec Set) → QueryType
+-- </DefQueryType>
 
 -- For each query type, induces constructors of the functor 'F' of certain
 -- shape:

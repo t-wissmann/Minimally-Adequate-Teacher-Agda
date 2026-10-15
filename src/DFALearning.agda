@@ -95,15 +95,18 @@ record DFATeacher (ℓt : Level) : Set (Level.suc ℓt) where
 
 open import Teacher-Characterization F DFATeacher
 
+-- <*DFALearnMQEQ>
 MQ = Total ([ List A ] ==I/O-Spec==> [ Bool ])
 EQ = Partial ([ DFA ] ==I/O-Spec==> [ List A ])
+-- </DFALearnMQEQ>
 
-mkTeacherδ : ∀ {ℓt} (t : DFATeacher ℓt) → Teacherδ (DFATeacher.T t)
-mkTeacherδ t q = case q of λ
-  { (membership w next) →        Yoneda⁻¹ _ MQ (answer-member t) w next
-  ; (equivalence hyp ret next) → Yoneda⁻¹ _ EQ (answer-equiv t) hyp ret next
-  }
-  where open DFATeacher
+module _ where
+  open DFATeacher
+-- <*DFAmkTeacher>
+  mkTeacherδ : ∀ {ℓt} (t : DFATeacher ℓt) → Teacherδ (DFATeacher.T t)
+  mkTeacherδ t (membership w next) = Yoneda⁻¹ _ MQ (answer-member t) w next
+  mkTeacherδ t (equivalence hyp ret next) = Yoneda⁻¹ _ EQ (answer-equiv t) hyp ret next
+-- </DFAmkTeacher>
 
 
 module Explicit-Definition-If-Teacher-Characterization-Is-Not-Used where
@@ -132,13 +135,19 @@ DFATeacher⇒Teacher teacher = record
   }
   where open DFATeacher teacher
 
+-- <*DFAYoneda>
 Teacher⇒DFATeacher : ∀ {ℓt} → Teacher ℓt → DFATeacher ℓt
 Teacher⇒DFATeacher teacher = record
   { T = T
   ; st₀ = st₀
   ; answer-member = Yoneda δ MQ membership
+    -- Yoneda δ MQ : (List A → (Bool → X) → F R X)
+    --             → (T → List A → Bool × T)
   ; answer-equiv = Yoneda δ EQ equivalence
+    -- Yoneda δ EQ : (DFA → R → (List A → X) → F R X)
+    --             → (T → DFA → Maybe (List A × T))
   }
-  where open Teacher teacher
+  where open Teacher teacher using (T; st₀; δ)
+-- </DFAYoneda>
 
 open ExplicitWinningConditions DFALearning-Semantics F-map DFATeacher DFATeacher⇒Teacher public
