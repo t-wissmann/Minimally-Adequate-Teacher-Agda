@@ -1,7 +1,13 @@
-# Minimally Adequate Teacher in Agda
+Minimally Adequate Teacher in Agda
+==================================
 A faithful Agda formalization of Angluin's minimally adequate teacher framework
 used for active learning.
 
+* A functor defines which kind of queries the learner can ask to the teacher. The theory is described [in this paper on arxiv](https://arxiv.org/abs/2602.16427).
+* [HTML Documentation of the Agda Source](https://t-wissmann.github.io/Minimally-Adequate-Teacher-Agda/)
+
+Installation and Dependencies
+-----------------------------
 Dependencies:
 
 * Agda 2.8
