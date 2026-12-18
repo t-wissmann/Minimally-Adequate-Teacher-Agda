@@ -1,4 +1,6 @@
-# Formalized Run-Time Analysis of Active Learning - Coalgebraically in Agda
+# Minimally Adequate Teacher in Agda
+A faithful Agda formalization of Angluin's minimally adequate teacher framework
+used for active learning.
 
 Dependencies:
 
